@@ -6,18 +6,30 @@
 <link rel="stylesheet" href="{{ $css.RelPermalink }}">
 <div class="wrap portal" id="landing">
   <header class="hero">
-    <p class="hero-kicker">Commercial aircraft production</p>
-    <h1>Airframe Flow</h1>
-    <p class="hero-sub">Independent aircraft production research. Explore Airbus test activity
-      at three sites and <a href="#assembly">six phases of wider coverage</a>.</p>
+    <div>
+      <p class="hero-kicker">Independent industry research</p>
+      <h1>Aircraft production</h1>
+      <p class="hero-sub">Track manufacturer deliveries worldwide and flight testing at Airbus assembly sites.</p>
+    </div>
+    {{ partial "airframe-plan.html" . }}
   </header>
+  <nav class="report-nav" aria-label="Report sections">
+    {{ with hugo.Data.portal.outlook }}<a href="#outlook">Outlook</a>{{ end }}
+    {{ with hugo.Data.portal.scorecard }}<a href="#monitor">Deliveries</a>{{ end }}
+    {{ with hugo.Data.portal.sites }}<a href="#testing">Flight testing</a>{{ end }}
+    <a href="#assembly">Airport coverage</a>
+  </nav>
   {{ partial "outlook.html" . }}
   {{ partial "scorecard.html" . }}
 
+  {{ with hugo.Data.portal.sites }}
+  <h2 id="testing">Flight testing</h2>
+  <p>ADS-B observations count each aircraft once per day. Candidate tests are inferred from flight activity.</p>
+  {{ end }}
   {{ range hugo.Data.portal.sites }}
   <section id="landing-{{ .id }}" aria-labelledby="h-{{ .id }}">
     <div class="period">
-      <h2 id="h-{{ .id }}"><a href="{{ .base_path }}">{{ .name }}</a> <span>{{ .icao }}</span></h2>
+      <h3 id="h-{{ .id }}"><a href="{{ .base_path }}">{{ .name }}</a> <span>{{ .icao }}</span></h3>
       <span>{{ delimit .programmes ", " }}</span>
     </div>
     {{ $site := . }}
@@ -28,7 +40,7 @@
       {{ range $i, $m := first $n .metrics }}
         {{ if or (eq $i 0) (eq $m.key "beluga_movements") }}
         <article>
-          <h3>{{ if eq $m.key "beluga_movements" }}Beluga flights · aircraft-days{{ else }}Candidate tests · aircraft-days{{ end }}</h3>
+          <h4>{{ if eq $m.key "beluga_movements" }}Beluga flights · aircraft-days{{ else }}Candidate tests · aircraft-days{{ end }}</h4>
           <div class="value"><strong>{{ if ne .current nil }}{{ .current }}{{ else }}—{{ end }}</strong>
             {{ if ne .delta nil }}
               <span>{{ if gt .delta 0 }}↑{{ else if lt .delta 0 }}↓{{ end }}
@@ -70,7 +82,8 @@
       contribute to published indicators.</p>
     <dl>
       {{ range hugo.Data.portal.assembly }}
-      <dt><strong>{{ .icao }} · {{ .name }}</strong></dt>
+      <div class="airport">
+      <dt><code>{{ .icao }}</code> {{ .name }}</dt>
       <dd>
         {{ range $maker, $lines := .lines }}
           <div>{{ $maker }} · {{ delimit $lines ", " }}</div>
@@ -79,6 +92,7 @@
         {{ else if .low }}Low flight only{{ else }}Inconclusive{{ end }}
         · {{ .samples }} {{ if eq .samples 1 }}sample{{ else }}samples{{ end }}</small>
       </dd>
+      </div>
       {{ end }}
     </dl>
   </section>
