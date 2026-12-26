@@ -12,12 +12,12 @@
 }
 #landing h2, #landing h3 { margin: 0; font-size: 18px; }
 #landing .period span, #landing .note { color: var(--text-dim); font-size: 14px; }
-#landing .signals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+#landing .signals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; }
 #landing article { --ink: #2049ac; padding: 22px; background: #f3f6fd; border-radius: 8px; }
 #landing article + article { --ink: #07695e; background: #eff8f6; }
 #landing h3 { font-size: 16px; }
 #landing .value { color: var(--ink); font-weight: 600; font-size: 15px; }
-#landing strong { font-size: 44px; letter-spacing: -.04em; }
+#landing .value strong { font-size: 44px; letter-spacing: -.04em; }
 #landing .trend { display: flex; align-items: end; gap: 5px; height: 66px; margin-top: 14px; }
 #landing i { flex: 1; background: var(--ink); opacity: .24; }
 #landing i:nth-last-child(2) { opacity: .65; margin-left: 4px; }
@@ -30,18 +30,99 @@
 @media (max-width: 700px) {
   #landing .signals { grid-template-columns: 1fr; gap: 10px; }
   #landing article { padding: 14px; }
-  #landing strong { font-size: 32px; }
+  #landing .value strong { font-size: 32px; }
   #landing .trend { height: 38px; margin-top: 6px; }
   #landing .paths { align-items: flex-start; flex-direction: column; }
   #landing .hero { padding-block: 24px 18px; }
 }
 
-/* Portal: every subsection link is a primary-coloured button. */
-.portal .paths { gap: 10px; flex-wrap: wrap; }
-.portal .paths a {
-  display: inline-block; padding: 10px 16px; border-radius: 6px;
-  border: 1px solid var(--accent); color: var(--accent);
-  font-weight: 600; font-size: 14px;
+/* Production report and site mastheads */
+#landing { --accent: #095994; --text: #102b46; }
+#landing [id] { scroll-margin-top: 80px; }
+#landing .hero {
+  background: #092743;
+  color: white;
+  padding: clamp(24px, 4vw, 44px);
+  margin-top: 22px;
+  position: relative;
+  overflow: hidden;
 }
-.portal .paths a:hover { background: var(--accent); color: #fff; text-decoration: none; }
-.portal .paths a:first-child { background: var(--accent); color: #fff; }
+#landing .hero h1 { font: 650 clamp(32px, 4vw, 48px)/1.1 var(--font); }
+#landing .hero-kicker { color: #80dfef; line-height: 1.5; }
+#landing .hero-sub { color: #dae8f4; max-width: 54ch; }
+#landing.portal .hero > div { max-width: 63%; }
+.plan {
+  width: 36%; height: 100%; position: absolute; right: 1%; top: 0;
+  background-image: linear-gradient(#85cfff12 1px, transparent 1px),
+                    linear-gradient(90deg, #85cfff12 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(90deg, transparent, black 17%, black 85%, transparent);
+}
+.report-nav {
+  display: flex; flex-wrap: wrap; background: #103958;
+  border-top: 1px solid #335571; padding-inline: 2%;
+}
+.report-nav a { color: white; font-weight: 600; font-size: 14px; padding: 13px 2%; }
+.report-nav a:hover, .report-nav a:focus-visible { background: #19527c; }
+#landing.portal h2 {
+  margin: 34px 0 0; padding-top: 18px; border-top: 2px solid var(--text);
+  font-size: 24px; letter-spacing: -.025em;
+}
+#landing.portal > nav + section > h2 { border: 0; margin-top: 10px; }
+#landing.portal p:not(.hero-sub, .hero-kicker) { color: var(--text-dim); margin: 6px 0 16px; }
+#landing .estimate {
+  display: inline-block; padding: 2px 7px; background: #fff1d5; color: #804600;
+  font-size: 13px; font-weight: 650; margin-right: 6px;
+}
+#landing .forecasts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+#landing .forecasts article {
+  --ink: #103958; background: #eff5f9; border-top: 3px solid #188399;
+  border-radius: 0; padding: 16px 20px;
+}
+#landing .forecasts .value { gap: 8px; line-height: 1.25; }
+#landing.portal .forecasts .note { margin: 5px 0 0; }
+#landing details { border-bottom: 1px solid var(--border); margin-block: 8px; }
+#landing summary { color: var(--accent); cursor: pointer; font-weight: 600; padding-block: 12px; }
+#landing summary:hover { text-decoration: underline; }
+#landing .table-scroll { overflow-x: auto; margin: 12px 0; }
+#landing table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
+#landing th, #landing td {
+  text-align: right; white-space: nowrap; padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+}
+#landing th:first-child { text-align: left; position: sticky; left: 0; background: white; }
+#landing thead th, #landing thead th:first-child { background: #153855; color: white; font-size: 13px; }
+#landing tbody tr:hover > * { background: #edf6fc; }
+#landing #monitor h3 { margin-top: 24px; }
+#landing.portal .period { border-top: 1px solid var(--border); }
+#landing .period h3 { font-size: 20px; }
+#landing .period h3 span, #assembly code { font: 600 14px var(--mono); color: #086573; }
+#landing .signals h4 { margin: 0; font-size: 16px; }
+#landing .paths { gap: 10px 20px; font-size: 14px; font-weight: 600; }
+#assembly dl { margin-bottom: 36px; }
+.airport {
+  display: grid; grid-template-columns: 2fr 3fr; gap: 16px;
+  border-top: 1px solid var(--border); padding: 14px 0;
+}
+.airport dt { font-weight: 600; }
+.airport code { margin-right: 8px; }
+.airport dd { margin: 0; }
+.airport small { color: var(--text-dim); font-size: 14px; }
+@media (max-width: 700px) {
+  #landing .hero { margin-top: 12px; padding: 22px 18px; }
+  #landing.portal .hero > div { max-width: none; }
+  .plan { display: none; }
+  .report-nav, #landing .paths { display: grid; grid-template-columns: 1fr 1fr; text-align: center; gap: 0; }
+  .report-nav a, #landing .paths a { padding: 12px 2px; font-size: 13px; }
+  #landing .forecasts { grid-template-columns: 1fr; gap: 6px; }
+  #landing .forecasts article {
+    display: grid; grid-template-columns: 1fr auto; align-items: center;
+    border-top: 0; border-left: 3px solid #188399; padding: 10px 12px;
+  }
+  #landing .forecasts .note { grid-column: 1 / -1; }
+  #landing .forecasts .value strong { font-size: 26px; }
+  #landing .forecasts .value { font-size: 13px; }
+  #landing th, #landing td { padding: 10px 8px; }
+  #landing th:first-child { max-width: 40vw; overflow-wrap: anywhere; white-space: normal; box-shadow: 1px 0 var(--border); }
+  .airport { grid-template-columns: 1fr; gap: 4px; }
+}

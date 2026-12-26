@@ -1,0 +1,22 @@
+{{/* Decorative plan view, mirrored across the fuselage centreline. */}}
+<svg class="plan" viewBox="0 0 360 210" fill="none" aria-hidden="true">
+  <g transform="translate(180 105) rotate(-23)">
+    <g stroke="#70badd" stroke-width=".7">
+      <circle r="88" stroke-dasharray="2 4"/>
+      <circle r="115"/>
+      <path d="M-180 0H180M0-160V160M-129-25V25M130-25V25" stroke-dasharray="8 4 2 4"/>
+    </g>
+    <g stroke="#bceaff" stroke-linejoin="round" fill="#134267">
+      <g id="half-plan">
+        <path d="M-118-3l-10-37h9l34 33M30-8l-75-108-8-4 3 19 24 83-1 10"/>
+        <path d="M-13-9l-33-97m9 15 9-1m1 37 15-2m-5 37 18-3M-111-6l-12-33" stroke-width=".7"/>
+        <path d="M-6-44l13-4 15 1v13L7-33l-13-4Z"/>
+        <path d="M17-47v13M0-40h-13"/>
+        <path d="M-128 0Q-111-8-65-9H95Q122-9 130 0"/>
+        <path d="M114-6l5 4M-68-5H96" stroke-dasharray="2 2"/>
+      </g>
+      <use href="#half-plan" transform="scale(1 -1)"/>
+      <path d="M-129 0l38-2 17 2-17 2Z"/>
+    </g>
+  </g>
+</svg>

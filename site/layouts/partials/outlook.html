@@ -1,13 +1,13 @@
 {{ with hugo.Data.portal.outlook }}
 <section id="outlook" aria-labelledby="outlook-title">
   <h2 id="outlook-title">30-day delivery outlook</h2>
-  <p>{{ .start }} to {{ .end }} UTC · Experimental estimates at recent delivery rates.</p>
-  <div class="signals">
+  <p><span class="estimate">Experimental</span> {{ .start }} to {{ .end }} UTC · Worldwide estimates at recent delivery rates.</p>
+  <div class="signals forecasts">
     {{ range .global_rows }}
     <article>
-      <h3>{{ .maker }} · worldwide</h3>
+      <h3>{{ .maker }}</h3>
       <div class="value"><strong>{{ .expected }}</strong> aircraft</div>
-      <p class="note"><a href="{{ .source }}">{{ .delivered }} delivered</a> from January through {{ .through }}</p>
+      <p class="note"><a href="{{ .source }}">{{ .delivered }} delivered</a> YTD through {{ .through }}</p>
     </article>
     {{ else }}<p>No recent manufacturer reports available.</p>{{ end }}
   </div>
