@@ -9,7 +9,7 @@
       <div class="value"><strong>{{ .expected }}</strong> aircraft</div>
       <p class="note"><a href="{{ .source }}">{{ .delivered }} delivered</a> YTD through {{ .through }}</p>
     </article>
-    {{ else }}<p>No recent manufacturer reports available.</p>{{ end }}
+    {{ else }}<p>No recent Airbus reports available.</p>{{ end }}
   </div>
   {{ with .sites }}
     <details><summary>Assembly site estimates</summary>
@@ -19,6 +19,6 @@
     </details>
   {{ end }}
   <p class="note">Worldwide estimates use year-to-date deliveries per day × 30. No seasonal adjustment.
-  Missing manufacturers lack sufficient data. Year-end delivery surges can make these estimates unreliable.</p>
+  Estimates are rounded to the nearest aircraft. Year-end delivery surges can make these estimates unreliable.</p>
 </section>
 {{ end }}

@@ -13,7 +13,7 @@
 {{ with hugo.Data.portal.scorecard }}
 <section id="monitor" aria-labelledby="monitor-title">
 <h2 id="monitor-title">Delivery monitor</h2>
-<p>Expected pace spreads annual guidance evenly across the year. Reporting dates vary by manufacturer.</p>
+<p>Expected pace spreads annual guidance evenly across the year. Gaps use the rounded aircraft counts shown here.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Manufacturer delivery pace">
 <table class="monitor-metrics" role="table">
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Manufacturer</th><th scope="col" role="columnheader">Through</th><th scope="col" role="columnheader">Annual goal</th><th scope="col" role="columnheader">Expected YTD</th><th scope="col" role="columnheader">Delivered</th><th scope="col" role="columnheader">Gap</th><th scope="col" role="columnheader">Still needed</th></tr></thead>
@@ -24,7 +24,7 @@
 <td role="cell"><span class="mobile-label" aria-hidden="true">Delivered</span>{{ .actual }}</td>
 <td role="cell"><span class="mobile-label" aria-hidden="true">Gap</span>{{ with .gap }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
 <td role="cell"><span class="mobile-label" aria-hidden="true">Still needed</span>{{ with .remaining }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td></tr>
-{{ end }}</tbody></table>
+{{ else }}<tr><td colspan="7">No recent Airbus delivery report available.</td></tr>{{ end }}</tbody></table>
 </div>
 <p class="note">A dash indicates missing guidance. Negative gaps indicate deliveries below a linear pace. Seasonal peaks can close a gap.</p>
 {{ with .activity }}
