@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/processing"))
 sys.path.insert(0, str(ROOT))
 
+import lifecycle  # noqa: E402
 import radar_backtest  # noqa: E402
 from radar import backtest, engine, validate  # noqa: E402
 
@@ -34,6 +35,7 @@ DAY = timedelta(days=1)
 EVENTS = ROOT / "data" / "assembly" / "lifecycle" / "inferred_events.json"
 LIFECYCLES = ROOT / "data" / "assembly" / "lifecycle" / "lifecycles.json"
 PHILS = ROOT / "data" / "reference" / "phils" / "deliveries.json"
+COVERAGE = ROOT / "data" / "assembly" / "lifecycle" / "observation_coverage.json"
 
 
 def expanded_feed(events, identities, today) -> dict | None:
@@ -127,13 +129,18 @@ def run_verified(feed, start, end, label="verified", progress_every=20) -> dict:
     )
 
 
-def run_inferred(feed, start, end, label="inferred_label_experiment",
+def run_inferred(feed, start, end, coverage=None, label="inferred_label_experiment",
                  progress_every=20) -> dict:
-    """Inferred-label experiment with unknown outcomes and observation coverage."""
+    """Inferred-label experiment with unknown outcomes and observation coverage.
+
+    When observation coverage is given, records are restricted to sites whose
+    per-site/per-day observation coverage reaches MIN_SITE_COVERAGE over the
+    experiment window; the coverage of every site is reported.
+    """
     d0, d1 = date.fromisoformat(start), date.fromisoformat(end)
     dates = [str(d0 + i * DAY) for i in range((d1 - d0).days + 1)]
     records = []
-    coverage = []
+    cov = []
     for i, issued in enumerate(dates):
         truncated = backtest.truncate(feed, issued, publication=True)
         if not truncated:
@@ -142,20 +149,36 @@ def run_inferred(feed, start, end, label="inferred_label_experiment",
         aircraft = cast(dict, snap["aircraft"])
         active = [r for r in aircraft.values() if not r.get("delivered")]
         supported = sum(1 for r in active if r.get("probabilities"))
-        coverage.append(dict(issued=issued, active=len(active), supported=supported))
+        cov.append(dict(issued=issued, active=len(active), supported=supported))
         records += evaluate_inferred(snap, feed, issued)
         if progress_every and (i + 1) % progress_every == 0:
             print(f"progress {label}: {i + 1}/{len(dates)} dates, "
                   f"{len(records)} records", file=sys.stderr, flush=True)
-    active = sum(c["active"] for c in coverage)
-    supported = sum(c["supported"] for c in coverage)
-    return dict(
-        dates=len(coverage), records=len(records),
+    active = sum(c["active"] for c in cov)
+    supported = sum(c["supported"] for c in cov)
+    out: dict = dict(
+        dates=len(cov), records=len(records),
         unique_aircraft=validate.unique_aircraft(records),
         active_aircraft_days=active, supported_aircraft_days=supported,
         coverage=round(supported / active, 4) if active else None,
         skill=_skill(records),
     )
+    if coverage:
+        site_cov = lifecycle.coverage_for_window(coverage, start, end)
+        comparable = set(lifecycle.comparable_sites(site_cov))
+        before = len(records)
+        records = [r for r in records if r.get("airport") in comparable]
+        out["site_coverage"] = {
+            k: {kk: vv for kk, vv in v.items() if kk != "dates"}
+            for k, v in site_cov.items()}
+        out["comparable_sites"] = sorted(comparable)
+        out["excluded_sites"] = sorted(set(site_cov) - comparable)
+        out["min_site_coverage"] = lifecycle.MIN_SITE_COVERAGE
+        out["records_before_coverage_filter"] = before
+        out["records"] = len(records)
+        out["unique_aircraft"] = validate.unique_aircraft(records)
+        out["skill"] = _skill(records)
+    return out
 
 
 def phils_range(doc):
@@ -168,6 +191,7 @@ def main() -> int:
     ap.add_argument("--events", default=str(EVENTS))
     ap.add_argument("--lifecycles", default=str(LIFECYCLES))
     ap.add_argument("--phils", default=str(PHILS))
+    ap.add_argument("--coverage", default=str(COVERAGE))
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     today = datetime.now(timezone.utc).date()
@@ -178,6 +202,10 @@ def main() -> int:
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    try:
+        coverage = json.loads(Path(args.coverage).read_text())
+    except (OSError, ValueError):
+        coverage = None
 
     # independently verified reference (trade press, Sep-Dec)
     before_feed = radar_backtest.feed(phils, today, radar_backtest.new_evidence)
@@ -192,7 +220,8 @@ def main() -> int:
         print("error: no inferred first flights", file=sys.stderr)
         return 1
     experiment = run_inferred(after_feed, min(r["first"] for r in after_feed["aircraft"]),
-                              max(r["through"] for r in after_feed["aircraft"]))
+                              max(r["through"] for r in after_feed["aircraft"]),
+                              coverage=coverage)
     experiment["reference_first_flights"] = len(after_feed["aircraft"])
     experiment["reference_deliveries"] = sum(1 for r in after_feed["aircraft"]
                                              if r.get("delivered"))
@@ -209,6 +238,10 @@ def main() -> int:
                   f"aircraft={d['unique_aircraft']} coverage={d['coverage']} "
                   f"reference_first_flights={d['reference_first_flights']} "
                   f"reference_deliveries={d['reference_deliveries']}")
+            if d.get("comparable_sites"):
+                print(f"   comparable_sites={','.join(d['comparable_sites'])} "
+                      f"excluded_sites={','.join(d.get('excluded_sites') or [])} "
+                      f"records_before_coverage_filter={d.get('records_before_coverage_filter')}")
             for s in d["skill"]:
                 if s.get("n"):
                     print(f"   {s['days']}d n={s['n']} ac={s['aircraft']} "

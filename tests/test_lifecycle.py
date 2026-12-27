@@ -101,6 +101,32 @@ class FirstFlights(unittest.TestCase):
         self.assertTrue(any("airborne_departure" in x for x in e["evidence"]))
 
 
+class ObservationCoverage(unittest.TestCase):
+    def test_per_site_coverage(self):
+        rows = []
+        for i in range(5):
+            rows.append(row(icao=f"a{i}", date=f"2026-09-0{i+1}", site="LFBO",
+                            dep_airport="LFBO", dep_in_region=True,
+                            arr_airport="LFBO", arr_in_region=True))
+        rows.append(row(icao="b1", date="2026-09-01", site="EDHI"))
+        cov = lifecycle.observation_coverage(frame(rows))
+        self.assertEqual(cov["LFBO"]["days"], 5)
+        self.assertEqual(cov["LFBO"]["coverage"], 1.0)
+        self.assertEqual(cov["LFBO"]["movement_days"], 5)
+        self.assertEqual(cov["EDHI"]["days"], 1)
+        self.assertEqual(cov["EDHI"]["coverage"], 0.2)
+        self.assertEqual(cov["EDHI"]["movement_days"], 0)
+        self.assertEqual(lifecycle.comparable_sites(cov), ["LFBO"])
+
+    def test_coverage_for_window_restricts_dates(self):
+        doc = {"sites": {"LFBO": {"dates": ["2026-01-01", "2026-09-01", "2026-12-26"]},
+                         "EDHI": {"dates": ["2026-10-24", "2026-12-26"]}}}
+        cov = lifecycle.coverage_for_window(doc, "2026-09-01", "2026-12-26")
+        self.assertEqual(cov["LFBO"]["days"], 2)
+        self.assertEqual(cov["LFBO"]["window_days"], 117)
+        self.assertEqual(cov["EDHI"]["days"], 2)
+
+
 class GeofenceAndEvidence(unittest.TestCase):
     def test_movement_carries_observation_site(self):
         rows = [row(icao="m1", date="2026-09-01", max_alt_ft=12000, dep_airport="LFBO",
@@ -262,6 +288,43 @@ class Reconciliation(unittest.TestCase):
         self.assertEqual(ff["precision"], 0.5)
         self.assertEqual(ff["recall"], 0.5)
         self.assertEqual(ff["comparable_sites"], ["toulouse"])
+
+    def test_reconcile_requires_comparable_coverage(self):
+        events = [dict(kind="first_flight", site="LFBO", date="2026-09-01",
+                       registration="F-WWIG", msn_hint=None, confidence="high")]
+        phils = dict(coverage={"from": "2026-09-01", "to": "2026-12-26"},
+                     first_flights=[dict(site="toulouse", date="2026-09-01", msn="1",
+                                         test_registration="F-WWIG", registration="G-X")],
+                     deliveries=[])
+        # toulouse coverage below the threshold -> excluded from the denominator
+        cov = {"LFBO": dict(coverage=0.2, dates=["2026-09-01"]),
+               "KBFM": dict(coverage=1.0, dates=[]),
+               "CYMX": dict(coverage=1.0, dates=[])}
+        ff = lifecycle.reconcile(events, phils, cov)["first_flight"]
+        self.assertEqual(ff["comparable_sites"], [])
+        self.assertEqual(ff["excluded_sites"], ["toulouse"])
+        self.assertEqual(ff["inferred_in_period"], 0)
+        self.assertEqual(ff["reference"], 0)
+        self.assertIsNone(ff["precision"])
+        # with comparable coverage the event is scored
+        cov["LFBO"] = dict(coverage=1.0, dates=["2026-09-01"])
+        ff = lifecycle.reconcile(events, phils, cov)["first_flight"]
+        self.assertEqual(ff["comparable_sites"], ["toulouse"])
+        self.assertEqual(ff["inferred_in_period"], 1)
+        self.assertEqual(ff["matched"], 1)
+        self.assertEqual(ff["precision"], 1.0)
+
+    def test_reconcile_restricts_uncovered_dates(self):
+        events = [dict(kind="first_flight", site="LFBO", date="2026-09-02",
+                       registration="F-WWIG", msn_hint=None, confidence="high")]
+        phils = dict(coverage={"from": "2026-09-01", "to": "2026-12-26"},
+                     first_flights=[dict(site="toulouse", date="2026-09-02", msn="1",
+                                         test_registration="F-WWIG", registration="G-X")],
+                     deliveries=[])
+        cov = {"LFBO": dict(coverage=1.0, dates=["2026-09-01"])}  # 09-02 not observed
+        ff = lifecycle.reconcile(events, phils, cov)["first_flight"]
+        self.assertEqual(ff["inferred_in_period"], 0)
+        self.assertEqual(ff["reference"], 0)
 
     def test_denominator_restricted_to_comparable_sites(self):
         events = [
