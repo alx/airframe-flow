@@ -51,3 +51,12 @@ because that would be a new integration/behaviour change, not a test.
 
 If an explicit checkbox is later required, add it to the `SHELL` form and extend
 `TestNewsletterForm` with a matching assertion.
+## One-off sample requests
+
+The portal uses the existing manually managed Formspree inbox by default.
+Set HUGO_SAMPLE_FORMSPREE_ID to a separate form ID before building if the
+briefing inbox has automatic list enrolment. Filter request_type=sample_only
+into a one-off queue. Reply with the latest public report, then remove the
+request. Never import these addresses as newsletter subscribers. Only the
+separate newsletter form captures consent=yes. Check both rendered actions
+and subjects without submitting live requests.
