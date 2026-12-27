@@ -5,7 +5,7 @@ Publication-time-aware walk-forward: an issue dated T sees only events dated
 <= T-1 whose trade-press post was published before T. Reports Brier skill
 scores against naive and historical-cohort baselines, calibration curves,
 confidence intervals, unique-aircraft counts, breakdowns by programme and
-assembly site, and identification precision by matching method.
+assembly site, and identification corroboration rate by matching method.
 """
 from __future__ import annotations
 
@@ -35,13 +35,14 @@ def daily_frame(code, data, store):
 
 
 def identification(feed, doc, data, store):
-    """Identification precision by matching method.
+    """Corroboration rate by matching method (not independent verification).
 
     A match is corroborated when a signal the method did not use agrees with
     the same hex: callsign-encoded serial or registration suffix for the
     audit's type match; the audit type match, callsign signal or programme
     type for a registration match; registration, type match or programme type
-    for a callsign-serial match.
+    for a callsign-serial match. Agreement between signals is corroboration,
+    not independent proof of identity.
     """
     types = json.loads((ROOT / "config/assembly.json").read_text())["types"]
     first = {}
@@ -99,7 +100,7 @@ def identification(feed, doc, data, store):
         if not s:
             continue
         out.append(dict(method=name, n=s["n"], corroborated=s["ok"],
-                        precision=round(s["ok"] / s["n"], 3) if s["n"] else None,
+                        corroboration_rate=round(s["ok"] / s["n"], 3) if s["n"] else None,
                         ci=validate.wilson(s["ok"], s["n"])))
     return out
 

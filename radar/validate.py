@@ -8,6 +8,7 @@ breakdowns by programme and assembly site.
 """
 
 from collections import defaultdict
+from datetime import date, timedelta
 from math import sqrt
 
 HORIZONS = (7, 14, 30, 60)
@@ -37,7 +38,7 @@ def brier(rows) -> float | None:
     return _mean((r["p"] - r["y"]) ** 2 for r in rows)
 
 
-def bootstrap_ci(rows, fn, n: int = 2000, seed: int = 0):
+def bootstrap_ci(rows: list[dict], fn, n: int = 2000, seed: int = 0) -> tuple[float | None, float | None]:
     """Cluster bootstrap over aircraft ids: resample aircraft, keep all rows."""
     import random
 
@@ -63,13 +64,27 @@ def bootstrap_ci(rows, fn, n: int = 2000, seed: int = 0):
             round(vals[min(len(vals) - 1, int(0.975 * len(vals)))], 4))
 
 
-def with_baselines(records):
+def available_date(record, h):
+    """Date a record's outcome is fully matured and available.
+
+    The outcome is determined once the window [issued, issued + h] has closed
+    (issued + h), and a positive delivery must also have been published by
+    then. A baseline at issue T only uses outcomes with available <= T - 1.
+    """
+    day = date.fromisoformat(record["issued"]) + timedelta(days=h)
+    pub = record.get("delivered_pub")
+    if record["y"] == 1 and pub:
+        day = max(day, date.fromisoformat(pub))
+    return day
+
+
+def with_baselines(records: list[dict]) -> list[dict]:
     """Attach walk-forward naive and cohort base rates to each record.
 
-    The naive rate is the mean outcome of all *earlier* issues at the same
-    horizon; the cohort rate restricts that to the same (airport, programme).
-    Only strictly earlier issue dates feed a baseline, so no same- or
-    later-issue outcome can leak into it.
+    The naive rate is the mean outcome of records whose outcome was already
+    fully matured and available before the issue date; the cohort rate
+    restricts that to the same (airport, programme). No outcome that was not
+    yet observable at the issue date can leak into a baseline.
     """
     out = []
     by_h = defaultdict(list)
@@ -79,17 +94,21 @@ def with_baselines(records):
         by_date = defaultdict(list)
         for r in rows:
             by_date[r["issued"]].append(r)
+        ordered = sorted(rows, key=lambda r: available_date(r, h))
         prior: list[int] = []
         cohort: dict = defaultdict(list)
+        idx = 0
         for issued in sorted(by_date):
-            batch = by_date[issued]
-            for r in batch:
+            limit = date.fromisoformat(issued) - timedelta(days=1)
+            while idx < len(ordered) and available_date(ordered[idx], h) <= limit:
+                m = ordered[idx]
+                prior.append(m["y"])
+                cohort[(m.get("airport"), m.get("programme"))].append(m["y"])
+                idx += 1
+            for r in by_date[issued]:
                 naive = _mean(prior)
                 c = _mean(cohort[(r.get("airport"), r.get("programme"))])
                 out.append(dict(r, naive=naive, cohort=c if c is not None else naive))
-            prior.extend(r["y"] for r in batch)
-            for r in batch:
-                cohort[(r.get("airport"), r.get("programme"))].append(r["y"])
     return out
 
 
@@ -109,14 +128,21 @@ def _bss_cohort(rows) -> float | None:
     return 1 - model / cohort
 
 
-def skill(records, horizons=HORIZONS):
+def skill(records: list[dict], horizons=HORIZONS) -> list[dict]:
     """Brier skill scores against the naive and historical-cohort baselines."""
     recs = with_baselines(records)
     out = []
     for h in horizons:
-        s = [r for r in recs if r["days"] == h and r.get("naive") is not None]
+        all_h = [r for r in recs if r["days"] == h]
+        s = [r for r in all_h if r.get("naive") is not None]
         if not s:
-            out.append(dict(days=h, n=0, aircraft=0))
+            out.append(dict(
+                days=h, n=0, aircraft=0,
+                model_n=len(all_h), model_aircraft=len({r["id"] for r in all_h}),
+                model_brier=_r(brier(all_h)) if all_h else None,
+                model_mean_prediction=_r(_mean(r["p"] for r in all_h), 3) if all_h else None,
+                model_reported_rate=_r(_mean(r["y"] for r in all_h), 3) if all_h else None,
+            ))
             continue
         model = brier(s)
         naive = _mean((r["naive"] - r["y"]) ** 2 for r in s)
@@ -137,7 +163,7 @@ def skill(records, horizons=HORIZONS):
     return out
 
 
-def calibration(records, horizons=HORIZONS,
+def calibration(records: list[dict], horizons=HORIZONS,
                 edges=(0, 0.2, 0.4, 0.6, 0.8, 1.0001)):
     """Reliability curve: predicted vs observed rate per probability bin."""
     out = {}
@@ -158,12 +184,17 @@ def calibration(records, horizons=HORIZONS,
     return out
 
 
-def breakdown(records, key="programme", horizons=HORIZONS):
-    """Per-group Brier score, skill vs naive, and unique-aircraft counts."""
+def breakdown(records: list[dict], key: str = "programme", horizons=HORIZONS) -> list[dict]:
+    """Per-group Brier score, skill vs naive and cohort, unique-aircraft counts.
+
+    Model and baselines are always scored on the identical record set: records
+    with both a naive and a cohort baseline available.
+    """
     recs = with_baselines(records)
     out = []
     for h in horizons:
-        s = [r for r in recs if r["days"] == h]
+        s = [r for r in recs if r["days"] == h
+             and r.get("naive") is not None and r.get("cohort") is not None]
         groups = defaultdict(list)
         for r in s:
             groups[r.get(key)].append(r)
@@ -171,17 +202,20 @@ def breakdown(records, key="programme", horizons=HORIZONS):
             if not rows:
                 continue
             model = brier(rows)
-            naive = _mean((r["naive"] - r["y"]) ** 2 for r in rows
-                          if r.get("naive") is not None)
+            naive = _mean((r["naive"] - r["y"]) ** 2 for r in rows)
+            cohort = _mean((r["cohort"] - r["y"]) ** 2 for r in rows)
             out.append(dict(
                 days=h, group=name, n=len(rows), aircraft=len({r["id"] for r in rows}),
                 mean_prediction=_r(_mean(r["p"] for r in rows), 3),
                 reported_rate=_r(_mean(r["y"] for r in rows), 3),
                 brier=_r(model),
+                naive_brier=_r(naive),
+                cohort_brier=_r(cohort),
                 bss_naive=_r(1 - model / naive, 3) if model is not None and naive else None,
+                bss_cohort=_r(1 - model / cohort, 3) if model is not None and cohort else None,
             ))
     return out
 
 
-def unique_aircraft(records):
+def unique_aircraft(records: list[dict]) -> int:
     return len({r["id"] for r in records})

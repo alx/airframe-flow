@@ -25,7 +25,7 @@ def pub_date(url):
     return date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
 
 
-def truncate(doc, issued, publication=False):
+def truncate(doc, issued, publication=False) -> dict | None:
     """The feed as it could have been issued on ``issued`` (no look-ahead).
 
     With ``publication=True`` an event is also only visible once the post that
@@ -63,29 +63,41 @@ def truncate(doc, issued, publication=False):
     return dict(issued=str(issued), aircraft=rows)
 
 
-def evaluate(snap, full, issued):
-    """Score one issue's supported forecasts against the reported outcomes."""
+def evaluate(snap, full, issued) -> list[dict]:
+    """Score one issue's supported forecasts against reported outcomes.
+
+    A record is scored only when its observation window is complete: the
+    reference feed must cover the whole [issued, cutoff] span, for positive
+    and negative outcomes alike (no right-censoring asymmetry). A delivery
+    dated on or before the issue's data cutoff is excluded: the aircraft was
+    already delivered before the forecast window opened.
+    """
     issued = _d(issued)
     coverage_to = max(_d(r["through"]) for r in full["aircraft"])
-    delivered = {r["id"]: _d(r["delivered"]) for r in full["aircraft"] if r.get("delivered")}
+    full_rows = {r["id"]: r for r in full["aircraft"]}
     records = []
     for uid, r in snap["aircraft"].items():
+        through = _d(r["through"]) if r.get("through") else issued - DAY
+        f = full_rows.get(uid) or {}
+        d = _d(f["delivered"]) if f.get("delivered") else None
+        if d is not None and d <= through:
+            continue  # delivered before the forecast data cutoff
+        dpub = pub_date(f.get("delivered_source"))
         for h, p in r.get("probabilities", {}).items():
             cutoff = issued + int(h) * DAY
-            d = delivered.get(uid)
-            if d is not None and d <= cutoff:
-                y = 1
-            elif coverage_to >= cutoff:
-                y = 0
-            else:
-                continue  # outcome not observable yet
-            records.append(dict(issued=str(issued), id=uid, days=int(h), p=p, y=y,
-                                airport=r.get("airport"), programme=r.get("programme"),
-                                maker=r.get("maker")))
+            if coverage_to < cutoff:
+                continue  # observation window not complete
+            y = 1 if (d is not None and d <= cutoff) else 0
+            records.append(dict(
+                issued=str(issued), id=uid, days=int(h), p=p, y=y,
+                airport=r.get("airport"), programme=r.get("programme"),
+                maker=r.get("maker"), through=str(through),
+                delivered=str(d) if d else None,
+                delivered_pub=str(dpub) if dpub else None))
     return records
 
 
-def walk(doc, dates, run=engine.analyse, publication=False):
+def walk(doc, dates, run=engine.analyse, publication=False) -> tuple[list[dict], list[dict]]:
     """Run the truncated feed for each issue date and score its forecasts."""
     records = []
     coverage = []
