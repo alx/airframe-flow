@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block main %}
+<small>{{ plans[tier] }} · {{ issued or 'Awaiting first issue' }} UTC</small>
+<h1>Delivery Risk Radar</h1>
+{% if not fresh %}<p class="notice">No new issue today. Previous observations may be stale. Portfolio estimates are paused.</p>{% endif %}
+{% if not user %}
+<p>Follow an aircraft from its reported first flight to delivery. Compare your schedule with the experience of similar aircraft.</p>
+<div class="grid"><section><h2>Sign in or register</h2>
+<form method="post" action="/login"><label>Work email <input type="email" name="email" autocomplete="email" required></label>
+<button>Email a sign-in code</button></form><p>No mailing lists until you opt in.</p></section>
+{% if form_id %}<section id="sample"><h2>Request a free sample</h2>
+<form action="https://formspree.io/f/{{ form_id }}" method="post"><input type="hidden" name="_subject" value="Airframe Flow · sample request">
+<label>Work email <input type="email" name="email" required></label>
+<label>Interest <select name="interest">{% for name in ['Leasing','Financing','Airline planning','Manufacturing and supply'] %}<option>{{ name }}</option>{% endfor %}</select></label>
+<button>Request sample</button></form><p>Formspree forwards this request to the research team. No newsletter signup.</p></section>{% endif %}</div>
+{% endif %}
+{% if user %}
+<p>{{ user.email }} · <a href="#account">Account &amp; mailings</a></p>
+{% endif %}
+{% if detail %}
+<section id="aircraft"><small>{{ detail.airport }} · {{ detail.maker }}</small>
+<h2>{{ detail.programme }} · MSN {{ detail.msn }}</h2>
+<p>First flight {{ detail.first or 'unknown' }} → Reported delivery {{ detail.delivered or 'unconfirmed' }}</p>
+<p>ADS-B departure match {{ detail.hex or 'unavailable' }} · Reports through {{ detail.through }} · Source vintage {{ detail.vintage }}</p>
+{% for key in ['first_source','delivered_source'] %}{% if detail[key] and detail[key].startswith('https://') %}<a href="{{ detail[key] }}">{{ key.replace('_',' ') }}</a> {% endif %}{% endfor %}
+{% if not detail.delivered %}<h3>Median reported delivery · {{ detail.p50 or 'unavailable' }}</h3>
+{% for h,p in detail.probabilities.items() %}<p>Within {{ h }} days · {{ (100*p)|round(1) }}% · {{ detail.support[h] }} peers at horizon</p>{% endfor %}
+{% if detail.limited_by %}<p>Forecast limited by {{ detail.limited_by }}.</p>{% endif %}{% endif %}</section>
+{% endif %}
+{% if tier>=2 %}
+<section><h2>Production anomalies</h2>
+{% for a in report.anomalies %}<p>{{ a.airport }} · {{ a.programme }} · {{ a.reason }} {{ a.affected|join(', ') }}</p>{% else %}<p>No flagged cohorts in this issue. Coverage varies.</p>{% endfor %}
+<h3>Changes since previous issue</h3>
+{% for r in report.changes %}<p><a href="/?aircraft={{ r.id|urlencode }}#aircraft">{{ r.id }}</a> · Median {{ r.previous or '—' }} → {{ r.now or '—' }} · 30-day probability {{ r.before.get('30','—') }} → {{ r.after.get('30','—') }} {% if r.delivered %} · Reported delivered {{ r.delivered }}{% endif %}</p>{% else %}<p>No revisions.</p>{% endfor %}</section>
+<section><h2>Aircraft register</h2>
+<p>Reported first flights without a recorded delivery can include unreported handovers. Days count through the reporting cutoff.</p>
+<div class="scroll"><table><thead><tr><th>Aircraft ID</th><th>Site</th><th>Age</th><th>Median or actual</th><th>30 days</th></tr></thead><tbody>
+{% for r in report.get('aircraft',{}).values()|sort(attribute='id') %}<tr><td><a href="/?aircraft={{ r.id|urlencode }}#aircraft">{{ r.id }}</a></td><td>{{ r.airport }}</td><td>{{ r.get('age','—') }}</td><td>{{ r.delivered or r.p50 or '—' }} {{ 'reported' if r.delivered }}</td><td>{{ (100*r.probabilities['30'])|round(1) ~ '%' if '30' in r.probabilities else '—' }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endif %}
+{% if tier %}<section><h2>Programme pace</h2><p>Previous → latest 28 days of reporting.</p>
+{% for r in pace %}<p>{{ r.airport }} · {{ r.maker }} {{ r.programme }} · through {{ r.through }} · first flights {{ r.previous_first }} → {{ r.first_28 }} · deliveries {{ r.previous_delivered }} → {{ r.delivered_28 }}</p>{% endfor %}</section>{% endif %}
+<section><h2>Forecast accuracy</h2>
+<p>Scores compare frozen forecasts with subsequent reports. Lower Brier scores are better. Missing scores mean no settled forecasts.</p>
+{% for a in accuracy %}<p>{{ a.days }} days · {{ a.n }} forecasts · Brier {{ a.brier if a.n else '—' }}{% if a.n %} · predicted {{ a.mean_prediction }} · reported {{ a.reported_rate }}{% endif %}</p>{% else %}<p>No settled forecasts yet.</p>{% endfor %}</section>
+<section id="account"><h2>Subscription</h2>
+{% if tier %}<form method="post" action="/billing"><button name="tier" value="0">Manage billing with Stripe</button></form>{% else %}
+<div class="grid">{% for name in plans[1:] %}<article><h3>{{ name }}</h3>
+<p>{{ ['Programme pace','Aircraft forecasts, watchlists and alerts','Private order book and delay scenarios','REST, MCP and provisioned webhooks'][loop.index0] }}</p>
+{% if user and billing_enabled %}<form method="post" action="/billing"><button name="tier" value="{{ loop.index }}">See price at Stripe</button></form>{% endif %}</article>{% endfor %}</div>{% endif %}
+{% if user %}<h3>Email preferences</h3>
+<form action="/topics" method="post">{% for key,name in topics.items() %}{% if tier>=2 or key=='briefing' %}<label><input type="checkbox" name="topics" value="{{ key }}" {{ 'checked' if key in selected }}> {{ name }}</label>{% endif %}{% endfor %}
+<p>Brevo sends selected emails. Clear selections and save to unsubscribe.</p><button>Save preferences</button></form>
+{% endif %}</section>
+{% endblock %}

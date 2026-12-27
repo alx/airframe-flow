@@ -1,0 +1,190 @@
+import hashlib
+import hmac
+import json
+import os
+import tempfile
+import time
+import unittest
+from datetime import timedelta
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+origin = "https://test.example"
+os.environ.update(
+    ORIGIN=origin,
+    LOGIN_SECRET="x" * 32,
+    STRIPE_WEBHOOK_SECRET="whsec_demo",
+    FORMSPREE_ID="fake",
+)
+from . import engine, providers
+from .app import app
+from .store import connect, today
+
+
+def fixture(day):
+    def ds(n):
+        return str(day - timedelta(days=n))
+
+    def record(uid, age, delay=None):
+        row = dict(
+            id=uid,
+            msn=uid,
+            airport="LFBO",
+            maker="Airbus",
+            programme="A350",
+            coverage_start=ds(150),
+            through=ds(1),
+            vintage=ds(0),
+            first=ds(age),
+            hex="abc123",
+        )
+        if delay is not None:
+            row["delivered"] = ds(age - delay)
+        return row
+
+    return dict(
+        issued=ds(0),
+        aircraft=[record(str(i), 100, 12) for i in range(12)]
+        + [record("pending" + str(i), 100) for i in range(10)]
+        + [record("privateABC", 3)],
+    )
+
+
+class Radar(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        os.environ["RADAR_DB"] = tmp.name + "/init.db"
+        cls.client = cls.enterClassContext(
+            TestClient(
+                app, base_url=origin, headers={"Origin": origin}, follow_redirects=False
+            )
+        )
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        os.environ["RADAR_DB"] = tmp.name + "/state.db"
+        self.client.cookies.clear()
+        from .store import init
+
+        init()
+        with connect() as db:
+            self.data = engine.freeze(db, fixture(today()), today())
+
+    def login(self, tier=0, email="one@example.com"):
+        with patch.object(providers, "message") as send:
+            self.assertEqual(
+                self.client.post("/login", data={"email": email}).status_code, 200
+            )
+            form = dict(email=email, code=send.call_args.kwargs["code"])
+            result = self.client.post("/login", data=form)
+            self.assertEqual(result.status_code, 303, result.text)
+            self.assertIn("HttpOnly", result.headers["set-cookie"])
+            self.assertEqual(self.client.post("/login", data=form).status_code, 403)
+        with connect() as db:
+            db.execute(
+                "update users set plan=?,expiry=? where email=?",
+                (tier, int(time.time()) + 600, email),
+            )
+
+    def test_tiers_and_privacy(self):
+        self.assertIn("formspree.io/f/fake", self.client.get("/").text)
+        self.assertNotIn("privateABC", self.client.get("/").text)
+        self.assertEqual(
+            self.client.post(
+                "/login", headers={"Origin": "https://other.example"}
+            ).status_code,
+            403,
+        )
+        self.login(3)
+        self.assertIn("privateABC", self.client.get("/?aircraft=privateABC").text)
+        with connect() as db:
+            db.execute("update users set expiry=0")
+        self.assertNotIn("privateABC", self.client.get("/").text)
+
+    def test_webhook(self):
+        self.login()
+        with connect() as db:
+            db.execute("update users set customer='cus_test'")
+        self.assertEqual(self.client.post("/stripe", content=b"{}").status_code, 400)
+        body = json.dumps(
+            dict(
+                id="evt_fake",
+                object="event",
+                type="customer.subscription.updated",
+                data=dict(object=dict(object="subscription", customer="cus_test")),
+            )
+        )
+        t = int(time.time())
+        sig = hmac.new(
+            b"whsec_demo", f"{t}.{body}".encode(), hashlib.sha256
+        ).hexdigest()
+        with (
+            patch.object(providers, "prices", return_value=["a", "b", "c", "d"]),
+            patch.dict(os.environ, STRIPE_KEY="sk_test"),
+            patch("stripe.Subscription.list") as fetch,
+        ):
+            fetch.return_value.auto_paging_iter.return_value = [
+                {
+                    "status": "active",
+                    "items": {
+                        "data": [{"price": {"id": "b"}, "current_period_end": t + 300}]
+                    },
+                }
+            ]
+            headers = {"Stripe-Signature": f"t={t},v1={sig}"}
+            self.assertEqual(
+                self.client.post("/stripe", headers=headers, content=body).status_code,
+                200,
+            )
+            self.assertIn("privateABC", self.client.get("/").text)
+            fetch.return_value.auto_paging_iter.return_value = []
+            self.client.post("/stripe", headers=headers, content=body)
+            self.assertNotIn("privateABC", self.client.get("/").text)
+
+    def test_readiness_and_billing_default(self):
+        self.login()
+        self.assertEqual(
+            self.client.post("/billing", data={"tier": 1}).status_code, 503
+        )
+        self.assertEqual(self.client.get("/ready").status_code, 503)
+        cfg = {
+            k: "1"
+            for k in (
+                "BREVO_LOGIN",
+                "BREVO_KEY",
+                "BREVO_RISK",
+                "BREVO_ANOMALY",
+                "STRIPE_KEY",
+                "REVISION",
+            )
+        }
+        cfg.update(
+            {
+                "BREVO_LIST_" + k.upper(): str(i)
+                for i, k in enumerate(providers.TOPICS, 1)
+            }
+        )
+        cfg.update(
+            {"STRIPE_PRICE_" + k.upper(): "price_" + k for k in providers.PLANS[1:]}
+        )
+        with patch.dict(os.environ, cfg):
+            self.assertEqual(self.client.get("/ready").json()["supported_30d"], 1)
+            with patch("radar.app.latest", return_value=dict(self.data, aircraft={})):
+                self.assertEqual(self.client.get("/ready").status_code, 503)
+            with (
+                patch.dict(os.environ, BILLING_ENABLED="1"),
+                patch("stripe.Customer.create") as customer,
+                patch("stripe.checkout.Session.create") as checkout,
+                patch.object(providers, "reconcile_customer", return_value=0),
+            ):
+                customer.return_value.id = "cus_test"
+                checkout.return_value.url = "https://checkout.stripe.com/example"
+                res = self.client.post("/billing", data={"tier": 1})
+                self.assertEqual(res.status_code, 303)
+                self.assertEqual(
+                    checkout.call_args.kwargs["line_items"][0]["price"], "price_Analyst"
+                )

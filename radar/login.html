@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block main %}
+<h1>Check your inbox</h1>
+<p>Enter the eight-digit code sent to {{ email }}. It expires in ten minutes.</p>
+<form action="/login" method="post"><input type="hidden" name="email" value="{{ email }}">
+<label>Sign-in code <input name="code" inputmode="numeric" pattern="[0-9]{8}" required autocomplete="one-time-code"></label>
+<button>Verify email</button></form>
+{% endblock %}
