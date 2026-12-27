@@ -1,5 +1,6 @@
 """Private same-origin dashboard. Machine credentials cannot manage billing or data."""
 
+import csv
 import hashlib
 import hmac
 import json
@@ -12,15 +13,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import stripe
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import providers as api
-from .engine import latest
-from .store import connect, init, level, today
+from .engine import latest, parse_book, portfolio
+from .store import connect, init, level, today, visible_book
 
 origin = os.environ["ORIGIN"]
 if not origin.startswith("https://") or origin != "https://" + urlsplit(origin).netloc:
@@ -203,6 +204,32 @@ def topics(req: Request, topics: list[str] = Form(default=[])):
     return redirect()
 
 
+@app.post("/book")
+def book(
+    req: Request,
+    contents: str = Form(default="", max_length=100000),
+    clear: bool = Form(default=False),
+    upload: UploadFile | None = None,
+):
+    user = require(req, 2)
+    try:
+        if upload:
+            raw = upload.file.read(100001)
+            if len(raw) > 100000 or contents:
+                raise ValueError("use one CSV input under 100 kB")
+            contents = raw.decode("utf-8-sig")
+        data = {} if clear else parse_book(contents, level(user, time.time()) < 3)
+    except (TypeError, ValueError, csv.Error):
+        raise HTTPException(
+            400, "Invalid CSV. Use the displayed format, unique IDs and ISO dates."
+        )
+    with connect() as db:
+        db.execute(
+            "update users set book=? where email=?", (json.dumps(data), user["email"])
+        )
+    return redirect()
+
+
 @app.get("/radar.css")
 def styles():
     return FileResponse(HERE / "radar.css")
@@ -250,7 +277,7 @@ def ready():
 
 
 @app.get("/")
-def home(req: Request, aircraft: str = ""):
+def home(req: Request, aircraft: str = "", slip: int = Query(default=0, ge=0, le=180)):
     user = user_for(req)
     tier = level(user, time.time())
     with connect() as db:
@@ -274,5 +301,9 @@ def home(req: Request, aircraft: str = ""):
             pace=report.get("pace", []) if tier else [],
             report=report if tier >= 2 else {},
             detail=detail,
+            slip=slip,
+            book=portfolio(report, visible_book(user, tier), slip)
+            if tier >= 2 and fresh
+            else None,
         ),
     )

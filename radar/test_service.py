@@ -101,9 +101,24 @@ class Radar(unittest.TestCase):
         )
         self.login(3)
         self.assertIn("privateABC", self.client.get("/?aircraft=privateABC").text)
+        csv = "id,due,capital_usd,rent_usd_day\nprivateABC,2025-01-03,1234567,100"
+        self.assertEqual(
+            self.client.post("/book", data=dict(contents=csv)).status_code, 303
+        )
+        self.assertIn("1,234,567", self.client.get("/").text)
+        self.assertEqual(
+            self.client.post(
+                "/book", data=dict(contents=csv.replace("100", "nan"))
+            ).status_code,
+            400,
+        )
+        self.client.post("/logout")
+        self.login(3, "other@example.com")
+        self.assertNotIn("1,234,567", self.client.get("/").text)
         with connect() as db:
             db.execute("update users set expiry=0")
         self.assertNotIn("privateABC", self.client.get("/").text)
+        self.assertEqual(self.client.post("/book").status_code, 403)
 
     def test_webhook(self):
         self.login()
@@ -144,6 +159,41 @@ class Radar(unittest.TestCase):
             fetch.return_value.auto_paging_iter.return_value = []
             self.client.post("/stripe", headers=headers, content=body)
             self.assertNotIn("privateABC", self.client.get("/").text)
+
+    def test_alerts(self):
+        self.login(2)
+        with patch.object(providers, "preferences") as pref:
+            self.client.post("/topics", data={"topics": "risk"})
+            pref.assert_called_once_with("one@example.com", ["risk"])
+        self.client.post(
+            "/book",
+            data={
+                "contents": "id,due,capital_usd,rent_usd_day\nprivateABC,2027-01-01,0,0"
+            },
+        )
+        with (
+            patch.object(
+                providers,
+                "latest",
+                return_value=dict(self.data, changes=[{"id": "privateABC"}]),
+            ),
+            patch.object(providers, "message") as msg,
+        ):
+            providers.dispatch()
+            providers.dispatch()
+            self.assertEqual(msg.call_count, 1)
+
+    def test_upload_and_deadline(self):
+        self.login(3)
+        due = today() + timedelta(days=10)
+        text = f"id,due,capital_usd,rent_usd_day\nprivateABC,{due},5000,10"
+        result = self.client.post(
+            "/book", files={"upload": ("book.csv", text, "text/csv")}
+        )
+        self.assertEqual(result.status_code, 303)
+        self.assertIn("54.5% on time", self.client.get("/").text)
+        self.assertIn("+4 days", self.client.get("/?slip=5").text)
+        self.assertIn("5,000", self.client.get("/").text)
 
     def test_readiness_and_billing_default(self):
         self.login()
@@ -188,3 +238,4 @@ class Radar(unittest.TestCase):
                 self.assertEqual(
                     checkout.call_args.kwargs["line_items"][0]["price"], "price_Analyst"
                 )
+                self.assertEqual(self.client.post("/book").status_code, 403)
