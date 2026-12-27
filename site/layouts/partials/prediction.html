@@ -14,7 +14,7 @@
       <div>
         <h3>Within {{ .days }} days</h3>
         {{ if ne .expected nil }}
-        <b>{{ .expected }}</b> expected
+        <b>{{ .expected }}</b> expected deliveries
         {{ else }}
         <strong>Limited data</strong>
         {{ end }}
@@ -22,7 +22,7 @@
       </div>
       {{ end }}
     </div>
-    <p class="prediction-note">Each estimate sums delivery probabilities for supported aircraft and rounds to a whole aircraft. At least {{ .minimum }} are required. The groups can differ by horizon. The windows overlap{{ if $.Site.Params.portal }} and are separate from the worldwide pace estimate{{ end }}.</p>
+    <p class="prediction-note">Estimates sum delivery probabilities for at least {{ .minimum }} supported aircraft, rounded to the nearest aircraft. Groups may differ. The windows overlap{{ if $.Site.Params.portal }} and are separate from the worldwide pace estimate{{ end }}.</p>
   {{ end }}
   {{ if .through }}
   <details{{ if not .issued }} open{{ end }}>
