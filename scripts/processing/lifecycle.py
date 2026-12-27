@@ -19,6 +19,7 @@ trade-press and Airbus reference files.
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import re
 from collections import Counter, defaultdict
@@ -169,6 +170,35 @@ def comparable_sites(coverage: dict, min_coverage: float = MIN_SITE_COVERAGE) ->
     """Sites whose observation coverage is sufficient to compare metrics."""
     return sorted(s for s, st in coverage.items()
                   if (st.get("coverage") or 0) >= min_coverage)
+
+
+def airport_window_coverage(coverage: dict, site: str, start: str, end: str) -> dict | None:
+    """Airport-specific observation maturity over the forecast window [start, end].
+
+    Uses only the originating airport's own observed dates: another airport's
+    coverage never extends eligibility. Returns dict(days, window_days,
+    density, through) or None when the site has no coverage entry.
+    """
+    sites = (coverage.get("sites") if isinstance(coverage, dict)
+             and "sites" in coverage else coverage) or {}
+    st = sites.get(site)
+    if not st:
+        return None
+    dates = st.get("dates")
+    if not dates:
+        return None
+    n = bisect.bisect_right(dates, end) - bisect.bisect_left(dates, start)
+    window = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+    return dict(days=n, window_days=window,
+                density=round(n / window, 3) if window > 0 else 0.0,
+                through=dates[-1])
+
+
+def airport_window_eligible(coverage: dict, site: str, start: str, end: str,
+                           min_coverage: float = MIN_SITE_COVERAGE) -> bool:
+    """True when the airport's own coverage reaches ``end`` with sufficient density."""
+    wc = airport_window_coverage(coverage, site, start, end)
+    return bool(wc and wc["through"] >= end and wc["density"] >= min_coverage)
 
 
 def coverage_for_window(doc: dict, start: str, end: str) -> dict:

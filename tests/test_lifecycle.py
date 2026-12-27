@@ -1,7 +1,10 @@
 """Temporal aircraft identities, inferred events, reconciliation and backtest."""
 
+import json
 import sys
+import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 
 import polars as pl
@@ -25,6 +28,22 @@ def row(**kw):
 def frame(rows):
     cols = ["site", *lifecycle.COLS]
     return pl.DataFrame([{c: r.get(c) for c in cols} for r in rows])
+
+
+def day_range(start, end):
+    d0, d1 = date.fromisoformat(start), date.fromisoformat(end)
+    return [str(d0 + timedelta(days=i)) for i in range((d1 - d0).days + 1)]
+
+
+def cov_doc(**sites):
+    """Coverage document: site -> (start, end) or explicit date list."""
+    out = {}
+    for site, spec in sites.items():
+        if isinstance(spec, tuple):
+            out[site] = {"dates": day_range(*spec)}
+        else:
+            out[site] = {"dates": sorted(spec)}
+    return {"sites": out}
 
 
 class Signals(unittest.TestCase):
@@ -346,68 +365,138 @@ class Reconciliation(unittest.TestCase):
 
 
 class InferredExperiment(unittest.TestCase):
+    def _snap(self, uid="u1", airport="LFBO", probs=None):
+        return dict(aircraft={uid: dict(through="2026-09-19", airport=airport,
+                                        probabilities=probs or {"7": 0.3})})
+
+    def _row(self, **kw):
+        base = dict(id="u1", airport="LFBO", maker="Airbus", programme="A320 family",
+                    through="2026-12-26", vintage="2026-12-27",
+                    coverage_start="2026-09-01", first="2026-09-01", hex="a1",
+                    observed_until="2026-12-26")
+        base.update(kw)
+        return base
+
     def test_missing_delivery_is_unknown_not_negative(self):
-        feed: dict = dict(issued="2026-09-20", aircraft=[
-            dict(id="u1", airport="LFBO", maker="Airbus", programme="A320 family",
-                 through="2026-12-26", vintage="2026-12-27", coverage_start="2026-09-01",
-                 first="2026-09-01", hex="a1", observed_until="2026-09-05")])
-        snap: dict = dict(aircraft={"u1": dict(through="2026-09-19",
-                                                 probabilities={"7": 0.3})})
+        cov = cov_doc(LFBO=("2026-09-20", "2026-09-27"))
+        feed: dict = dict(issued="2026-09-20",
+                          aircraft=[self._row(observed_until="2026-09-05")])
+        snap = self._snap()
         # no delivery and no observation coverage after the cutoff -> unknown
         self.assertEqual(
-            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
+            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov), [])
         # observed at/after the cutoff -> negative
         feed["aircraft"][0]["observed_until"] = "2026-10-01"
-        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
+        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov)
         self.assertEqual(len(rec), 1)
         self.assertEqual(rec[0]["y"], 0)
         # a factory-origin delivery on/before the cutoff -> positive
         feed["aircraft"][0]["delivered"] = "2026-09-25"
-        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
+        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov)
         self.assertEqual(rec[0]["y"], 1)
 
     def test_symmetric_complete_observation_window(self):
-        snap: dict = dict(aircraft={"u1": dict(through="2026-09-19",
-                                               probabilities={"7": 0.3})})
-        base = dict(id="u1", airport="LFBO", maker="Airbus", programme="A320 family",
-                    through="2026-12-26", vintage="2026-12-27",
-                    coverage_start="2026-09-01", first="2026-09-01", hex="a1")
+        cov = cov_doc(LFBO=("2026-09-20", "2026-09-27"))
+        snap = self._snap()
         # positive: delivered within the window, observed through the delivery
         feed: dict = dict(issued="2026-09-20", aircraft=[
-            dict(base, delivered="2026-09-25", observed_until="2026-09-25")])
-        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
+            self._row(delivered="2026-09-25", observed_until="2026-09-25")])
+        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov)
         self.assertEqual(rec[0]["y"], 1)
         # positive whose observation ends before the delivery: incomplete window
         feed = dict(issued="2026-09-20", aircraft=[
-            dict(base, delivered="2026-09-25", observed_until="2026-09-10")])
+            self._row(delivered="2026-09-25", observed_until="2026-09-10")])
         self.assertEqual(
-            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
+            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov), [])
         # negative also needs observation through the cutoff (09-27)
-        feed = dict(issued="2026-09-20", aircraft=[
-            dict(base, observed_until="2026-09-26")])
+        feed = dict(issued="2026-09-20",
+                    aircraft=[self._row(observed_until="2026-09-26")])
         self.assertEqual(
-            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
+            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov), [])
 
-    def test_dataset_coverage_must_reach_full_horizon(self):
-        snap: dict = dict(aircraft={"u1": dict(through="2026-09-19",
-                                               probabilities={"7": 0.3})})
-        base = dict(id="u1", airport="LFBO", maker="Airbus", programme="A320 family",
-                    vintage="2026-12-27", coverage_start="2026-09-01",
-                    first="2026-09-01", hex="a1", observed_until="2026-12-26")
-        # dataset coverage ends before the 7d cutoff (2026-09-27): both the
-        # positive and the negative outcome are skipped
-        feed: dict = dict(issued="2026-09-20", aircraft=[
-            dict(base, through="2026-09-26", delivered="2026-09-25")])
-        self.assertEqual(
-            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
-        feed = dict(issued="2026-09-20", aircraft=[dict(base, through="2026-09-26")])
-        self.assertEqual(
-            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
-        # with dataset coverage through the cutoff both outcomes are known
+    def test_mixed_airport_coverage_never_extends_eligibility(self):
+        snap = dict(aircraft={
+            "u1": dict(through="2026-09-19", airport="LFBO", probabilities={"7": 0.3}),
+            "u2": dict(through="2026-09-19", airport="KBFM", probabilities={"7": 0.3}),
+        })
         feed = dict(issued="2026-09-20", aircraft=[
-            dict(base, through="2026-09-27", delivered="2026-09-25")])
-        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
-        self.assertEqual(rec[0]["y"], 1)
+            self._row(),
+            self._row(id="u2", airport="KBFM", hex="a2"),
+        ])
+        cov = cov_doc(LFBO=("2026-09-20", "2026-09-27"),
+                      KBFM=["2026-09-20", "2026-09-21"])
+        recs = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov)
+        # LFBO is mature through the cutoff; KBFM's own coverage is not, and
+        # LFBO's coverage must never extend KBFM eligibility
+        self.assertEqual([r["id"] for r in recs], ["u1"])
+
+    def test_incomplete_horizon_is_excluded(self):
+        snap = self._snap(probs={"7": 0.3, "14": 0.4})
+        feed = dict(issued="2026-09-20", aircraft=[self._row()])
+        cov = cov_doc(LFBO=("2026-09-20", "2026-09-29"))  # 7d ok, 14d not
+        recs = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", cov)
+        self.assertEqual([r["days"] for r in recs], [7])
+
+    def test_ungated_outcomes_are_never_scored(self):
+        feed = dict(issued="2026-09-20", aircraft=[self._row()])
+        snap = self._snap()
+        self.assertEqual(
+            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20", None), [])
+
+    def test_missing_or_invalid_coverage_is_flagged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "cov.json"
+            self.assertEqual(lifecycle_backtest.load_coverage(p), (None, "missing"))
+            p.write_text("{not json")
+            self.assertEqual(lifecycle_backtest.load_coverage(p), (None, "invalid"))
+            p.write_text(json.dumps({"sites": {}}))
+            self.assertEqual(lifecycle_backtest.load_coverage(p), (None, "invalid"))
+            p.write_text(json.dumps({"sites": {"LFBO": {"dates": []}}}))
+            self.assertEqual(lifecycle_backtest.load_coverage(p), (None, "invalid"))
+            p.write_text(json.dumps({"sites": {"LFBO": {"dates": ["2026-09-01"]}}}))
+            doc, status = lifecycle_backtest.load_coverage(p)
+            self.assertEqual(status, "ok")
+            assert doc is not None
+            self.assertIn("LFBO", doc["sites"])
+
+    def test_excluded_site_metrics_recomputed_after_filtering(self):
+        rows = []
+        for site, prefix in (("LFBO", "l"), ("EDHI", "e")):
+            for i in range(12):
+                rows.append(dict(
+                    id=f"Airbus|A320 family|{prefix}p{i}", airport=site,
+                    maker="Airbus", programme="A320 family", msn=f"{prefix}p{i}",
+                    through="2026-12-26", vintage="2026-12-27",
+                    coverage_start="2026-06-01", first="2026-06-01",
+                    hex=f"{prefix}p{i}", observed_until="2027-01-30"))
+            rows.append(dict(
+                id=f"Airbus|A320 family|{prefix}s", airport=site,
+                maker="Airbus", programme="A320 family", msn=f"{prefix}s",
+                through="2026-12-26", vintage="2026-12-27",
+                coverage_start="2026-06-01", first="2026-09-01",
+                hex=f"{prefix}s", observed_until="2027-01-30"))
+        feed = dict(issued="2026-12-27", aircraft=rows)
+        coverage = {"sites": {
+            "LFBO": {"dates": day_range("2026-09-01", "2027-01-30")},
+            "EDHI": {"dates": day_range("2026-09-01", "2026-09-05")},
+        }}
+        out = lifecycle_backtest.run_inferred(
+            feed, "2026-12-01", "2026-12-01", coverage=coverage, progress_every=0)
+        self.assertTrue(out["gated"])
+        self.assertEqual(out["comparable_sites"], ["LFBO"])
+        self.assertEqual(out["excluded_sites"], ["EDHI"])
+        # counts recomputed on the filtered set: 13 LFBO aircraft, 1 supported;
+        # EDHI is excluded
+        self.assertEqual(out["active_aircraft_days"], 13)
+        self.assertEqual(out["supported_aircraft_days"], 1)
+        self.assertEqual(out["coverage"], round(1 / 13, 4))
+        self.assertEqual(out["unique_aircraft"], 1)
+        # ungated run: no records and accuracy withheld
+        ungated = lifecycle_backtest.run_inferred(
+            feed, "2026-12-01", "2026-12-01", coverage=None, progress_every=0)
+        self.assertFalse(ungated["gated"])
+        self.assertIsNone(ungated["skill"])
+        self.assertEqual(ungated["records"], 0)
 
     def test_expanded_feed_carries_observation_coverage(self):
         events = [
