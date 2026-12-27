@@ -120,6 +120,37 @@ class Radar(unittest.TestCase):
         self.assertNotIn("privateABC", self.client.get("/").text)
         self.assertEqual(self.client.post("/book").status_code, 403)
 
+    def test_mcp(self):
+        self.login(4)
+        self.assertEqual(
+            self.client.get("/api/v1/get_inventory_ageing").status_code, 401
+        )
+        self.assertEqual(self.client.post("/mcp/").status_code, 401)
+        key = self.client.post("/token").json()["bearer"]
+        headers = {
+            "Authorization": "Bearer " + key,
+            "Accept": "application/json, text/event-stream",
+        }
+        self.assertEqual(
+            self.client.get("/api/v1/get_inventory_ageing", headers=headers).json()[
+                "total"
+            ],
+            11,
+        )
+        result = self.client.post(
+            "/mcp/",
+            headers=headers,
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "get_delivery_risk", "arguments": {}},
+            },
+        )
+        self.assertIn("exposed_usd", result.text)
+        self.client.post("/token", data={"revoke": "true"})
+        self.assertEqual(self.client.post("/mcp/", headers=headers).status_code, 401)
+
     def test_webhook(self):
         self.login()
         with connect() as db:

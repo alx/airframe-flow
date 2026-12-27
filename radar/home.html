@@ -64,5 +64,7 @@
 {% if user %}<h3>Email preferences</h3>
 <form action="/topics" method="post">{% for key,name in topics.items() %}{% if tier>=2 or key=='briefing' %}<label><input type="checkbox" name="topics" value="{{ key }}" {{ 'checked' if key in selected }}> {{ name }}</label>{% endif %}{% endfor %}
 <p>Brevo sends selected emails. Clear selections and save to unsubscribe.</p><button>Save preferences</button></form>
+{% if tier==4 %}<h3>Enterprise access</h3><p>Use a bearer token for /mcp/ or /api/v1/. Rotation immediately invalidates the previous token.</p>
+<form method="post" action="/token"><button>Issue new token</button> <button name="revoke" value="true">Revoke</button></form>{% endif %}
 {% endif %}</section>
 {% endblock %}
