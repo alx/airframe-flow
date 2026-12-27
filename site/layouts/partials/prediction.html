@@ -1,0 +1,56 @@
+{{ with hugo.Data.prediction }}
+{{ $css := resources.Get "css/prediction.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}">
+<section class="prediction" id="predictions" aria-labelledby="prediction-title">
+  <header>
+    <h2 id="prediction-title">{{ if .rows }}Delivery Risk Radar{{ else }}Observation coverage{{ end }}</h2>
+    <span>Airbus · {{ if $.Site.Params.portal }}All tracked sites{{ else }}{{ $.Site.Params.icao }}{{ end }}</span>
+  </header>
+  {{ $active := .active }}
+  {{ if .issued }}
+    <p>Issued {{ time.Format "2 Jan 2006" .issued }} UTC · {{ .active }} aircraft with a reported first flight and no reported delivery.</p>
+    <div class="prediction-grid">
+      {{ range .rows }}
+      <div>
+        <h3>Within {{ .days }} days</h3>
+        {{ if ne .expected nil }}
+        <b>{{ .expected }}</b> expected
+        {{ else }}
+        <strong>Limited data</strong>
+        {{ end }}
+        <small>{{ .supported }} of {{ $active }} aircraft supported</small>
+      </div>
+      {{ end }}
+    </div>
+    <p class="prediction-note">Each estimate sums delivery probabilities for supported aircraft and rounds to a whole aircraft. At least {{ .minimum }} are required. The groups can differ by horizon. The windows overlap{{ if $.Site.Params.portal }} and are separate from the worldwide pace estimate{{ end }}.</p>
+  {{ end }}
+  {{ if .through }}
+  <details{{ if not .issued }} open{{ end }}>
+    <summary>Historical forecast performance · through {{ time.Format "2 Jan 2006" .through }}</summary>
+    <p>Reconstructed forecasts compared with deliveries reported by <a href="https://philsairlinefleetnews.co.uk/">Phil’s Airline Fleet News</a>. A single aircraft can appear on multiple issue dates.</p>
+    <div class="prediction-grid">
+      {{ range .rows }}
+      <div>
+        <h3>{{ .days }} days</h3>
+        {{ if ne .predicted nil }}
+        <dl>
+          <dt>Mean forecast</dt><dd>{{ .predicted }}%</dd>
+          <dt>Reported</dt><dd>{{ .reported }}%</dd>
+          <dt>Brier score</dt><dd>{{ .brier }}</dd>
+          <dt>Skill</dt><dd>{{ if ne .skill nil }}{{ .skill }}%{{ else }}—{{ end }}</dd>
+        </dl>
+        {{ else }}
+        <strong>Insufficient history</strong>
+        {{ end }}
+        <small>{{ .n }} forecasts · {{ .aircraft }} aircraft</small>
+      </div>
+      {{ end }}
+    </div>
+    <p class="prediction-note">Only completed windows with a prior comparison rate count. Scores require {{ .min_records }} forecasts and {{ .minimum }} distinct aircraft. Lower Brier scores indicate smaller probability errors. Positive skill means less error than using the prior reported rate for this scope. A dash means the baseline had zero error.</p>
+  </details>
+  {{ end }}
+  {{ with .observation }}
+  <p class="prediction-note">Local ADS-B archive · {{ .days }} of {{ .window }} days observed. Last observation {{ time.Format "2 Jan 2006" .last }}. Reception alone cannot confirm a delivery.</p>
+  {{ end }}
+</section>
+{{ end }}
