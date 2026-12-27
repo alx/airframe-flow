@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# deploy_dist.sh: publish the tier builds to SERVE_DIR (used by
-# daily_update.sh step 6; testable standalone).
+# deploy_dist.sh: publish the delayed public build to SERVE_DIR.
 #
 # Each tier is staged to <name>.tmp then swapped in with mv, so a crash
 # mid-copy never leaves a half-written tier at the published path.
@@ -14,7 +13,11 @@ ROOT="$(dirname "$HERE")"
 : "${SERVE_DIR:?SERVE_DIR must be set to the publish directory}"
 mkdir -p "$SERVE_DIR"
 
-for tier in public subscriber; do
+if [[ -e "$SERVE_DIR/subscriber" ]]; then
+    echo "deploy: relocate the existing subscriber tree outside the web root first" >&2
+    exit 1
+fi
+for tier in public; do
     src="$ROOT/dist/$tier"
     if [[ ! -d "$src" ]]; then
         echo "deploy: missing build $src (run make tier-$tier)" >&2

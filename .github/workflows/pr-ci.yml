@@ -71,3 +71,48 @@ jobs:
           python3 -m venv .fleet-test
           .fleet-test/bin/python -m pip install polars pyyaml
           FLEET_TEST_PARSER=rust/trace_parser/target/debug/trace_parser .fleet-test/bin/python -m unittest discover -s tests -p test_fleet_sync.py
+
+  radar:
+    name: Radar service tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r radar/requirements.txt pyyaml
+      - run: python -m unittest radar.test_service -v
+      - name: Exercise private publisher handoff
+        env:
+          RADAR_DB: ${{ runner.temp }}/radar.db
+        run: |
+          mkdir -p data/manifests data/assembly
+          python scripts/processing/aircraft_probability.py
+          python scripts/processing/radar_export.py "$RUNNER_TEMP/feed.json"
+          python -m radar.cli freeze "$RUNNER_TEMP/feed.json"
+
+  radar-infrastructure:
+    name: Radar infrastructure readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Require this rollout's reviewed SHA and matching live issue
+        if: github.head_ref == 'feat/delivery-risk-service'
+        env:
+          APPROVED: ${{ vars.RADAR_APPROVED_SHA }}
+          ORIGIN: ${{ vars.RADAR_ORIGIN }}
+          REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$APPROVED" != "$REVISION" || ! "$ORIGIN" =~ ^https://[a-zA-Z0-9.-]+$ ]]; then
+            echo "::error::Keep draft. Stage this exact SHA and complete docs/radar.md before approval."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 15 "$ORIGIN/ready" |
+            jq -e --arg rev "$REVISION" --arg day "$(date -u +%F)" '.revision == $rev and .issued == $day'
+          for path in mcp/ api/v1/get_inventory_ageing; do
+            test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$ORIGIN/$path")" = 401
+          done

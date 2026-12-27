@@ -8,7 +8,7 @@
 #   4. rebuild BOTH tiers (make tiers) - the public cutoff rolls forward
 #      daily even when no new archive day lands
 #   5. make validate (integrity + no-leak gate on dist/public)
-#   6. publish via deploy_dist.sh when SERVE_DIR is set
+#   6. publish the validated public edition when PUBLISH_RELEASE is enabled
 #
 # Safety: a non-dry run exits 3 while a backfill is in progress (no racing
 # the same daily parquets). Dry-run never ingests; safe any time.
@@ -206,6 +206,11 @@ if [[ -f config/assembly.json ]]; then
 fi
 
 timing probabilities
+if [[ -n "${RADAR_EXPORT:-}" ]]; then
+    "$SITE_PY" scripts/processing/radar_export.py "$RADAR_EXPORT" >>"$LOG" 2>&1 || {
+        log "private Radar export failed"; exit 1;
+    }
+fi
 
 # --- 5. validate (integrity + no-leak gate) ------------------------------------
 if ! make validate >>"$LOG" 2>&1; then
@@ -215,9 +220,9 @@ fi
 timing validation
 log "validate passed"
 
-# --- 6. Optional delayed public release. Never fall back on failure.
+# --- 6. Delayed public release with optional archives. Never fall back on failure.
 case "${WEEKLY_ARCHIVES:-0}" in
-    0) edition=subscriber ;; # legacy full-data publication
+    0) edition=public ;;
     1)
         edition=public
         "$PY" scripts/weekly_archives.py >>"$LOG" 2>&1 || {

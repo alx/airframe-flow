@@ -1,0 +1,9 @@
+[Unit]
+Description=Poll the private Radar inbox
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

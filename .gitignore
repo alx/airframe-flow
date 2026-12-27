@@ -50,3 +50,7 @@ site/portal-params.toml
 # Only the parsed fleetnews.json is committed.
 data/reference/phils/_cache/
 data/assembly/
+
+# Local subscription deployment
+radar/.env*
+radar/state/
