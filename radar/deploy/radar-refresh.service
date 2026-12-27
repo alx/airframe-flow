@@ -1,0 +1,20 @@
+[Unit]
+Description=Reconcile subscriptions and process the latest private feed
+After=network-online.target radar.service
+
+[Service]
+Type=oneshot
+User=radar
+Group=radar
+WorkingDirectory=/opt/airframe-flow
+EnvironmentFile=/etc/radar.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+StateDirectory=radar
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/airframe-flow/.venv/bin/python -m radar.cli sync
+ExecStart=/opt/airframe-flow/.venv/bin/python -m radar.cli refresh /srv/radar-inbox/feed.json
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

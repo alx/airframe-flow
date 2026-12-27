@@ -1,0 +1,22 @@
+[Unit]
+Description=Airframe Flow Delivery Risk Radar
+After=network-online.target
+
+[Service]
+User=radar
+Group=radar
+WorkingDirectory=/opt/airframe-flow
+EnvironmentFile=/etc/radar.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+StateDirectory=radar
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/airframe-flow/.venv/bin/uvicorn radar.app:app --host 127.0.0.1 --port 8090 --no-access-log
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
