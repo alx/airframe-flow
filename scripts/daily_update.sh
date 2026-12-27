@@ -215,6 +215,18 @@ fi
 timing validation
 log "validate passed"
 
+# Opt-in local history. Neither the input nor SQLite belongs in a web root.
+if [[ -n "${RADAR_EXPORT:-}" ]]; then
+    "$SITE_PY" scripts/processing/radar_export.py "$RADAR_EXPORT" >>"$LOG" 2>&1 || {
+        log "private Radar export failed"; exit 1;
+    }
+    if [[ -n "${RADAR_ARCHIVE:-}" ]]; then
+        RADAR_DB="$RADAR_ARCHIVE" "$SITE_PY" -m radar.archive "$RADAR_EXPORT" >>"$LOG" 2>&1 || {
+            log "private Radar archive failed"; exit 1;
+        }
+    fi
+fi
+
 # --- 6. Optional delayed public release. Never fall back on failure.
 case "${WEEKLY_ARCHIVES:-0}" in
     0) edition=subscriber ;; # legacy full-data publication
