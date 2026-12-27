@@ -1,6 +1,9 @@
 """Reported delivery model and point-in-time evaluation. Never infer delivery from silence."""
 
+import csv
+import io
 import json
+import math
 from collections import defaultdict
 from datetime import date, timedelta
 from statistics import mean, median
@@ -208,3 +211,75 @@ def latest(db, day=None):
         (day or "9999",),
     ).fetchone()
     return json.loads(row[0]) if row else {}
+
+
+def parse_book(raw, watch=False):
+    reader = csv.DictReader(io.StringIO(raw))
+    if reader.fieldnames != ["id", "due", "capital_usd", "rent_usd_day"]:
+        raise ValueError("CSV header")
+    book = {}
+    for row in reader:
+        key = row["id"]
+        if not key or key in book or len(key) > 128 or len(book) >= 500 or None in row:
+            raise ValueError("invalid or duplicate aircraft")
+        due = str(DAY(row["due"]))
+        amounts = [float(row[k]) for k in ("capital_usd", "rent_usd_day")]
+        if not all(math.isfinite(x) and 0 <= x <= 1e11 for x in amounts) or (
+            watch and any(amounts)
+        ):
+            raise ValueError("invalid amounts")
+        book[key] = dict(due=due, capital=amounts[0], rent=amounts[1])
+    if not book:
+        raise ValueError("empty book")
+    return book
+
+
+def portfolio(current, book, slip=0):
+    result = []
+    for uid, contract in book.items():
+        r = current["aircraft"].get(uid, {})
+        predicted = r.get("delivered") or r.get("p50")
+        delay = None
+        if predicted:
+            delay = max(
+                0,
+                (DAY(predicted) - DAY(contract["due"])).days
+                + (0 if r.get("delivered") else slip),
+            )
+        due = DAY(contract["due"])
+        probability = None
+        if r.get("delivered"):
+            probability = int(DAY(predicted) <= due)
+        elif r.get("curve") and due.toordinal() > slip:
+            probability = r["curve"].get(str(due - timedelta(days=slip)))
+        status = (
+            "delivered"
+            if r.get("delivered")
+            else "unknown"
+            if delay is None
+            else "late"
+            if delay
+            else "at risk"
+            if probability is not None and probability < 0.8
+            else "on schedule"
+        )
+        result.append(
+            dict(
+                id=uid,
+                due=contract["due"],
+                status=status,
+                on_time=probability,
+                estimate=predicted,
+                delay=delay,
+                capital=contract["capital"] if status in ("late", "at risk") else 0,
+                rent_loss=round(contract["rent"] * delay, 2)
+                if delay is not None
+                else None,
+            )
+        )
+    return dict(
+        rows=result,
+        unknown=sum(r["status"] == "unknown" for r in result),
+        exposed_usd=round(sum(r["capital"] for r in result), 2),
+        rent_usd=round(sum(r["rent_loss"] or 0 for r in result), 2),
+    )

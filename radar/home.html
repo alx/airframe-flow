@@ -28,6 +28,19 @@
 {% if detail.limited_by %}<p>Forecast limited by {{ detail.limited_by }}.</p>{% endif %}{% endif %}</section>
 {% endif %}
 {% if tier>=2 %}
+<section><h2>{{ 'Portfolio' if tier>=3 else 'Watchlist' }}</h2>
+{% if book %}
+<p>{{ book.rows|length }} aircraft · {{ book.unknown }} without a usable date</p>
+{% if tier>=3 %}<div class="grid"><strong>${{ "{:,.0f}".format(book.exposed_usd) }} capital at risk</strong><strong>${{ "{:,.0f}".format(book.rent_usd) }} delayed rent</strong></div>
+<form method="get"><label>Additional delay for outstanding aircraft (days) <input type="number" min="0" max="180" name="slip" value="{{ slip }}"></label><button>Simulate</button></form>
+<p>USD scenario totals exclude unknown dates. Rent includes realised delays. Capital includes outstanding late or at-risk aircraft only. At risk means below 80% on-time probability.</p>{% endif %}
+{% for r in book.rows %}<p><a href="/?aircraft={{ r.id|urlencode }}#aircraft">{{ r.id }}</a> · Due {{ r.due }} · Baseline {{ r.estimate or '—' }} · {{ r.status }} {% if r.on_time is not none %} · {{ (100*r.on_time)|round(1) }}% on time{% endif %} {% if r.delay %} · +{{ r.delay }} days{% endif %}</p>{% endfor %}
+{% endif %}
+<details><summary>Replace from CSV or clear saved data</summary>
+<p>Upload or paste up to 500 rows including the header. Use the exact IDs below, with zero amounts for watchlists. A valid submission replaces the whole list.</p>
+<form method="post" enctype="multipart/form-data" action="/book"><label>CSV file <input type="file" name="upload" accept=".csv,text/csv" required></label><button>Upload and replace</button></form>
+<form method="post" action="/book"><label>CSV <textarea required rows="5" name="contents" placeholder="id,due,capital_usd,rent_usd_day&#10;Airbus|A320 family|12345,2027-03-31,0,0"></textarea></label><button>Replace list</button></form>
+<form method="post" action="/book"><button name="clear" value="true">Clear list</button></form></details></section>
 <section><h2>Production anomalies</h2>
 {% for a in report.anomalies %}<p>{{ a.airport }} · {{ a.programme }} · {{ a.reason }} {{ a.affected|join(', ') }}</p>{% else %}<p>No flagged cohorts in this issue. Coverage varies.</p>{% endfor %}
 <h3>Changes since previous issue</h3>
