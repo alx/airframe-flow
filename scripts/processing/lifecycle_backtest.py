@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
-"""Publication-aware 7/14/30/60-day backtest: trade-press reference vs expanded.
+"""Publication-aware 7/14/30/60-day backtests.
 
-Before: the verified trade-press reference (phils, Sep-Dec).
-After: the expanded reference from the inferred lifecycle events (full 2026
-local adsb.lol daily tiers) plus the verified trade-press events.
+Two separate measurements:
+  verified                 - the independently verified trade-press reference
+                             (phils, Sep-Dec); the reported accuracy metric.
+  inferred_label_experiment - the expanded reference from inferred lifecycle
+                             events (full 2026 local adsb.lol daily tiers).
+                             Outcomes are inferred, so this is an experiment,
+                             not independently verified forecast accuracy.
+
+Inferred outcomes: a positive needs a verified factory-origin delivery on or
+before the cutoff; a negative is only counted when the aircraft was still
+observed at or after the cutoff (aircraft-specific observation coverage).
+Missing delivery evidence is unknown, never negative.
 """
 from __future__ import annotations
 
@@ -11,8 +20,8 @@ import argparse
 import json
 import sys
 from datetime import date, datetime, timedelta, timezone
-from typing import cast
 from pathlib import Path
+from typing import cast
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/processing"))
@@ -22,46 +31,102 @@ import radar_backtest  # noqa: E402
 from radar import backtest, engine, validate  # noqa: E402
 
 DAY = timedelta(days=1)
-HORIZONS = ("7", "14", "30", "60")
 EVENTS = ROOT / "data" / "assembly" / "lifecycle" / "inferred_events.json"
+LIFECYCLES = ROOT / "data" / "assembly" / "lifecycle" / "lifecycles.json"
 PHILS = ROOT / "data" / "reference" / "phils" / "deliveries.json"
 
 
-def expanded_feed(events, today) -> dict | None:
-    """Radar feed rows from inferred first flights and delivery candidates."""
+def expanded_feed(events, identities, today) -> dict | None:
+    """Radar feed rows from inferred first flights (with observation coverage)."""
     first = {}
     delivered = {}
     for e in events:
         if e["kind"] == "first_flight":
-            first.setdefault(e["icao"], e)
+            first.setdefault(e["identity"], e)
         elif e["kind"] == "delivery_candidate":
-            delivered.setdefault(e["icao"], e["date"])
+            delivered.setdefault(e["identity"], e["date"])
     dates = [e["date"] for e in first.values()]
     if not dates:
         return None
     start, end = min(dates), max(dates)
     rows = []
-    for icao, e in first.items():
+    for key, e in first.items():
         if not e.get("programme") or not e.get("maker"):
             continue
-        row = dict(id=f"{e['maker']}|{e['programme']}|{icao}", airport=e["site"],
-                   maker=e["maker"], programme=e["programme"], msn=icao,
+        ident = identities.get(key) or {}
+        row = dict(id=f"{e['maker']}|{e['programme']}|{key}", airport=e["site"],
+                   maker=e["maker"], programme=e["programme"], msn=key,
                    through=str(end), vintage=str(today),
-                   coverage_start=str(start), first=e["date"], hex=icao)
-        d = delivered.get(icao)
+                   coverage_start=str(start), first=e["date"], hex=e["icao"],
+                   observed_until=ident.get("last"))
+        d = delivered.get(key)
         if d and d >= e["date"]:
             row["delivered"] = d
         rows.append(row)
     return dict(issued=str(today), aircraft=rows)
 
 
-def run(feed, start, end, publication=True, label="walk", progress_every=20) -> dict:
+def evaluate_inferred(snap, feed, issued) -> list[dict]:
+    """Outcome rules for the inferred-label experiment.
+
+    Positive: verified factory-origin delivery on or before the cutoff.
+    Negative: only when the aircraft was observed at or after the cutoff.
+    Missing delivery evidence without observation coverage is unknown.
+    """
+    issued_d = date.fromisoformat(issued)
+    rows = {r["id"]: r for r in feed["aircraft"]}
+    records = []
+    for uid, r in snap["aircraft"].items():
+        f = rows.get(uid) or {}
+        delivered = date.fromisoformat(f["delivered"]) if f.get("delivered") else None
+        observed_until = (date.fromisoformat(f["observed_until"])
+                          if f.get("observed_until") else None)
+        through = date.fromisoformat(r["through"]) if r.get("through") else issued_d - DAY
+        if delivered is not None and delivered <= through:
+            continue   # delivered before the forecast data cutoff
+        for h, p in r.get("probabilities", {}).items():
+            cutoff = issued_d + int(h) * DAY
+            if delivered is not None and delivered <= cutoff:
+                y = 1
+            elif observed_until is not None and observed_until >= cutoff:
+                y = 0
+            else:
+                continue   # unknown: no delivery evidence and no coverage
+            records.append(dict(issued=str(issued), id=uid, days=int(h), p=p, y=y,
+                                airport=r.get("airport"), programme=r.get("programme"),
+                                maker=r.get("maker")))
+    return records
+
+
+def _skill(records, bootstrap_n=100):
+    return validate.skill(records, bootstrap_n=bootstrap_n)
+
+
+def run_verified(feed, start, end, label="verified", progress_every=20) -> dict:
+    """Independently verified reference: the standard publication-aware walk."""
+    d0, d1 = date.fromisoformat(start), date.fromisoformat(end)
+    dates = [str(d0 + i * DAY) for i in range((d1 - d0).days + 1)]
+    records, coverage = backtest.walk(feed, dates, publication=True)
+    active = sum(c["active"] for c in coverage)
+    supported = sum(c["supported"] for c in coverage)
+    return dict(
+        dates=len(coverage), records=len(records),
+        unique_aircraft=validate.unique_aircraft(records),
+        active_aircraft_days=active, supported_aircraft_days=supported,
+        coverage=round(supported / active, 4) if active else None,
+        skill=_skill(records),
+    )
+
+
+def run_inferred(feed, start, end, label="inferred_label_experiment",
+                 progress_every=20) -> dict:
+    """Inferred-label experiment with unknown outcomes and observation coverage."""
     d0, d1 = date.fromisoformat(start), date.fromisoformat(end)
     dates = [str(d0 + i * DAY) for i in range((d1 - d0).days + 1)]
     records = []
     coverage = []
     for i, issued in enumerate(dates):
-        truncated = backtest.truncate(feed, issued, publication=publication)
+        truncated = backtest.truncate(feed, issued, publication=True)
         if not truncated:
             continue
         snap = engine.analyse(truncated)
@@ -69,7 +134,7 @@ def run(feed, start, end, publication=True, label="walk", progress_every=20) -> 
         active = [r for r in aircraft.values() if not r.get("delivered")]
         supported = sum(1 for r in active if r.get("probabilities"))
         coverage.append(dict(issued=issued, active=len(active), supported=supported))
-        records += backtest.evaluate(snap, feed, issued)
+        records += evaluate_inferred(snap, feed, issued)
         if progress_every and (i + 1) % progress_every == 0:
             print(f"progress {label}: {i + 1}/{len(dates)} dates, "
                   f"{len(records)} records", file=sys.stderr, flush=True)
@@ -80,7 +145,7 @@ def run(feed, start, end, publication=True, label="walk", progress_every=20) -> 
         unique_aircraft=validate.unique_aircraft(records),
         active_aircraft_days=active, supported_aircraft_days=supported,
         coverage=round(supported / active, 4) if active else None,
-        skill=validate.skill(records, bootstrap_n=100),
+        skill=_skill(records),
     )
 
 
@@ -92,6 +157,7 @@ def phils_range(doc):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--events", default=str(EVENTS))
+    ap.add_argument("--lifecycles", default=str(LIFECYCLES))
     ap.add_argument("--phils", default=str(PHILS))
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
@@ -99,38 +165,41 @@ def main() -> int:
     try:
         phils = json.loads(Path(args.phils).read_text())
         events = json.loads(Path(args.events).read_text())["events"]
+        identities = json.loads(Path(args.lifecycles).read_text())["lifecycles"]
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    # before: verified trade-press reference only
+    # independently verified reference (trade press, Sep-Dec)
     before_feed = radar_backtest.feed(phils, today, radar_backtest.new_evidence)
     start, end = phils_range(phils)
-    before = run(before_feed, start, end, label="before")
-    before["reference_first_flights"] = len(phils.get("first_flights", []))
-    before["reference_deliveries"] = len(phils.get("deliveries", []))
+    verified = run_verified(before_feed, start, end)
+    verified["reference_first_flights"] = len(phils.get("first_flights", []))
+    verified["reference_deliveries"] = len(phils.get("deliveries", []))
 
-    # after: expanded reference from inferred lifecycle events
-    after_feed = expanded_feed(events, today)
+    # inferred-label experiment (expanded reference, full year)
+    after_feed = expanded_feed(events, identities, today)
     if after_feed is None:
         print("error: no inferred first flights", file=sys.stderr)
         return 1
-    after = run(after_feed, min(r["first"] for r in after_feed["aircraft"]),
-                max(r["through"] for r in after_feed["aircraft"]), label="after")
-    after["reference_first_flights"] = len(after_feed["aircraft"])
-    after["reference_deliveries"] = sum(1 for r in after_feed["aircraft"] if r.get("delivered"))
+    experiment = run_inferred(after_feed, min(r["first"] for r in after_feed["aircraft"]),
+                              max(r["through"] for r in after_feed["aircraft"]))
+    experiment["reference_first_flights"] = len(after_feed["aircraft"])
+    experiment["reference_deliveries"] = sum(1 for r in after_feed["aircraft"]
+                                             if r.get("delivered"))
 
     out: dict = dict(
         generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        before=before, after=after)
+        verified=verified, inferred_label_experiment=experiment)
     if args.json:
         print(json.dumps(out, indent=1))
     else:
-        for name in ("before", "after"):
+        for name in ("verified", "inferred_label_experiment"):
             d = out[name]
             print(f"{name}: dates={d['dates']} records={d['records']} "
                   f"aircraft={d['unique_aircraft']} coverage={d['coverage']} "
-                  f"reference_first_flights={d['reference_first_flights']}")
+                  f"reference_first_flights={d['reference_first_flights']} "
+                  f"reference_deliveries={d['reference_deliveries']}")
             for s in d["skill"]:
                 if s.get("n"):
                     print(f"   {s['days']}d n={s['n']} ac={s['aircraft']} "

@@ -1,8 +1,6 @@
-"""Lifecycle reconstruction and inferred first-flight / delivery candidates."""
+"""Temporal aircraft identities, inferred events, reconciliation and backtest."""
 
-import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -33,128 +31,179 @@ class Signals(unittest.TestCase):
     def test_classify_and_msn_hint(self):
         self.assertEqual(lifecycle.classify("F-WWAB", "AIB01AB"), ("F-WW", "AIB"))
         self.assertEqual(lifecycle.classify("G-ZONB", "EZY123"), (None, None))
-        # Beluga freighters are not test flights
         self.assertIsNone(lifecycle.classify("F-GXLO", "BGA113R")[1])
         self.assertEqual(lifecycle.msn_hint("13440R3A"), "13440")
-        self.assertIsNone(lifecycle.msn_hint("AIB01AB"))
+        self.assertEqual(lifecycle.msn_hint("4Y13493"), "13493")
+        self.assertEqual(lifecycle.msn_hint("AIB442B"), "442")
+        self.assertIsNone(lifecycle.msn_hint("AIB01IG"))   # sequence, not a serial
 
 
-class Lifecycles(unittest.TestCase):
-    def test_build_lifecycles(self):
+class TemporalIdentities(unittest.TestCase):
+    def test_split_on_msn_hint_change(self):
         rows = [
-            row(date="2026-06-01"),
-            row(date="2026-06-03", max_alt_ft=12000, dep_airport="LFBO",
-                dep_in_region=True, arr_airport="LFBO", arr_in_region=True),
-            row(date="2026-06-03", icao="def456", registration="G-TEST", callsign="EZY1"),
+            row(date="2026-03-11", icao="h1", registration="F-WWIG", callsign="13178"),
+            row(date="2026-03-19", icao="h1", registration="F-WWIG", callsign="AIB01IG"),
+            row(date="2026-08-03", icao="h1", registration="F-WWIG", callsign="4Y13493"),
+            row(date="2026-08-20", icao="h1", registration="F-WWIG", callsign="13493S1"),
         ]
-        lives = lifecycle.build_lifecycles(frame(rows))
-        life = lives["abc123"]
-        self.assertEqual(life["first"], "2026-06-01")
-        self.assertEqual(life["last"], "2026-06-03")
-        self.assertEqual(life["days"], 2)
-        self.assertEqual(life["registrations"], ["F-WWAB"])
-        self.assertEqual(len(life["movements"]), 1)
+        ids = lifecycle.temporal_identities(frame(rows))
+        self.assertEqual(len(ids), 2)
+        self.assertEqual(ids[0]["msn_hint"], "13178")
+        self.assertEqual(ids[0]["last"], "2026-03-19")
+        self.assertEqual(ids[1]["msn_hint"], "13493")
+        self.assertEqual(ids[1]["first"], "2026-08-03")
+        self.assertEqual(ids[1]["id"], "h1#1")
 
-    def test_first_flight_confidence_and_date(self):
+    def test_registration_series_change_splits_identity(self):
         rows = [
-            # high: test registration + test callsign; first airborne day is 06-03
-            row(icao="a1", registration="F-WWAB", callsign="AIB01AB", date="2026-06-01"),
-            row(icao="a1", registration="F-WWAB", callsign="AIB01AB", date="2026-06-03",
-                max_alt_ft=12000, dep_airport="LFBO", dep_in_region=True,
+            row(date="2026-06-01", icao="h3", registration="F-WWAB", callsign="AIB01AB"),
+            row(date="2026-06-02", icao="h3", registration="F-WWAC", callsign="AIB01AC"),
+        ]
+        ids = lifecycle.temporal_identities(frame(rows))
+        self.assertEqual(len(ids), 2)
+
+    def test_test_to_customer_transition_stays_one_identity(self):
+        rows = [
+            row(date="2026-09-01", icao="h2", registration="F-WWIG", callsign="AIB01IG"),
+            row(date="2026-09-11", icao="h2", registration="G-ZONB", callsign="EZY1"),
+        ]
+        ids = lifecycle.temporal_identities(frame(rows))
+        self.assertEqual(len(ids), 1)
+        self.assertEqual(ids[0]["registrations"],
+                         [("2026-09-01", "F-WWIG"), ("2026-09-11", "G-ZONB")])
+        self.assertEqual(lifecycle.registration_transition(ids[0]),
+                         ("2026-09-11", "G-ZONB"))
+
+
+class FirstFlights(unittest.TestCase):
+    def test_requires_airborne_departure_from_compatible_geofence(self):
+        rows = [
+            row(icao="a1", date="2026-09-01", registration="F-WWAB", callsign="AIB01AB",
+                actype="A20N", max_alt_ft=12000, dep_airport="LFBO", dep_in_region=True,
                 arr_airport="LFBO", arr_in_region=True),
-            # medium: test callsign only
-            row(icao="b2", registration="G-ABCD", callsign="AIB02CD", date="2026-06-02",
-                max_alt_ft=9000, dep_airport="LFBO", dep_in_region=True,
+            # taxi only: no airborne departure -> no first flight
+            row(icao="b2", date="2026-09-02", registration="F-WWAC", callsign="AIB01AC",
+                actype="A20N", max_alt_ft=500, dep_airport="LFBO", dep_in_region=True,
                 arr_airport="LFBO", arr_in_region=True),
-            # no event: no test signal
-            row(icao="c3", registration="G-ZZZZ", callsign="EZY123", date="2026-06-01",
-                max_alt_ft=30000, dep_airport="LFBO", dep_in_region=True),
+            # A350 at Mobile (builds A220/A320 only) -> incompatible geofence
+            row(icao="c3", site="KBFM", date="2026-09-03", registration="F-WWAD",
+                callsign="AIB01AD", actype="A359", max_alt_ft=12000, dep_airport="KBFM",
+                dep_in_region=True, arr_airport="KBFM", arr_in_region=True),
         ]
-        lives = lifecycle.build_lifecycles(frame(rows))
-        events = {e["icao"]: e for e in lifecycle.infer_first_flights(lives)}
-        self.assertEqual(set(events), {"a1", "b2"})
-        self.assertEqual(events["a1"]["date"], "2026-06-03")
-        self.assertEqual(events["a1"]["confidence"], "high")
-        self.assertEqual(events["b2"]["confidence"], "medium")
-        self.assertEqual(events["a1"]["status"], "inferred")
-        self.assertEqual(events["a1"]["provenance"]["source"], lifecycle.SOURCE)
-        self.assertIn("test_registration:F-WW", events["a1"]["evidence"])
+        ids = lifecycle.temporal_identities(frame(rows))
+        events = lifecycle.infer_first_flights(ids)
+        self.assertEqual({e["icao"] for e in events}, {"a1"})
+        e = events[0]
+        self.assertEqual(e["date"], "2026-09-01")
+        self.assertEqual(e["confidence"], "high")
+        self.assertEqual(e["status"], "inferred")
+        self.assertIn("factory_geofence:LFBO:A320 family", e["evidence"])
+        self.assertTrue(any("airborne_departure" in x for x in e["evidence"]))
 
-    def test_delivery_candidate_out_of_region(self):
+
+class Deliveries(unittest.TestCase):
+    def test_factory_origin_departure_without_future_registration(self):
         rows = [
-            row(icao="a1", date="2026-06-01", max_alt_ft=12000, dep_airport="LFBO",
-                dep_in_region=True, arr_airport="LFBO", arr_in_region=True),
-            row(icao="a1", date="2026-06-10", max_alt_ft=30000, dep_airport="LFBO",
-                dep_in_region=True, arr_airport="EGSS", arr_in_region=False),
+            row(icao="d1", date="2026-09-01", registration="F-WWAB", callsign="AIB01AB",
+                actype="A20N", max_alt_ft=12000, dep_airport="LFBO", dep_in_region=True,
+                arr_airport="LFBO", arr_in_region=True),
+            row(icao="d1", date="2026-09-10", registration="F-WWAB", callsign="AIB01AB",
+                actype="A20N", max_alt_ft=30000, dep_airport="LFBO", dep_in_region=True,
+                arr_airport="EGSS", arr_in_region=False),
+            row(icao="d1", date="2026-09-20", registration="G-NEW", callsign="EZY1",
+                actype="A20N"),
         ]
-        lives = lifecycle.build_lifecycles(frame(rows))
-        first = lifecycle.infer_first_flights(lives)
-        dels = lifecycle.infer_deliveries(lives, first)
+        ids = lifecycle.temporal_identities(frame(rows))
+        first = lifecycle.infer_first_flights(ids)
+        dels = lifecycle.infer_deliveries(ids, first)
         self.assertEqual(len(dels), 1)
         d = dels[0]
-        self.assertEqual(d["kind"], "delivery_candidate")
-        self.assertEqual(d["date"], "2026-06-10")
+        self.assertEqual(d["date"], "2026-09-10")
+        self.assertEqual(d["registration"], "F-WWAB")   # at the event date, not G-NEW
         self.assertEqual(d["arr_airport"], "EGSS")
         self.assertEqual(d["confidence"], "high")
+        self.assertIn("factory_origin_departure:LFBO", d["evidence"])
 
-    def test_delivery_candidate_registration_change(self):
+    def test_registration_transition_timestamped_at_first_observation(self):
         rows = [
-            row(icao="a1", date="2026-06-01", registration="F-WWAB", callsign="AIB01AB",
-                max_alt_ft=12000, dep_airport="LFBO", dep_in_region=True,
+            row(icao="e1", date="2026-09-01", registration="F-WWAB", callsign="AIB01AB",
+                actype="A20N", max_alt_ft=12000, dep_airport="LFBO", dep_in_region=True,
                 arr_airport="LFBO", arr_in_region=True),
-            row(icao="a1", date="2026-06-12", registration="G-NEW", callsign="EZY1"),
+            row(icao="e1", date="2026-09-15", registration="G-NEW", callsign="EZY1",
+                actype="A20N"),
+            row(icao="e1", date="2026-09-25", registration="G-NEW", callsign="EZY1",
+                actype="A20N"),
         ]
-        lives = lifecycle.build_lifecycles(frame(rows))
-        first = lifecycle.infer_first_flights(lives)
-        dels = lifecycle.infer_deliveries(lives, first)
+        ids = lifecycle.temporal_identities(frame(rows))
+        first = lifecycle.infer_first_flights(ids)
+        dels = lifecycle.infer_deliveries(ids, first)
         self.assertEqual(len(dels), 1)
+        self.assertEqual(dels[0]["date"], "2026-09-15")   # first observation, not last
+        self.assertEqual(dels[0]["registration"], "G-NEW")
         self.assertEqual(dels[0]["confidence"], "medium")
-        self.assertTrue(any("registration_change" in e for e in dels[0]["evidence"]))
 
-    def test_reconcile_matches_by_site_date_registration(self):
+
+class Reconciliation(unittest.TestCase):
+    def test_precision_and_recall_over_comparable_period(self):
         events = [
-            dict(kind="first_flight", site="LFBO", date="2026-09-01",
-                 registration="F-WWIG", msn_hint=None, confidence="high"),
-            dict(kind="first_flight", site="LFBO", date="2026-02-01",
-                 registration="F-OTHER", msn_hint=None, confidence="medium"),
+            dict(kind="first_flight", site="LFBO", date="2026-09-01", registration="F-WWIG",
+                 msn_hint=None, confidence="high"),
+            dict(kind="first_flight", site="LFBO", date="2026-09-15", registration="F-XXXX",
+                 msn_hint=None, confidence="medium"),
+            dict(kind="first_flight", site="LFBO", date="2026-03-01", registration="F-EARLY",
+                 msn_hint=None, confidence="medium"),   # outside reference period
         ]
-        phils = dict(first_flights=[
-            dict(site="toulouse", date="2026-09-02", msn="13493",
-                 test_registration="F-WWIG", registration="G-ZONB"),
-            dict(site="toulouse", date="2026-10-01", msn="99999",
-                 test_registration="F-NOPE", registration="G-NOPE"),
-        ], deliveries=[])
+        phils = dict(coverage={"from": "2026-09-01", "to": "2026-12-26"},
+                     first_flights=[
+                         dict(site="toulouse", date="2026-09-02", msn="13493",
+                              test_registration="F-WWIG", registration="G-ZONB"),
+                         dict(site="toulouse", date="2026-10-01", msn="99999",
+                              test_registration="F-NOPE", registration="G-NOPE")],
+                     deliveries=[])
         rec = lifecycle.reconcile(events, phils)
-        self.assertEqual(rec["first_flight"]["inferred"], 2)
-        self.assertEqual(rec["first_flight"]["reference"], 2)
-        self.assertEqual(rec["first_flight"]["matched"], 1)
-        self.assertEqual(rec["first_flight"]["inferred_only"], 1)
-        self.assertEqual(rec["first_flight"]["reference_only"], 1)
+        ff = rec["first_flight"]
+        self.assertEqual(ff["inferred_total"], 3)
+        self.assertEqual(ff["inferred_in_period"], 2)
+        self.assertEqual(ff["matched"], 1)
+        self.assertEqual(ff["precision"], 0.5)
+        self.assertEqual(ff["recall"], 0.5)
 
-    def test_expanded_feed_and_backtest_are_publication_aware(self):
+
+class InferredExperiment(unittest.TestCase):
+    def test_missing_delivery_is_unknown_not_negative(self):
+        feed: dict = dict(issued="2026-09-20", aircraft=[
+            dict(id="u1", airport="LFBO", maker="Airbus", programme="A320 family",
+                 through="2026-12-26", vintage="2026-12-27", coverage_start="2026-09-01",
+                 first="2026-09-01", hex="a1", observed_until="2026-09-05")])
+        snap: dict = dict(aircraft={"u1": dict(through="2026-09-19",
+                                                 probabilities={"7": 0.3})})
+        # no delivery and no observation coverage after the cutoff -> unknown
+        self.assertEqual(
+            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
+        # observed at/after the cutoff -> negative
+        feed["aircraft"][0]["observed_until"] = "2026-10-01"
+        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
+        self.assertEqual(len(rec), 1)
+        self.assertEqual(rec[0]["y"], 0)
+        # a factory-origin delivery on/before the cutoff -> positive
+        feed["aircraft"][0]["delivered"] = "2026-09-25"
+        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
+        self.assertEqual(rec[0]["y"], 1)
+
+    def test_expanded_feed_carries_observation_coverage(self):
         events = [
-            dict(kind="first_flight", icao="a1", site="LFBO", date="2026-09-01",
-                 maker="Airbus", programme="A320 family", confidence="high"),
-            dict(kind="first_flight", icao="b2", site="LFBO", date="2026-09-10",
-                 maker="Airbus", programme="A320 family", confidence="medium"),
-            dict(kind="delivery_candidate", icao="a1", date="2026-09-20"),
-            dict(kind="first_flight", icao="c3", site="LFBO", date="2026-09-11",
-                 maker=None, programme=None, confidence="low"),
+            dict(kind="first_flight", identity="a1#0", icao="a1", site="LFBO",
+                 date="2026-09-01", maker="Airbus", programme="A320 family", confidence="high"),
+            dict(kind="delivery_candidate", identity="a1#0", date="2026-09-20"),
         ]
-        feed = lifecycle_backtest.expanded_feed(events, "2026-12-27")
+        identities = {"a1#0": dict(last="2026-10-05")}
+        feed = lifecycle_backtest.expanded_feed(events, identities, "2026-12-27")
         assert feed is not None
-        self.assertEqual({r["id"] for r in feed["aircraft"]},
-                         {"Airbus|A320 family|a1", "Airbus|A320 family|b2"})
-        a1 = next(r for r in feed["aircraft"] if r["id"].endswith("|a1"))
-        self.assertEqual(a1["delivered"], "2026-09-20")
-        self.assertEqual(a1["hex"], "a1")
-        self.assertEqual(a1["through"], "2026-09-11")   # latest inferred first flight
-
-    def test_reconcile_reads_phils_json(self):
-        with tempfile.TemporaryDirectory() as td:
-            doc = Path(td) / "deliveries.json"
-            doc.write_text(json.dumps(dict(first_flights=[], deliveries=[])))
-            self.assertEqual(json.loads(doc.read_text())["first_flights"], [])
+        r = feed["aircraft"][0]
+        self.assertEqual(r["id"], "Airbus|A320 family|a1#0")
+        self.assertEqual(r["observed_until"], "2026-10-05")
+        self.assertEqual(r["delivered"], "2026-09-20")
+        self.assertEqual(r["hex"], "a1")
 
 
 if __name__ == "__main__":
