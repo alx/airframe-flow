@@ -126,3 +126,63 @@
   #landing th:first-child { max-width: 40vw; overflow-wrap: anywhere; white-space: normal; box-shadow: 1px 0 var(--border); }
   .airport { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* Keep the same data and column associations at every width. */
+#monitor .mobile-label { display: none; }
+@media (max-width: 860px) {
+  #monitor .monitor-metrics { display: block; }
+  #monitor .monitor-metrics thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #monitor .monitor-metrics tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 12px;
+  }
+  #monitor .monitor-metrics tbody tr {
+    display: block;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  #monitor .monitor-metrics tbody th:first-child {
+    display: block;
+    position: static;
+    max-width: none;
+    padding: 10px 14px;
+    background: #eaf3f8;
+    box-shadow: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #monitor .monitor-metrics td {
+    display: grid;
+    grid-template-columns: 43% minmax(0, 1fr);
+    gap: 8px;
+    padding: 7px 14px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  #monitor .monitor-metrics td:last-child { border-bottom: 0; }
+  #monitor .mobile-label {
+    display: block;
+    text-align: left;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+  /* The three-column assembly table fits with wrapping column headings. */
+  #monitor table:not(.monitor-metrics) { table-layout: fixed; }
+  #monitor table:not(.monitor-metrics) th {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    position: static;
+    box-shadow: none;
+  }
+  #monitor table:not(.monitor-metrics) th:first-child { width: 42%; max-width: none; }
+}

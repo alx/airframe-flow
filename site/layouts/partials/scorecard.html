@@ -1,27 +1,29 @@
 {{ define "partials/delivery-rows.html" }}
 <div class="table-scroll" tabindex="0" role="region" aria-label="Delivery comparison {{ .start }} to {{ .end }}">
 <p>{{ .start }} to {{ .end }} · Gap = reported minus expected</p>
-<table>
-<thead><tr><th>Scope</th><th>Expected</th><th>Reported</th><th>Gap</th></tr></thead>
-<tbody>{{ range .rows }}
-<tr><th scope="row">{{ .maker }} · {{ title .site }}</th><td>{{ .expected }}</td>
-{{ if eq .actual nil }}<td>Pending</td><td>—</td>{{ else }}<td>{{ .actual }}</td><td>{{ .gap }}</td>{{ end }}</tr>
+<table class="monitor-metrics" role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Scope</th><th scope="col" role="columnheader">Expected</th><th scope="col" role="columnheader">Reported</th><th scope="col" role="columnheader">Gap</th></tr></thead>
+<tbody role="rowgroup">{{ range .rows }}
+<tr role="row"><th scope="row" role="rowheader">{{ .maker }} · {{ title .site }}</th><td role="cell"><span class="mobile-label" aria-hidden="true">Expected</span>{{ .expected }}</td>
+<td role="cell"><span class="mobile-label" aria-hidden="true">Reported</span>{{ if eq .actual nil }}Pending{{ else }}{{ .actual }}{{ end }}</td>
+<td role="cell"><span class="mobile-label" aria-hidden="true">Gap</span>{{ if eq .actual nil }}—{{ else }}{{ .gap }}{{ end }}</td></tr>
 {{ end }}</tbody></table>
 </div>
 {{ end }}
 {{ with hugo.Data.portal.scorecard }}
 <section id="monitor" aria-labelledby="monitor-title">
 <h2 id="monitor-title">Delivery monitor</h2>
-<p>Expected pace spreads annual guidance evenly across the year. Each row uses its own reporting date.</p>
+<p>Expected pace spreads annual guidance evenly across the year. Reporting dates vary by manufacturer.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Manufacturer delivery pace">
-<table>
-<thead><tr><th>Manufacturer</th><th>Through</th><th>Annual goal</th><th>Expected YTD</th><th>Delivered</th><th>Gap</th><th>Still needed</th></tr></thead>
-<tbody>{{ range .pace }}
-<tr><th scope="row"><a href="{{ .source }}">{{ .maker }}</a></th><td>{{ .through }}</td>
-<td>{{ with .target }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
-<td>{{ with .expected }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
-<td>{{ .actual }}</td><td>{{ with .gap }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
-<td>{{ with .remaining }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td></tr>
+<table class="monitor-metrics" role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Manufacturer</th><th scope="col" role="columnheader">Through</th><th scope="col" role="columnheader">Annual goal</th><th scope="col" role="columnheader">Expected YTD</th><th scope="col" role="columnheader">Delivered</th><th scope="col" role="columnheader">Gap</th><th scope="col" role="columnheader">Still needed</th></tr></thead>
+<tbody role="rowgroup">{{ range .pace }}
+<tr role="row"><th scope="row" role="rowheader"><a href="{{ .source }}">{{ .maker }}</a></th><td role="cell"><span class="mobile-label" aria-hidden="true">Through</span>{{ .through }}</td>
+<td role="cell"><span class="mobile-label" aria-hidden="true">Annual goal</span>{{ with .target }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
+<td role="cell"><span class="mobile-label" aria-hidden="true">Expected YTD</span>{{ with .expected }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
+<td role="cell"><span class="mobile-label" aria-hidden="true">Delivered</span>{{ .actual }}</td>
+<td role="cell"><span class="mobile-label" aria-hidden="true">Gap</span>{{ with .gap }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
+<td role="cell"><span class="mobile-label" aria-hidden="true">Still needed</span>{{ with .remaining }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td></tr>
 {{ end }}</tbody></table>
 </div>
 <p class="note">A dash indicates missing guidance. Negative gaps indicate deliveries below a linear pace. Seasonal peaks can close a gap.</p>
