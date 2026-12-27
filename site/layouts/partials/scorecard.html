@@ -35,6 +35,23 @@
 </div>
 <p class="note">Trade reports from <a href="https://philsairlinefleetnews.co.uk/">Phil’s Airline Fleet News</a>. Deliveries may include aircraft flown earlier. Subtracting these columns cannot measure inventory.</p>
 {{ end }}
+{{ with .benchmark }}
+<details>
+  <summary>Delivery pace by site · latest 28 days vs previous 28</summary>
+  <p>Reports from {{ time.Format "2 Jan 2006" .start }} through {{ time.Format "2 Jan 2006" .end }}.
+    The second period starts {{ time.Format "2 Jan" .split }}. Each pair reads earlier → later.</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Change in reported activity">
+    <table><thead><tr><th>Site</th><th>First flights</th><th>Deliveries</th><th>Delivery change</th></tr></thead>
+    <tbody>{{ range .rows }}
+      <tr><th scope="row">{{ title .site }} · {{ .maker }}</th>
+        <td>{{ delimit .flights " → " }}</td><td>{{ delimit .deliveries " → " }}</td>
+        <td>{{ if gt .change 0 }}+{{ end }}{{ .change }}</td></tr>
+    {{ end }}</tbody></table>
+  </div>
+  <p class="note">Reported by Phil’s Airline Fleet News. Zero means no matching reports.
+    Coverage can vary. First flights and deliveries may involve different aircraft.</p>
+</details>
+{{ end }}
 {{ with .issues }}
 <details><summary>30-day forecasts against reported deliveries</summary>
 <p>Pending until the full window has matching reports. Worldwide totals and local reports overlap.</p>

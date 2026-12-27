@@ -43,14 +43,38 @@ def compare(forecast, events, coverage, actuals, today):
     return dict(start=str(start), end=str(end), rows=rows)
 
 
+def benchmark(doc, today):
+    """Two complete, adjacent 28-day periods. Exclude the latest seven UTC dates."""
+    start, end = (date.fromisoformat(doc["coverage"][k]) for k in ("from", "to"))
+    end = min(end, today - 8 * outlook.DAY)
+    if (end - start).days < 55 or doc["generated_at"][:10] > str(today):
+        return None
+    periods = []
+    for field in ("first_flights", "deliveries"):
+        events = outlook.series(doc, field)
+        periods.append([outlook.counts(events, end - (offset + 27) * outlook.DAY,
+                                       end - offset * outlook.DAY) for offset in (28, 0)])
+    first, deliveries = periods
+    keys = set().union(*first, *deliveries)
+    if not keys:
+        return None
+    return dict(start=str(end - 55 * outlook.DAY), split=str(end - 27 * outlook.DAY),
+                end=str(end), rows=[
+                    dict(site=k[0], maker=k[1], flights=[w[k] for w in first],
+                         deliveries=[w[k] for w in deliveries],
+                         change=deliveries[1][k] - deliveries[0][k]) for k in sorted(keys)])
+
+
 def build(root, current):
     today = date.fromisoformat(current["issued"])
     ref = root / "data/reference"
     path = ref / "phils/deliveries.json"
     events, coverage, replay, activity = [], None, None, []
+    comparison = None
     if path.exists():
         doc = json.loads(path.read_text())
         if doc["generated_at"][:10] <= str(today):
+            comparison = benchmark(doc, today)
             begin, last = (date.fromisoformat(doc["coverage"][k]) for k in ("from", "to"))
             last = min(last, today - outlook.DAY)
             coverage = begin, last
@@ -75,4 +99,4 @@ def build(root, current):
         if file.stem <= str(today):
             issues.append(compare(json.loads(file.read_text()), events, coverage, actuals, today))
     return dict(pace=[pace(r) for r in current["global_rows"]], activity=activity,
-                replay=replay, issues=issues)
+                replay=replay, issues=issues, benchmark=comparison)

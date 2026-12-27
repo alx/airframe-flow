@@ -1,0 +1,26 @@
+{{/* Route one-off requests separately from subscriptions, even in a shared inbox. */}}
+{{ $endpoint := getenv "HUGO_SAMPLE_FORMSPREE_ID" | default "xjyrwwdg" }}
+<section class="section section-cta" id="sample" aria-labelledby="sample-heading">
+  <div class="wrap">
+    <div class="cta">
+      <div class="cta-body">
+        <p class="cta-kicker">For aviation professionals</p>
+        <h2 class="cta-h" id="sample-heading">Request a free delivery report</h2>
+        <p class="cta-lead">See how reported first flights and deliveries compare across assembly sites.
+          We’ll send one sample by email. This does not subscribe you to updates.</p>
+        <form class="cta-form" action="https://formspree.io/f/{{ $endpoint }}" method="post">
+          <input type="hidden" name="_subject" value="Airframe Flow — one-off sample request">
+          <input type="hidden" name="request_type" value="sample_only">
+          <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="cta-hp">
+          <label for="sample-email" class="cta-label">Work email</label>
+          <div class="cta-field">
+            <input id="sample-email" class="cta-input" type="email" name="email" autocomplete="email" required>
+            <button type="submit" class="cta-submit">Request sample</button>
+          </div>
+          <p class="cta-note">Formspree forwards your request to Airframe Flow.
+            Read the <a href="{{ "toulouse/privacy/" | relURL }}">privacy notice</a>.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
