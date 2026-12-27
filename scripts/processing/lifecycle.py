@@ -19,10 +19,11 @@ trade-press and Airbus reference files.
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import re
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import polars as pl
@@ -38,6 +39,7 @@ PHILS = ROOT / "data" / "reference" / "phils" / "deliveries.json"
 TEST_REG = ("F-WW", "F-WZ", "F-WX", "D-AV", "D-AU", "D-AX")
 TEST_CALLSIGN = ("AIB", "ABK", "EVX", "ATR", "FWZ", "FWX")
 AIRBORNE_FT = 3000      # an actual airborne departure, not a taxi/run-up
+MIN_SITE_COVERAGE = 0.8  # share of days a site must observe to be comparable
 SOURCE = "adsb.lol local 2026 daily tiers"
 METHOD = "lifecycle-v2"
 
@@ -131,6 +133,84 @@ def _compatible(site, maker, family):
     """True when the factory builds that maker's programme (geofence compatible)."""
     spec = assembly.AIRPORTS.get(site) or {}
     return bool(maker and family and family in spec.get("lines", {}).get(maker, []))
+
+
+def observation_coverage(frame: pl.DataFrame, start=None, end=None) -> dict:
+    """Per-site observation coverage: observed days vs calendar days in the window.
+
+    Returns {site: dict(first, last, days, window_days, coverage, aircraft,
+    rows, movement_days, dates)}. The window defaults to the frame's date range.
+    """
+    if frame.height == 0:
+        return {}
+    all_dates = frame["date"].drop_nulls().unique().sort().to_list()
+    if not all_dates:
+        return {}
+    start = start or all_dates[0]
+    end = end or all_dates[-1]
+    window = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+    out: dict[str, dict] = {}
+    for site in sorted(frame["site"].drop_nulls().unique().to_list()):
+        sub = frame.filter((pl.col("site") == site)
+                           & (pl.col("date") >= start) & (pl.col("date") <= end))
+        if sub.height == 0:
+            continue
+        ds = sub["date"].unique().sort().to_list()
+        mov = sub.filter(pl.col("dep_airport").is_not_null()
+                         | pl.col("arr_airport").is_not_null())
+        out[site] = dict(
+            first=ds[0], last=ds[-1], days=len(ds), window_days=window,
+            coverage=round(len(ds) / window, 3),
+            aircraft=sub["icao"].n_unique(), rows=sub.height,
+            movement_days=mov["date"].n_unique(), dates=ds)
+    return out
+
+
+def comparable_sites(coverage: dict, min_coverage: float = MIN_SITE_COVERAGE) -> list[str]:
+    """Sites whose observation coverage is sufficient to compare metrics."""
+    return sorted(s for s, st in coverage.items()
+                  if (st.get("coverage") or 0) >= min_coverage)
+
+
+def airport_window_coverage(coverage: dict, site: str, start: str, end: str) -> dict | None:
+    """Airport-specific observation maturity over the forecast window [start, end].
+
+    Uses only the originating airport's own observed dates: another airport's
+    coverage never extends eligibility. Returns dict(days, window_days,
+    density, through) or None when the site has no coverage entry.
+    """
+    sites = (coverage.get("sites") if isinstance(coverage, dict)
+             and "sites" in coverage else coverage) or {}
+    st = sites.get(site)
+    if not st:
+        return None
+    dates = st.get("dates")
+    if not dates:
+        return None
+    n = bisect.bisect_right(dates, end) - bisect.bisect_left(dates, start)
+    window = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+    return dict(days=n, window_days=window,
+                density=round(n / window, 3) if window > 0 else 0.0,
+                through=dates[-1])
+
+
+def airport_window_eligible(coverage: dict, site: str, start: str, end: str,
+                           min_coverage: float = MIN_SITE_COVERAGE) -> bool:
+    """True when the airport's own coverage reaches ``end`` with sufficient density."""
+    wc = airport_window_coverage(coverage, site, start, end)
+    return bool(wc and wc["through"] >= end and wc["density"] >= min_coverage)
+
+
+def coverage_for_window(doc: dict, start: str, end: str) -> dict:
+    """Per-site coverage restricted to [start, end] from a coverage document."""
+    window = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+    out: dict[str, dict] = {}
+    for site, st in (doc.get("sites") or {}).items():
+        ds = [d for d in st.get("dates", []) if start <= d <= end]
+        out[site] = dict(first=ds[0] if ds else None, last=ds[-1] if ds else None,
+                         days=len(ds), window_days=window,
+                         coverage=round(len(ds) / window, 3), dates=ds)
+    return out
 
 
 def temporal_identities(frame: pl.DataFrame) -> list[dict]:
@@ -354,14 +434,15 @@ def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[
     return sorted(events, key=lambda e: (e["date"], e["identity"]))
 
 
-def reconcile(events, phils):
+def reconcile(events, phils, coverage=None):
     """Precision and recall over comparable sites and dates.
 
     The denominator only includes inferred events at the sites and dates the
-    verified reference covers; events at uncovered sites (e.g. Hamburg) are
-    not counted as misses.
+    verified reference covers that also have sufficient observation coverage
+    (a site's coverage must reach MIN_SITE_COVERAGE and the (site, date) must
+    be an observed day); events at uncovered sites (e.g. Hamburg) or uncovered
+    dates are not counted as misses.
     """
-    from datetime import date
     cov = phils.get("coverage") or {}
     start, end = cov.get("from"), cov.get("to")
 
@@ -369,19 +450,39 @@ def reconcile(events, phils):
         return abs((date.fromisoformat(da) - date.fromisoformat(db)).days) <= days
 
     site_alias = {"LFBO": "toulouse", "KBFM": "mobile", "CYMX": "mirabel"}
+    name_to_code = {v: k for k, v in site_alias.items()}
+
+    def covered(site_name, day):
+        """True when the site has an observation tier on that date."""
+        if coverage is None:
+            return True
+        code = name_to_code.get(site_name, site_name)
+        dates = (coverage.get(code) or {}).get("dates")
+        return dates is None or day in dates
+
     out = {}
     for kind, ref_kind in (("first_flight", "first_flights"),
                            ("delivery_candidate", "deliveries")):
         inferred = [e for e in events if e["kind"] == kind]
         ref = phils.get(ref_kind, [])
         ref_sites = {r.get("site") for r in ref}
+        comparable = sorted(
+            s for s in ref_sites
+            if coverage is None
+            or ((coverage.get(name_to_code.get(s, s)) or {}).get("coverage") or 0)
+            >= MIN_SITE_COVERAGE)
         period = [e for e in inferred
                   if (not start or (start <= e["date"] <= end))
-                  and site_alias.get(e["site"], e["site"]) in ref_sites]
+                  and site_alias.get(e["site"], e["site"]) in comparable
+                  and covered(site_alias.get(e["site"], e["site"]), e["date"])]
+        ref_period = [r for r in ref
+                      if (not start or (start <= r["date"] <= end))
+                      and r.get("site") in comparable
+                      and covered(r.get("site"), r["date"])]
         matched_i = set()
         matched_r = set()
         for i, e in enumerate(period):
-            for j, r in enumerate(ref):
+            for j, r in enumerate(ref_period):
                 if j in matched_r:
                     continue
                 if site_alias.get(e["site"], e["site"]) != r.get("site"):
@@ -397,12 +498,14 @@ def reconcile(events, phils):
         out[kind] = dict(
             inferred_total=len(inferred),
             inferred_in_period=len(period),
-            reference=len(ref),
+            reference=len(ref_period),
+            reference_total=len(ref),
             matched=len(matched_i),
             precision=round(len(matched_i) / len(period), 3) if period else None,
-            recall=round(len(matched_i) / len(ref), 3) if ref else None,
+            recall=round(len(matched_i) / len(ref_period), 3) if ref_period else None,
             period=[start, end],
-            comparable_sites=sorted(ref_sites),
+            comparable_sites=comparable,
+            excluded_sites=sorted(ref_sites - set(comparable)),
             by_confidence=dict(Counter(e["confidence"] for e in period)),
         )
     return out
@@ -421,7 +524,13 @@ def main() -> int:
     except (OSError, ValueError) as exc:
         print(f"warning: cannot read {PHILS}: {exc}")
         phils = {}
-    rec = reconcile(events, phils)
+    phils_cov = phils.get("coverage") or {}
+    cov_all = observation_coverage(frame)
+    if phils_cov.get("from") and phils_cov.get("to"):
+        cov_period = observation_coverage(frame, phils_cov["from"], phils_cov["to"])
+    else:
+        cov_period = cov_all
+    rec = reconcile(events, phils, cov_period)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -439,8 +548,15 @@ def main() -> int:
         generated_at=stamp, source=SOURCE, method=METHOD,
         note="Inferred from ADS-B evidence; not verified ground truth.",
         events=events), indent=1))
+    (out / "observation_coverage.json").write_text(json.dumps(dict(
+        generated_at=stamp, source=SOURCE, method=METHOD,
+        min_site_coverage=MIN_SITE_COVERAGE,
+        sites=cov_all), indent=1))
     (out / "reconciliation.json").write_text(json.dumps(dict(
         generated_at=stamp, reference="phils deliveries.json (trade press, verified)",
+        min_site_coverage=MIN_SITE_COVERAGE,
+        site_coverage={k: {kk: vv for kk, vv in v.items() if kk != "dates"}
+                       for k, v in cov_period.items()},
         summary=rec), indent=1))
     print(f"lifecycle: {len(identities)} temporal identities, {len(events)} inferred events")
     print(json.dumps(rec, indent=1))
