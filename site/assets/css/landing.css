@@ -186,3 +186,5 @@
   }
   #monitor table:not(.monitor-metrics) th:first-child { width: 42%; max-width: none; }
 }
+
+#landing .hero a.demo-link { display:inline-block; margin-top:14px; color:#fff; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
