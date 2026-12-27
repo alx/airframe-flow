@@ -109,6 +109,21 @@ def matured_dates(previous_coverage, coverage_to, horizons=HORIZONS):
     return sorted(out)
 
 
+def daily_dates(previous_coverage, coverage_to, horizons=HORIZONS):
+    """Issue dates to walk incrementally.
+
+    Newly available issue dates (C0, C1] refresh the coverage statistics even
+    before their forecasts mature; newly matured dates for each horizon add
+    scored records to the state.
+    """
+    out = set(matured_dates(previous_coverage, coverage_to, horizons))
+    day = previous_coverage + DAY
+    while day <= coverage_to:
+        out.add(day)
+        day += DAY
+    return sorted(out)
+
+
 def load_state(path) -> dict | None:
     if path and path.exists():
         try:
@@ -135,6 +150,13 @@ def merge_state(state, records, coverage) -> dict:
         key = f"{record['issued']}|{record['id']}|{record['days']}"
         state["records"][key] = record
     return state
+
+
+def merge_added(state, records, coverage):
+    """Merge and report how many records were actually new (unique additions)."""
+    before = len(state["records"]) if state else 0
+    state = merge_state(state, records, coverage)
+    return state, len(state["records"]) - before
 
 
 def state_coverage(state):
@@ -190,21 +212,22 @@ def regressions(report, previous):
 def assess(report, previous):
     """Classify the run: insufficient_history, ok, or regression.
 
-    Insufficient history (no previous run, or no horizon with a comparable
-    sample on both sides) is never a regression.
+    A previously established sample disappearing entirely (n >= MIN_SAMPLE
+    before, n == 0 now) is a regression even when no comparable horizon
+    remains. Otherwise insufficient history is never a regression.
     """
     if not previous:
         return "insufficient_history", []
+    regs = regressions(report, previous)
+    if regs:
+        return "regression", regs
     current = {str(s["days"]): s for s in report["skill"]}
     old = previous.get("horizons") or {}
     comparable = any(
         (current.get(h) or {}).get("n", 0) >= MIN_SAMPLE
         and (old.get(h) or {}).get("n", 0) >= MIN_SAMPLE
         for h in HORIZONS)
-    if not comparable:
-        return "insufficient_history", []
-    regs = regressions(report, previous)
-    return ("regression" if regs else "ok"), regs
+    return ("ok" if comparable else "insufficient_history"), []
 
 
 def trend_entry(report):
@@ -356,8 +379,7 @@ def main() -> int:
         start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
         dates = [str(start + i * DAY) for i in range((end - start).days + 1)]
         records, coverage = backtest.walk(feed, dates, publication=True)
-        state = merge_state(None, records, coverage)
-        new_records = len(records)
+        state, new_records = merge_added(None, records, coverage)
         walked = dict(start=str(start), end=str(end), count=len(dates))
         mode = "manual"
     elif mode == "weekly" or state is None:
@@ -365,16 +387,14 @@ def main() -> int:
             mode = "weekly"   # bootstrap: the first run always walks everything
         dates, start, end = walk_dates(doc, today)
         records, coverage = backtest.walk(feed, dates, publication=True)
-        state = merge_state(None, records, coverage)
-        new_records = len(records)
+        state, new_records = merge_added(None, records, coverage)
         walked = dict(start=str(start), end=str(end), count=len(dates))
     else:
         previous = date.fromisoformat(state["coverage"])
-        new_dates = matured_dates(previous, cov_to)
+        new_dates = daily_dates(previous, cov_to)
         dates = [str(d) for d in new_dates]
         records, coverage = backtest.walk(feed, dates, publication=True)
-        state = merge_state(state, records, coverage)
-        new_records = len(records)
+        state, new_records = merge_added(state, records, coverage)
         walked = dict(start=dates[0] if dates else None,
                       end=dates[-1] if dates else None, count=len(dates))
     state["coverage"] = str(cov_to)
@@ -414,18 +434,24 @@ def main() -> int:
     report["status"] = status
     report["regressions"] = regs
 
+    manual = bool(args.start and args.end)
     if report_dir is not None:
         os.umask(0o077)
         report_dir.mkdir(parents=True, exist_ok=True)
-        if state_path is not None and not (args.start and args.end):
-            save_state(state_path, state)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        path = report_dir / f"report-{stamp}.json"
+        if manual:
+            # ad-hoc range: never touch the automated state or trends
+            path = report_dir / f"manual-{stamp}.json"
+        else:
+            if state_path is not None:
+                save_state(state_path, state)
+            path = report_dir / f"report-{stamp}.json"
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(report, indent=1))
         tmp.replace(path)
-        with (report_dir / "trends.jsonl").open("a") as fh:
-            fh.write(json.dumps(trend_entry(report)) + "\n")
+        if not manual:
+            with (report_dir / "trends.jsonl").open("a") as fh:
+                fh.write(json.dumps(trend_entry(report)) + "\n")
     if args.json:
         print(json.dumps(report, indent=1))
     else:
