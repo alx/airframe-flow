@@ -12,7 +12,8 @@ WEBHOOK="${TOULOUSE_ALERT_WEBHOOK:-}"
 
 alert() {
     if [[ -n "$WEBHOOK" ]]; then
-        /usr/bin/curl -sf -X POST -H 'Content-Type: application/json' \
+        /usr/bin/curl -sf --connect-timeout 10 --max-time 20 \
+            -X POST -H 'Content-Type: application/json' \
             -d "{\"content\": \"$1\"}" "$WEBHOOK" >/dev/null 2>&1 \
             || echo "alert delivery failed" >&2
     else

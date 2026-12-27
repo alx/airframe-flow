@@ -193,7 +193,7 @@ sys.exit(1 if '--apply' in sys.argv else 0)
             RADAR_ARCHIVE=str(out / "history.db"),
             TOULOUSE_ALERT_WEBHOOK="")
         self.assertIn("validation mode=daily regressions=1", log)
-        self.assertIn("prediction validation reported a problem", log)
+        self.assertIn("prediction validation reported a problem (exit 1)", log)
         self.assertIn("ALERT (webhook unset)", log)
         self.assertTrue((self.root / "published").exists())
         argv = (self.root / "validation-argv").read_text()
@@ -211,6 +211,13 @@ sys.exit(1 if '--apply' in sys.argv else 0)
         self.assertIn("validation mode=daily regressions=0", log)
         self.assertNotIn("ALERT", log)
         self.assertTrue((self.root / "published").exists())
+
+    def test_alert_webhook_uses_connection_and_total_timeouts(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ("daily_update.sh", "daily_update_timer.sh"):
+            text = (root / "scripts" / name).read_text()
+            self.assertIn("--connect-timeout", text, name)
+            self.assertIn("--max-time", text, name)
 
     def test_busy_ingest_refuses_to_mutate_on_rollover(self):
         self.feed(**{"2026": [], "2027": [self.release("2027-01-01")]})

@@ -37,7 +37,8 @@ log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$LOG"; 
 # Alerts go to the same webhook the timer wrapper uses. They never stop the run.
 alert() {
     if [[ -n "${TOULOUSE_ALERT_WEBHOOK:-}" ]]; then
-        /usr/bin/curl -sf -X POST -H 'Content-Type: application/json' \
+        /usr/bin/curl -sf --connect-timeout 10 --max-time 20 \
+            -X POST -H 'Content-Type: application/json' \
             -d "{\"content\": \"$1\"}" "$TOULOUSE_ALERT_WEBHOOK" >/dev/null 2>&1 \
             || log "alert delivery failed"
     else
@@ -239,8 +240,9 @@ if [[ -n "${RADAR_EXPORT:-}" ]]; then
     # Prediction validation after archiving: private reports and trends. A
     # failure alerts and logs but never blocks the website publication below.
     validation_dir="${RADAR_VALIDATION_DIR:-$(dirname "$RADAR_EXPORT")/validation}"
-    if ! "$SITE_PY" scripts/processing/radar_validation.py --report "$validation_dir" >>"$LOG" 2>&1; then
-        validation_rc=$?
+    "$SITE_PY" scripts/processing/radar_validation.py --report "$validation_dir" >>"$LOG" 2>&1
+    validation_rc=$?
+    if [[ "$validation_rc" -ne 0 ]]; then
         log "WARNING: prediction validation reported a problem (exit $validation_rc); publication continues"
         alert "airframe-flow prediction validation: problem (exit $validation_rc) - see data/manifests/daily-update.log"
     fi

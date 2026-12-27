@@ -198,20 +198,54 @@ class ValidationPipeline(unittest.TestCase):
 
     def test_walk_dates_come_from_coverage(self):
         dates, start, end = radar_validation.walk_dates(
-            self.doc(), date(2026, 12, 27), "weekly")
+            self.doc(), date(2026, 12, 27))
         self.assertEqual((str(start), str(end)), ("2026-09-01", "2026-12-26"))
         self.assertEqual(len(dates), 117)
-        daily, dstart, dend = radar_validation.walk_dates(
-            self.doc(), date(2026, 12, 27), "daily")
-        self.assertEqual(len(daily), radar_validation.DAILY_WINDOW)
-        self.assertEqual(str(dend), "2026-12-26")
-        self.assertEqual(str(dstart), "2026-11-27")
 
     def test_walk_dates_cap_at_yesterday(self):
         dates, _, end = radar_validation.walk_dates(
-            self.doc(to="2027-01-10"), date(2026, 12, 27), "weekly")
+            self.doc(to="2027-01-10"), date(2026, 12, 27))
         self.assertEqual(str(end), "2026-12-26")
         self.assertEqual(dates[-1], "2026-12-26")
+
+    def test_matured_dates_cover_all_four_horizons(self):
+        dates = radar_validation.matured_dates(date(2026, 12, 20), date(2026, 12, 21))
+        self.assertEqual([str(d) for d in dates],
+                         ["2026-10-22", "2026-11-21", "2026-12-07", "2026-12-14"])
+        # a two-day advance yields two dates per horizon
+        dates = radar_validation.matured_dates(date(2026, 12, 20), date(2026, 12, 22))
+        self.assertEqual(len(dates), 8)
+
+    def test_merge_state_accumulates_and_dedupes(self):
+        r1 = dict(issued="2026-12-14", id="a", days=7, p=0.2, y=1)
+        r2 = dict(issued="2026-12-07", id="b", days=14, p=0.4, y=0)
+        cov1 = [dict(issued="2026-12-14", active=10, supported=4)]
+        cov2 = [dict(issued="2026-12-07", active=8, supported=3)]
+        state = radar_validation.merge_state(None, [r1], cov1)
+        state = radar_validation.merge_state(state, [r1, r2], cov2)  # r1 duplicate
+        self.assertEqual(len(state["records"]), 2)
+        self.assertEqual(set(state["dates"]), {"2026-12-14", "2026-12-07"})
+        self.assertEqual(radar_validation.state_coverage(state), (18, 7, 0.3889))
+
+    def test_assess_distinguishes_insufficient_history(self):
+        report = self.report(n=0)
+        status, regs = radar_validation.assess(report, None)
+        self.assertEqual((status, regs), ("insufficient_history", []))
+        # a previous entry with no comparable sample is still insufficient history
+        prev = dict(coverage=0.45, horizons={str(h): dict(n=0) for h in (7, 14, 30, 60)})
+        status, regs = radar_validation.assess(report, prev)
+        self.assertEqual((status, regs), ("insufficient_history", []))
+        # comparable samples -> ok or regression
+        ok = self.report(n=100, mp=0.2, rr=0.3)
+        prev_ok = dict(coverage=0.45, horizons={"7": dict(n=100, mean_prediction=0.2,
+                                                          reported_rate=0.3),
+                                                "14": dict(n=0), "30": dict(n=0),
+                                                "60": dict(n=0)})
+        self.assertEqual(radar_validation.assess(ok, prev_ok), ("ok", []))
+        bad = self.report(coverage=0.30, n=100, mp=0.2, rr=0.3)
+        status, regs = radar_validation.assess(bad, prev_ok)
+        self.assertEqual(status, "regression")
+        self.assertEqual({r["kind"] for r in regs}, {"coverage"})
 
     def test_pick_mode_weekly_then_daily(self):
         with tempfile.TemporaryDirectory() as td:
@@ -251,13 +285,16 @@ class ValidationPipeline(unittest.TestCase):
 
     def test_summary_line_is_concise_and_complete(self):
         line = radar_validation.summary_line(dict(
-            mode="weekly", dates={"start": "2026-09-01", "end": "2026-12-26"},
-            walk={"records": 2332, "unique_aircraft": 110, "coverage": 0.3597},
+            mode="weekly", status="ok",
+            dates={"start": "2026-09-01", "end": "2026-12-26"},
+            walk={"records": 2332, "unique_aircraft": 110, "coverage": 0.3597,
+                  "new_records": 2332},
             skill=[dict(days=7, n=1404, aircraft=108, brier=0.1839, bss_naive=0.069),
                    dict(days=14, n=0)],
             regressions=[]))
-        self.assertTrue(line.startswith("validation mode=weekly"))
+        self.assertTrue(line.startswith("validation mode=weekly status=ok"))
         self.assertIn("coverage=0.3597", line)
+        self.assertIn("new=2332", line)
         self.assertIn("7d:n=1404,ac=108", line)
         self.assertIn("14d:n=0", line)
         self.assertIn("regressions=0", line)

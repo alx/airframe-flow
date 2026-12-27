@@ -8,11 +8,16 @@ confidence intervals, unique-aircraft counts, breakdowns by programme and
 assembly site, and identification corroboration rate by matching method.
 
 Walk dates come from the reference feed's own coverage, not constants.
---mode weekly walks the full coverage, --mode daily a lightweight recent
-window, --mode auto picks weekly when the last full run is older than seven
-days. Reports are private timestamped JSON under the validation directory
-with one compact trend line per run; a coverage or calibration regression
-exits non-zero so the caller can alert without blocking publication.
+--mode weekly walks the full coverage and rebuilds the accumulated state of
+matured forecasts; --mode daily is genuinely incremental: it walks only the
+issue dates whose forecasts matured since the previous coverage and merges
+their records into the state (all four horizons 7/14/30/60). --mode auto
+picks weekly when the last full run is older than seven days.
+
+Reports are private timestamped JSON under the validation directory with one
+compact trend line per run. A coverage or calibration regression exits 1 so
+the caller can alert without blocking publication; insufficient history is
+reported as such and never treated as a regression.
 """
 from __future__ import annotations
 
@@ -35,12 +40,11 @@ import radar_backtest  # noqa: E402
 from radar import backtest, validate  # noqa: E402
 
 DAY = timedelta(days=1)
-DAILY_WINDOW = 30        # issue dates walked by the lightweight daily run
 WEEKLY_EVERY_DAYS = 7    # a full walk runs when the last one is older
 HORIZONS = ("7", "14", "30", "60")
 COVERAGE_DROP = 0.05     # absolute coverage drop that counts as a regression
 CALIBRATION_WORSEN = 0.10  # calibration gap worsening that counts as a regression
-MIN_SAMPLE = 20          # records needed before a horizon can regress
+MIN_SAMPLE = 20          # records needed before a horizon can be compared
 
 
 def default_report_dir():
@@ -75,19 +79,68 @@ def pick_mode(trends_path, today):
     return "weekly" if (today - day).days >= WEEKLY_EVERY_DAYS else "daily"
 
 
-def walk_dates(doc, today, mode):
-    """Dynamic walk range from the reference coverage (no hardcoded dates)."""
+def walk_dates(doc, today):
+    """Full walk range from the reference coverage (no hardcoded dates)."""
     cov_from = date.fromisoformat(doc["coverage"]["from"])
     cov_to = date.fromisoformat(doc["coverage"]["to"])
     end = min(cov_to, today - DAY)
-    if mode == "weekly":
-        start = cov_from
-    else:
-        start = max(cov_from, end - timedelta(days=DAILY_WINDOW - 1))
+    start = cov_from
     if start > end:
         return [], start, end
     dates = [str(start + i * DAY) for i in range((end - start).days + 1)]
     return dates, start, end
+
+
+def matured_dates(previous_coverage, coverage_to, horizons=HORIZONS):
+    """Issue dates whose forecast at some horizon matured since the last coverage.
+
+    A record at issue T and horizon h is scoreable once the feed covers
+    T + h. When coverage advances from C0 to C1, the newly scoreable issue
+    dates are T in (C0 - h, C1 - h] for each horizon h.
+    """
+    out = set()
+    for h in horizons:
+        step = timedelta(days=int(h))
+        day = previous_coverage - step + DAY
+        last = coverage_to - step
+        while day <= last:
+            out.add(day)
+            day += DAY
+    return sorted(out)
+
+
+def load_state(path) -> dict | None:
+    if path and path.exists():
+        try:
+            return json.loads(path.read_text())
+        except (OSError, ValueError):
+            return None
+    return None
+
+
+def save_state(path, state):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state))
+    tmp.replace(path)
+
+
+def merge_state(state, records, coverage) -> dict:
+    """Merge newly matured records and per-date coverage into the state."""
+    if state is None:
+        state = dict(dates={}, records={})
+    state = dict(state)
+    for entry in coverage:
+        state["dates"][entry["issued"]] = [entry["active"], entry["supported"]]
+    for record in records:
+        key = f"{record['issued']}|{record['id']}|{record['days']}"
+        state["records"][key] = record
+    return state
+
+
+def state_coverage(state):
+    active = sum(v[0] for v in state["dates"].values())
+    supported = sum(v[1] for v in state["dates"].values())
+    return active, supported, (round(supported / active, 4) if active else None)
 
 
 def last_entry(trends_path, mode):
@@ -134,14 +187,36 @@ def regressions(report, previous):
     return out
 
 
+def assess(report, previous):
+    """Classify the run: insufficient_history, ok, or regression.
+
+    Insufficient history (no previous run, or no horizon with a comparable
+    sample on both sides) is never a regression.
+    """
+    if not previous:
+        return "insufficient_history", []
+    current = {str(s["days"]): s for s in report["skill"]}
+    old = previous.get("horizons") or {}
+    comparable = any(
+        (current.get(h) or {}).get("n", 0) >= MIN_SAMPLE
+        and (old.get(h) or {}).get("n", 0) >= MIN_SAMPLE
+        for h in HORIZONS)
+    if not comparable:
+        return "insufficient_history", []
+    regs = regressions(report, previous)
+    return ("regression" if regs else "ok"), regs
+
+
 def trend_entry(report):
     """Compact line appended to trends.jsonl for historical accuracy trends."""
     return dict(
         run_at=report["run_at"], mode=report["mode"],
         start=report["dates"]["start"], end=report["dates"]["end"],
+        status=report.get("status"),
         coverage=report["walk"].get("coverage"),
         records=report["walk"]["records"],
         unique_aircraft=report["walk"]["unique_aircraft"],
+        new_records=report["walk"].get("new_records"),
         horizons={str(s["days"]): dict(
             n=s.get("n"), aircraft=s.get("aircraft"),
             mean_prediction=s.get("mean_prediction"),
@@ -156,10 +231,12 @@ def summary_line(report):
     """Concise one-line metrics for the daily log."""
     w = report["walk"]
     parts = [f"mode={report['mode']}",
+             f"status={report.get('status')}",
              f"dates={report['dates']['start']}..{report['dates']['end']}",
              f"records={w['records']}",
              f"aircraft={w['unique_aircraft']}",
-             f"coverage={w['coverage']}"]
+             f"coverage={w['coverage']}",
+             f"new={w.get('new_records')}"]
     for s in report["skill"]:
         d = s["days"]
         if s.get("n"):
@@ -263,45 +340,85 @@ def main() -> int:
         if resolved == ROOT.resolve() or ROOT.resolve() in resolved.parents:
             raise SystemExit("validation reports must live outside the publisher checkout")
     trends = (report_dir / "trends.jsonl") if report_dir else None
+    state_path = (report_dir / "state.json") if report_dir else None
     mode = args.mode
     if mode == "auto":
         mode = pick_mode(trends, today) if trends else "weekly"
-    if args.start and args.end:
-        start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
-        dates = [str(start + i * DAY) for i in range((end - start).days + 1)]
-    else:
-        dates, start, end = walk_dates(doc, today, mode)
 
     feed = radar_backtest.feed(doc, today, radar_backtest.new_evidence)
-    records, coverage = backtest.walk(feed, dates, publication=True)
-    active = sum(c["active"] for c in coverage)
-    supported = sum(c["supported"] for c in coverage)
+    cov_to = min(date.fromisoformat(doc["coverage"]["to"]), today - DAY)
+    state: dict | None = load_state(state_path) if state_path else None
+    new_records = 0
+    walked = dict(start=None, end=None, count=0)
+
+    if args.start and args.end:
+        # ad-hoc manual range: walk it directly, leave state and trends alone
+        start, end = date.fromisoformat(args.start), date.fromisoformat(args.end)
+        dates = [str(start + i * DAY) for i in range((end - start).days + 1)]
+        records, coverage = backtest.walk(feed, dates, publication=True)
+        state = merge_state(None, records, coverage)
+        new_records = len(records)
+        walked = dict(start=str(start), end=str(end), count=len(dates))
+        mode = "manual"
+    elif mode == "weekly" or state is None:
+        if state is None:
+            mode = "weekly"   # bootstrap: the first run always walks everything
+        dates, start, end = walk_dates(doc, today)
+        records, coverage = backtest.walk(feed, dates, publication=True)
+        state = merge_state(None, records, coverage)
+        new_records = len(records)
+        walked = dict(start=str(start), end=str(end), count=len(dates))
+    else:
+        previous = date.fromisoformat(state["coverage"])
+        new_dates = matured_dates(previous, cov_to)
+        dates = [str(d) for d in new_dates]
+        records, coverage = backtest.walk(feed, dates, publication=True)
+        state = merge_state(state, records, coverage)
+        new_records = len(records)
+        walked = dict(start=dates[0] if dates else None,
+                      end=dates[-1] if dates else None, count=len(dates))
+    state["coverage"] = str(cov_to)
+    state["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    recs = list(state["records"].values())
+    active, supported, coverage = state_coverage(state)
+    dates_sorted = sorted(state["dates"])
     walk = dict(
-        dates=len(coverage), feed_aircraft=len(feed["aircraft"]),
+        dates=len(dates_sorted),
+        feed_aircraft=len(feed["aircraft"]),
         with_hex=sum(1 for r in feed["aircraft"] if r.get("hex")),
-        records=len(records), unique_aircraft=validate.unique_aircraft(records),
+        records=len(recs), unique_aircraft=validate.unique_aircraft(recs),
         active_aircraft_days=active, supported_aircraft_days=supported,
-        coverage=round(supported / active, 4) if active else None,
+        coverage=coverage, new_records=new_records,
     )
     report = dict(
         run_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         mode=mode,
-        dates=dict(start=str(start), end=str(end), count=len(dates)),
+        dates=dict(start=dates_sorted[0] if dates_sorted else None,
+                   end=dates_sorted[-1] if dates_sorted else None,
+                   count=len(dates_sorted),
+                   walked_start=walked["start"], walked_end=walked["end"],
+                   walked_dates=walked["count"]),
         walk=walk,
-        skill=validate.skill(records),
-        calibration=validate.calibration(records),
-        by_programme=validate.breakdown(records, "programme"),
-        by_site=validate.breakdown(records, "airport"),
+        skill=validate.skill(recs),
+        calibration=validate.calibration(recs),
+        by_programme=validate.breakdown(recs, "programme"),
+        by_site=validate.breakdown(recs, "airport"),
         identification=identification(feed, doc, ROOT / "data", ROOT / "data" / "assembly"),
     )
-    report["regressions"] = regressions(report, last_entry(trends, mode))
     if args.plain:
         plain, _ = backtest.walk(feed, dates, publication=False)
         report["plain_walk"] = dict(records=len(plain),
                                     unique_aircraft=validate.unique_aircraft(plain))
+    status, regs = assess(report, last_entry(trends, mode))
+    report["status"] = status
+    report["regressions"] = regs
+
     if report_dir is not None:
         os.umask(0o077)
         report_dir.mkdir(parents=True, exist_ok=True)
+        if state_path is not None and not (args.start and args.end):
+            save_state(state_path, state)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         path = report_dir / f"report-{stamp}.json"
         tmp = path.with_suffix(".tmp")
@@ -315,7 +432,7 @@ def main() -> int:
         print(summary_line(report))
         for r in report["regressions"]:
             print(f"validation regression: {r['kind']}: {r['detail']}")
-    return 1 if report["regressions"] else 0
+    return 1 if status == "regression" else 0
 
 
 if __name__ == "__main__":
