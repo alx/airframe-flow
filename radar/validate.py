@@ -128,7 +128,7 @@ def _bss_cohort(rows) -> float | None:
     return 1 - model / cohort
 
 
-def skill(records: list[dict], horizons=HORIZONS) -> list[dict]:
+def skill(records: list[dict], horizons=HORIZONS, bootstrap_n: int = 2000) -> list[dict]:
     """Brier skill scores against the naive and historical-cohort baselines."""
     recs = with_baselines(records)
     out = []
@@ -152,13 +152,13 @@ def skill(records: list[dict], horizons=HORIZONS) -> list[dict]:
             mean_prediction=_r(_mean(r["p"] for r in s), 3),
             reported_rate=_r(_mean(r["y"] for r in s), 3),
             brier=_r(model),
-            brier_ci=bootstrap_ci(s, brier),
+            brier_ci=bootstrap_ci(s, brier, n=bootstrap_n),
             naive_brier=_r(naive),
             cohort_brier=_r(cohort),
             bss_naive=_r(_bss_naive(s), 3),
-            bss_naive_ci=bootstrap_ci(s, _bss_naive),
+            bss_naive_ci=bootstrap_ci(s, _bss_naive, n=bootstrap_n),
             bss_cohort=_r(_bss_cohort(s), 3),
-            bss_cohort_ci=bootstrap_ci(s, _bss_cohort),
+            bss_cohort_ci=bootstrap_ci(s, _bss_cohort, n=bootstrap_n),
         ))
     return out
 
