@@ -1,7 +1,7 @@
 {{ with hugo.Data.portal.outlook }}
 <section id="outlook" aria-labelledby="outlook-title">
   <h2 id="outlook-title">30-day delivery outlook</h2>
-  <p><span class="estimate">Experimental</span> {{ .start }} to {{ .end }} UTC · Worldwide estimates at recent delivery rates.</p>
+  <p><span class="estimate">Experimental</span> {{ time.Format "2 Jan 2006" .start }} to {{ time.Format "2 Jan 2006" .end }} UTC · Worldwide estimates at recent delivery rates.</p>
   <div class="signals forecasts">
     {{ range .global_rows }}
     <article>

@@ -1,6 +1,6 @@
 {{ define "partials/delivery-rows.html" }}
-<div class="table-scroll" tabindex="0" role="region" aria-label="Delivery comparison {{ .start }} to {{ .end }}">
-<p>{{ .start }} to {{ .end }} · Gap = reported minus expected</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Delivery comparison {{ time.Format "2 Jan 2006" .start }} to {{ time.Format "2 Jan 2006" .end }}">
+<p>{{ time.Format "2 Jan 2006" .start }} to {{ time.Format "2 Jan 2006" .end }} · Gap = reported minus expected</p>
 <table class="monitor-metrics" role="table">
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Scope</th><th scope="col" role="columnheader">Expected</th><th scope="col" role="columnheader">Reported</th><th scope="col" role="columnheader">Gap</th></tr></thead>
 <tbody role="rowgroup">{{ range .rows }}
@@ -39,7 +39,7 @@
 <details><summary>30-day forecasts against reported deliveries</summary>
 <p>Pending until the full window has matching reports. Worldwide totals and local reports overlap.</p>
 {{ range first 1 . }}{{ partial "delivery-rows.html" . }}{{ end }}
-{{ range after 1 . }}<details><summary>{{ .start }} to {{ .end }}</summary>{{ partial "delivery-rows.html" . }}</details>{{ end }}
+{{ range after 1 . }}<details><summary>{{ time.Format "2 Jan 2006" .start }} to {{ time.Format "2 Jan 2006" .end }}</summary>{{ partial "delivery-rows.html" . }}</details>{{ end }}
 </details>
 {{ end }}
 {{ with .replay }}<details><summary>Historical simulation</summary>
