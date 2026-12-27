@@ -504,6 +504,7 @@ impl.Bind(ref.component("industrial")) {
         impl.glob("scripts/processing/radar_export.py"),
         impl.glob("scripts/processing/radar_backtest.py"),
         impl.glob("scripts/processing/radar_validation.py"),
+        impl.glob("scripts/processing/prediction_view.py"),
         impl.glob("scripts/processing/lifecycle.py"),
         impl.glob("scripts/processing/lifecycle_backtest.py"),
         impl.glob("radar/**"),

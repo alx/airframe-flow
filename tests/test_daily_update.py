@@ -209,6 +209,8 @@ sys.exit(1 if '--apply' in sys.argv else 0)
             RADAR_ARCHIVE=str(out / "history.db"),
             TOULOUSE_ALERT_WEBHOOK="")
         self.assertIn("validation mode=daily regressions=0", log)
+        self.assertEqual(Path(self.env["MAKE_CALLS"]).read_text().splitlines(),
+                         ["prepare-tiers", "render-subscriber", "validate"])
         self.assertNotIn("ALERT", log)
         self.assertTrue((self.root / "published").exists())
 

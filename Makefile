@@ -171,15 +171,25 @@ tier-public: shared-references
 	@for s in $(SITE_IDS); do \
 	  $(MAKE) export REFERENCES_READY=1 TIER=public SITE=$$s || exit 1; \
 	done
+	@$(PY) -m scripts.processing.prediction_view public
 	@rm -rf dist/public
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=public SITE=$$s || exit 1; done
 	@$(PY) scripts/processing/build_portal.py
 	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir portal-content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/public
 
-tier-subscriber: shared-references
+prepare-subscriber: shared-references
 	@for s in $(SITE_IDS); do \
 	  $(MAKE) export REFERENCES_READY=1 TIER=subscriber SITE=$$s || exit 1; \
 	done
+
+# The daily Radar run needs the prepared data before rendering the current edition.
+.PHONY: prepare-subscriber prepare-tiers render-subscriber
+.NOTPARALLEL: prepare-tiers tier-subscriber
+prepare-tiers: tier-public prepare-subscriber
+tier-subscriber: prepare-subscriber render-subscriber
+
+render-subscriber:
+	@$(PY) -m scripts.processing.prediction_view subscriber
 	@rm -rf dist/subscriber
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=subscriber SITE=$$s || exit 1; done
 	@$(PY) scripts/processing/build_portal.py

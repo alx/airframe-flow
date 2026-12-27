@@ -201,12 +201,16 @@ fi
 timing ingestion
 
 # --- 4. rebuild both tiers ----------------------------------------------------
-if ! make tiers >>"$LOG" 2>&1; then
-    log "make tiers FAILED"
+build_target=tiers
+if [[ -n "${RADAR_EXPORT:-}" ]]; then
+    build_target=prepare-tiers
+fi
+if ! make "$build_target" >>"$LOG" 2>&1; then
+    log "make $build_target FAILED"
     exit 1
 fi
 timing tiers
-log "tiers built: dist/public + dist/subscriber"
+log "tier preparation complete"
 
 # The tier build refreshes the dated reference feed. Score against that
 # snapshot and keep aircraft-level estimates outside both publication trees.
@@ -218,14 +222,6 @@ if [[ -f config/assembly.json ]]; then
 fi
 
 timing probabilities
-
-# --- 5. validate (integrity + no-leak gate) ------------------------------------
-if ! make validate >>"$LOG" 2>&1; then
-    log "make validate FAILED (integrity or no-leak gate); dist kept for inspection"
-    exit 1
-fi
-timing validation
-log "validate passed"
 
 # Opt-in local history. Neither the input nor SQLite belongs in a web root.
 if [[ -n "${RADAR_EXPORT:-}" ]]; then
@@ -246,7 +242,21 @@ if [[ -n "${RADAR_EXPORT:-}" ]]; then
         log "WARNING: prediction validation reported a problem (exit $validation_rc); publication continues"
         alert "airframe-flow prediction validation: problem (exit $validation_rc) - see data/manifests/daily-update.log"
     fi
+    # Render once, after refreshing the private evidence. An invalid optional
+    # input is omitted by the view builder. A broken Hugo build stops release.
+    if ! make render-subscriber >>"$LOG" 2>&1; then
+        log "subscriber render failed"
+        exit 1
+    fi
 fi
+
+# --- 5. validate (integrity + no-leak gate) ------------------------------------
+if ! make validate >>"$LOG" 2>&1; then
+    log "make validate FAILED (integrity or no-leak gate); dist kept for inspection"
+    exit 1
+fi
+timing validation
+log "validate passed"
 
 # --- 6. Optional delayed public release. Never fall back on failure.
 case "${WEEKLY_ARCHIVES:-0}" in
