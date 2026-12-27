@@ -2,9 +2,7 @@
 {{ $css := resources.Get "css/economy.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}">
 <section class="wrap economy" aria-labelledby="economy-title" id="brief">
-  <header><h2 id="economy-title">Industrial briefing</h2>
-    <span>Archive through <time>{{ .as_of }}</time> UTC</span>
-  </header>
+  <h2 id="economy-title">Activity comparison</h2>
   <fieldset>
     <legend>Comparison window</legend>
     {{ range .windows }}
@@ -13,11 +11,11 @@
     {{ end }}
     {{ range .windows }}
     <article class="window w{{ .days }}">
-      <p class="dates">{{ .start }} – {{ .end }} vs {{ .previous }} – {{ .previous_end }} · {{ .usable }}/{{ .required }} days with all three counts</p>
+      <p class="dates">{{ .start }} – {{ .end }} vs {{ .previous }} – {{ .previous_end }} · {{ .usable }}/{{ .required }} days with complete counts</p>
       <h3>{{ .headline }}</h3>
-      <p>{{ .logistics }}
-        {{ with .share }}The test share of observed aircraft-days went from <b>{{ index . 0 }}</b> to <b>{{ index . 1 }}</b> per 1,000.{{ end }}
-      </p>
+      {{ with .fleet }}{{ with .sensitivity }}{{ if not .persists }}
+      <p class="sensitivity">Excluding one aircraft address can change the conclusion.</p>
+      {{ end }}{{ end }}{{ end }}
       <div class="measures">
         {{ range .metrics }}
         <div class="measure">
@@ -38,31 +36,34 @@
         </div>
         {{ end }}
       </div>
-      <p class="guide">Counts are aircraft-days. Each aircraft counts once per day in each series. Bars show 13 consecutive weeks ending {{ .end }}, each series on its own scale. Stripes and dashes indicate incomplete data.</p>
-      {{ $latest := index (index $report.windows 0).metrics 0 }}
-      {{ if and (ne $report.median nil) (ne $latest.current nil) }}
-        <p><b>Latest seven days</b> · {{ $latest.current }} test aircraft-days against a median of {{ $report.median }} across {{ $report.prior_weeks }} complete weeks in the preceding 12.</p>
-      {{ end }}
-      {{ with .fleet }}
-      <div class="bridge">
-        <h4>What changed in testing?</h4>
-        <p>Active ICAO addresses · {{ .prior }} → {{ .current }}. Seen in both periods · {{ .shared }}.</p>
-        <div class="parts">
-          <span><b>{{ printf "%+.0f" .gained }}</b> Latest period only</span>
-          <span><b>{{ printf "%+.0f" .repeat }}</b> Same aircraft, change in days</span>
-          <span><b>{{ printf "%+.0f" .lost }}</b> Prior period only</span>
-        </div>
-        {{ with .sensitivity }}
-          <p><b>{{ if .persists }}The trend survives excluding any one address{{ else }}One address can change the conclusion{{ end }}.</b>
-            Excluding <a href="{{ printf "aircraft/%s/" .icao | relURL }}">{{ .icao }}</a> ({{ printf "%+.0f" .contribution }}), the change is {{ printf "%+.0f" .residual }} aircraft-days.</p>
-        {{ end }}
-        {{ with .types }}
-          {{ $top := index . 0 }}
-          {{ if ne $top.delta 0.0 }}<p>Largest absolute change by type · <b>{{ $top.code }}</b> moved from {{ $top.prior }} to {{ $top.current }} test aircraft-days.</p>{{ end }}
-        {{ end }}
-      </div>
+      <p class="guide">Each aircraft counts once per day per series. Bars show 13 weeks on separate scales. Stripes and dashes indicate incomplete data.</p>
       <details>
-        <summary>Inspect aircraft types and individual changes</summary>
+        <summary>What changed in testing?</summary>
+        <p>{{ .logistics }}
+          {{ with .share }}The test share of observed aircraft-days went from <b>{{ index . 0 }}</b> to <b>{{ index . 1 }}</b> per 1,000.{{ end }}
+        </p>
+        {{ $latest := index (index $report.windows 0).metrics 0 }}
+        {{ if and (ne $report.median nil) (ne $latest.current nil) }}
+          <p><b>Latest seven days</b> · {{ $latest.current }} test aircraft-days against a median of {{ $report.median }} across {{ $report.prior_weeks }} complete weeks in the preceding 12.</p>
+        {{ end }}
+        {{ with .fleet }}
+        <div class="bridge">
+          <h4>Aircraft contributing to the change</h4>
+          <p>Active ICAO addresses · {{ .prior }} → {{ .current }}. Seen in both periods · {{ .shared }}.</p>
+          <div class="parts">
+            <span><b>{{ printf "%+.0f" .gained }}</b> Latest period only</span>
+            <span><b>{{ printf "%+.0f" .repeat }}</b> Same aircraft, change in days</span>
+            <span><b>{{ printf "%+.0f" .lost }}</b> Prior period only</span>
+          </div>
+          {{ with .sensitivity }}
+            <p><b>{{ if .persists }}The trend survives excluding any one address{{ else }}One address can change the conclusion{{ end }}.</b>
+              Excluding <a href="{{ printf "aircraft/%s/" .icao | relURL }}">{{ .icao }}</a> ({{ printf "%+.0f" .contribution }}), the change is {{ printf "%+.0f" .residual }} aircraft-days.</p>
+          {{ end }}
+          {{ with .types }}
+            {{ $top := index . 0 }}
+            {{ if ne $top.delta 0.0 }}<p>Largest absolute change by type · <b>{{ $top.code }}</b> moved from {{ $top.prior }} to {{ $top.current }} test aircraft-days.</p>{{ end }}
+          {{ end }}
+        </div>
         {{ range slice (dict "label" "ICAO type" "items" .types) (dict "label" "Changed address" "items" .drivers) }}
         {{ if .items }}
         <div class="records">
@@ -78,15 +79,15 @@
         {{ end }}
         {{ end }}
         <p>Each daily address count matches the test series. An address seen in only one period does not establish a first flight or delivery.</p>
+        {{ else }}
+          <p class="guide">Aircraft breakdown withheld. It requires two complete test windows and matching daily event counts.</p>
+        {{ end }}
       </details>
-      {{ else }}
-        <p class="guide">Aircraft breakdown withheld. It requires two complete test windows and matching daily event counts.</p>
-      {{ end }}
     </article>
     {{ end }}
   </fieldset>
   <details>
-    <summary>Weekly values, sources and limitations</summary>
+    <summary>Weekly data, sources and downloads</summary>
     {{ $series := (index .windows 0).metrics }}
     <div class="records"><table>
       <caption>Seven-day totals in aircraft-days</caption>
@@ -98,10 +99,10 @@
     <p>Equal windows contain the same weekday mix. Each total requires a count for every UTC date. Zero means none recorded. A missing count suppresses that total. Percentages require a positive prior total.</p>
     <p>The area series includes industrial aircraft, other traffic and ground observations. The share provides context for changes in reception or airport activity. It cannot correct for them. Holidays, weather and classification changes can also move counts. Recomputed history reflects the current archive, including revisions.</p>
     <p>Check the <a href="{{ "data/daily.json" | relURL }}">daily series</a>, <a href="{{ "data/downloads/events.csv" | relURL }}">event records</a> and <a href="{{ "methodology/" | relURL }}">classification rules</a>.</p>
+    <div class="downloads">
+      <a href="{{ "data/economic-history.csv" | relURL }}" download>History CSV ↓</a>
+      <a href="{{ "data/economic-brief.json" | relURL }}" download>Brief JSON ↓</a>
+    </div>
   </details>
-  <footer>
-    <span>adsb.lol · ODbL 1.0 · Activity alone cannot establish production, cargo volume or deliveries.</span>
-    <a href="{{ "data/economic-history.csv" | relURL }}" download>History CSV ↓</a>
-    <a href="{{ "data/economic-brief.json" | relURL }}" download>Brief JSON ↓</a>
-  </footer>
+  <p class="guide">adsb.lol · ODbL 1.0 · Observed activity alone cannot establish production, cargo volume or deliveries.</p>
 </section>
