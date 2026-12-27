@@ -1,0 +1,37 @@
+{{ define "main" }}
+{{ $css := resources.Get "css/radar-demo.css" | minify | fingerprint }}
+{{ $js := resources.Get "js/radar-demo.js" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}">
+<div class="wrap demo">
+  <a href="{{ "" | relURL }}">← Production report</a>
+  <header>
+    <p class="eyebrow">Interactive demo · Fictional portfolio</p>
+    <h1>Delivery Risk Radar</h1>
+    <p>What happens to March lease income if aircraft arrive late? Adjust the delay or select a scenario to see which handovers move into April.</p>
+  </header>
+  <section aria-labelledby="scenario">
+    <h2 id="scenario">Additional delay</h2>
+    <div class="controls">
+      <label for="slip">Days <output for="slip" id="days">0</output></label>
+      <input id="slip" type="range" min="0" max="45" value="0">
+      <div>{{ range slice 0 7 30 }}<button data-days="{{ . }}">{{ if . }}+{{ . }} days{{ else }}Reset{{ end }}</button> {{ end }}</div>
+    </div>
+    <div class="totals" aria-live="polite">
+      <div>Late handovers<strong id="late">—</strong></div>
+      <div>Capital on late aircraft<strong id="capital">—</strong></div>
+      <div>March rent deferred<strong id="rent">—</strong></div>
+    </div>
+  </section>
+  <section aria-labelledby="book">
+    <h2 id="book">March order book</h2>
+    <p>Open an aircraft for its assumptions. All figures are illustrative USD amounts.</p>
+    <div id="rows"></div>
+  </section>
+  <footer>
+    <h2>How to read this scenario</h2>
+    <p>The same delay applies to every baseline handover. Capital is the sum of financing on aircraft arriving after their contracted date. It is not a loss. Deferred rent counts missed days from the contract date through 31 March, excluding the day of handover.</p>
+    <p>These are fictional schedules, not live forecasts or aircraft valuations. The calculator runs in this page without a login or file upload.</p>
+  </footer>
+</div>
+<script defer src="{{ $js.RelPermalink }}"></script>
+{{ end }}
