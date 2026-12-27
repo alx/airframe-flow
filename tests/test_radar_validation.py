@@ -6,9 +6,18 @@ deliveries before the forecast data cutoff are excluded, and model and
 baselines are always scored on the identical sample.
 """
 
+import json
+import sys
+import tempfile
 import unittest
+from datetime import date
+from pathlib import Path
 
-from radar import backtest, validate
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts/processing"))
+import radar_validation  # noqa: E402
+
+from radar import backtest, validate  # noqa: E402
 
 
 def rec(issued, uid, p, y, days=7, airport="LFBO", programme="A320 family",
@@ -179,3 +188,76 @@ class PublicationAware(unittest.TestCase):
         assert t is not None
         row = next(r for r in t["aircraft"] if r["id"] == "b")
         self.assertNotIn("delivered", row)
+
+
+class ValidationPipeline(unittest.TestCase):
+    """Dynamic coverage range, weekly/daily modes, trends and regressions."""
+
+    def doc(self, to="2026-12-26"):
+        return {"coverage": {"from": "2026-09-01", "to": to}}
+
+    def test_walk_dates_come_from_coverage(self):
+        dates, start, end = radar_validation.walk_dates(
+            self.doc(), date(2026, 12, 27), "weekly")
+        self.assertEqual((str(start), str(end)), ("2026-09-01", "2026-12-26"))
+        self.assertEqual(len(dates), 117)
+        daily, dstart, dend = radar_validation.walk_dates(
+            self.doc(), date(2026, 12, 27), "daily")
+        self.assertEqual(len(daily), radar_validation.DAILY_WINDOW)
+        self.assertEqual(str(dend), "2026-12-26")
+        self.assertEqual(str(dstart), "2026-11-27")
+
+    def test_walk_dates_cap_at_yesterday(self):
+        dates, _, end = radar_validation.walk_dates(
+            self.doc(to="2027-01-10"), date(2026, 12, 27), "weekly")
+        self.assertEqual(str(end), "2026-12-26")
+        self.assertEqual(dates[-1], "2026-12-26")
+
+    def test_pick_mode_weekly_then_daily(self):
+        with tempfile.TemporaryDirectory() as td:
+            trends = Path(td) / "trends.jsonl"
+            self.assertEqual(radar_validation.pick_mode(trends, date(2026, 12, 27)), "weekly")
+            trends.write_text(json.dumps(
+                {"mode": "weekly", "run_at": "2026-12-27T05:00:00Z"}) + "\n")
+            self.assertEqual(radar_validation.pick_mode(trends, date(2026, 12, 27)), "daily")
+            self.assertEqual(radar_validation.pick_mode(trends, date(2027, 1, 4)), "weekly")
+
+    def report(self, coverage=0.45, n=100, mp=0.2, rr=0.3):
+        def h(days, n_=n, mp_=mp, rr_=rr):
+            if not n_:
+                return dict(days=days, n=0, aircraft=0, mean_prediction=None,
+                            reported_rate=None, brier=None, bss_naive=None, bss_cohort=None)
+            return dict(days=days, n=n_, aircraft=10, mean_prediction=mp_,
+                        reported_rate=rr_, brier=0.2, bss_naive=0.0, bss_cohort=0.0)
+        return dict(walk={"coverage": coverage},
+                    skill=[h(7), h(14, 0), h(30, 0), h(60, 0)])
+
+    def test_regressions_detected(self):
+        prev = dict(coverage=0.50, horizons={
+            "7": dict(n=100, mean_prediction=0.30, reported_rate=0.30),
+            "14": dict(n=0), "30": dict(n=0), "60": dict(n=0)})
+        cur = self.report(coverage=0.40, n=100, mp=0.15, rr=0.30)
+        kinds = {r["kind"] for r in radar_validation.regressions(cur, prev)}
+        self.assertEqual(kinds, {"coverage", "calibration"})
+        self.assertEqual(radar_validation.regressions(cur, None), [])
+
+    def test_sample_loss_is_a_regression(self):
+        prev = dict(coverage=0.45, horizons={
+            "7": dict(n=50, mean_prediction=0.2, reported_rate=0.3),
+            "14": dict(n=0), "30": dict(n=0), "60": dict(n=0)})
+        cur = self.report(coverage=0.45, n=0)
+        kinds = {r["kind"] for r in radar_validation.regressions(cur, prev)}
+        self.assertEqual(kinds, {"sample"})
+
+    def test_summary_line_is_concise_and_complete(self):
+        line = radar_validation.summary_line(dict(
+            mode="weekly", dates={"start": "2026-09-01", "end": "2026-12-26"},
+            walk={"records": 2332, "unique_aircraft": 110, "coverage": 0.3597},
+            skill=[dict(days=7, n=1404, aircraft=108, brier=0.1839, bss_naive=0.069),
+                   dict(days=14, n=0)],
+            regressions=[]))
+        self.assertTrue(line.startswith("validation mode=weekly"))
+        self.assertIn("coverage=0.3597", line)
+        self.assertIn("7d:n=1404,ac=108", line)
+        self.assertIn("14d:n=0", line)
+        self.assertIn("regressions=0", line)

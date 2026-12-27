@@ -163,6 +163,55 @@ sys.exit(1 if '--apply' in sys.argv else 0)
         self.run_update("2027-01-03", "--dry-run", expected=1)
         self.assertEqual(inventory.read_bytes(), previous)
 
+    def _radar_setup(self, validation_exit=0):
+        processing = self.scripts / "processing"
+        processing.mkdir()
+        (processing / "fleet_sync.py").write_text("import sys\nsys.exit(0)\n")
+        (processing / "radar_export.py").write_text(
+            "import sys\nfrom pathlib import Path\nPath(sys.argv[1]).write_text('{}')\n")
+        (processing / "radar_validation.py").write_text(
+            "import sys\nfrom pathlib import Path\n"
+            "Path('validation-argv').write_text(' '.join(sys.argv[1:]))\n"
+            f"print('validation mode=daily regressions=' + ('1' if {validation_exit} else '0'))\n"
+            f"sys.exit({validation_exit})\n")
+        radar = self.root / "radar"
+        radar.mkdir()
+        (radar / "__init__.py").write_text("")
+        (radar / "archive.py").write_text("print('archived')\n")
+        self.executable("scripts/publish_release.sh",
+                        '#!/bin/bash\necho "$SRC_BUILD" > published\n')
+        out = self.root / "radar-out"
+        out.mkdir()
+        return out
+
+    def test_radar_validation_failure_alerts_without_blocking_publication(self):
+        self.feed(**{"2026": [self.release("2026-12-30")]})
+        out = self._radar_setup(validation_exit=1)
+        _, log = self.run_update(
+            "2026-12-31", PUBLISH_RELEASE="1", WEEKLY_ARCHIVES="0",
+            RADAR_EXPORT=str(out / "feed.json"),
+            RADAR_ARCHIVE=str(out / "history.db"),
+            TOULOUSE_ALERT_WEBHOOK="")
+        self.assertIn("validation mode=daily regressions=1", log)
+        self.assertIn("prediction validation reported a problem", log)
+        self.assertIn("ALERT (webhook unset)", log)
+        self.assertTrue((self.root / "published").exists())
+        argv = (self.root / "validation-argv").read_text()
+        self.assertIn("--report", argv)
+        self.assertIn(str(out / "validation"), argv)
+
+    def test_radar_validation_success_logs_metrics_and_publishes(self):
+        self.feed(**{"2026": [self.release("2026-12-30")]})
+        out = self._radar_setup(validation_exit=0)
+        _, log = self.run_update(
+            "2026-12-31", PUBLISH_RELEASE="1", WEEKLY_ARCHIVES="0",
+            RADAR_EXPORT=str(out / "feed.json"),
+            RADAR_ARCHIVE=str(out / "history.db"),
+            TOULOUSE_ALERT_WEBHOOK="")
+        self.assertIn("validation mode=daily regressions=0", log)
+        self.assertNotIn("ALERT", log)
+        self.assertTrue((self.root / "published").exists())
+
     def test_busy_ingest_refuses_to_mutate_on_rollover(self):
         self.feed(**{"2026": [], "2027": [self.release("2027-01-01")]})
         stdout, _ = self.run_update("2027-01-02", expected=3, PGREP_EXIT="0")

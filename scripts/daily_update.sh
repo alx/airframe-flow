@@ -34,6 +34,17 @@ mkdir -p "$ROOT/data/manifests"
 PY="${PYTHON:-python3}"
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$LOG"; }
 
+# Alerts go to the same webhook the timer wrapper uses. They never stop the run.
+alert() {
+    if [[ -n "${TOULOUSE_ALERT_WEBHOOK:-}" ]]; then
+        /usr/bin/curl -sf -X POST -H 'Content-Type: application/json' \
+            -d "{\"content\": \"$1\"}" "$TOULOUSE_ALERT_WEBHOOK" >/dev/null 2>&1 \
+            || log "alert delivery failed"
+    else
+        log "ALERT (webhook unset): $1"
+    fi
+}
+
 phase_start=$SECONDS
 timing() {
     log "timing phase=$1 elapsed_s=$((SECONDS - phase_start))"
@@ -224,6 +235,14 @@ if [[ -n "${RADAR_EXPORT:-}" ]]; then
         RADAR_DB="$RADAR_ARCHIVE" "$SITE_PY" -m radar.archive "$RADAR_EXPORT" >>"$LOG" 2>&1 || {
             log "private Radar archive failed"; exit 1;
         }
+    fi
+    # Prediction validation after archiving: private reports and trends. A
+    # failure alerts and logs but never blocks the website publication below.
+    validation_dir="${RADAR_VALIDATION_DIR:-$(dirname "$RADAR_EXPORT")/validation}"
+    if ! "$SITE_PY" scripts/processing/radar_validation.py --report "$validation_dir" >>"$LOG" 2>&1; then
+        validation_rc=$?
+        log "WARNING: prediction validation reported a problem (exit $validation_rc); publication continues"
+        alert "airframe-flow prediction validation: problem (exit $validation_rc) - see data/manifests/daily-update.log"
     fi
 fi
 
