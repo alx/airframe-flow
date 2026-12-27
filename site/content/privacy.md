@@ -17,6 +17,11 @@ address published on <https://www.girard-davila.net>.
 **If you subscribe to the briefing:** your email address, the page you
 subscribed from, and the date of consent. That is all.
 
+**If you request a free sample**, Formspree forwards your email address and
+the request to the operator so they can send one report. Sample requests are
+separate from newsletter consent. You can ask the operator to delete your
+request using the contact above.
+
 **If you only read the site:** no account, no login, no newsletter tracking
 pixels. The site is a static build; the charts and tables are files served to
 your browser.
@@ -37,7 +42,7 @@ extension; the site works fully without it.
 
 ## How long it is kept
 
-Your email address is kept until you unsubscribe or ask for deletion, whichever
+For briefing subscriptions, your email address is kept until you unsubscribe or ask for deletion, whichever
 comes first. Consent records are kept for as long as the subscription is active,
 so that the consent can be demonstrated.
 

@@ -20,6 +20,7 @@
     {{/* The portal lists sites; the site-only links (activity, aircraft, map...)
          do not exist at this level. */}}
     <nav class="site-nav" id="site-nav" aria-label="Primary">
+      <a href="{{ "" | relURL }}#sample">Free sample</a>
       {{ range hugo.Data.portal.sites }}
       <a href="{{ .base_path }}">{{ .short_name }}</a>
       {{ end }}
