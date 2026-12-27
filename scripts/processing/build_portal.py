@@ -14,9 +14,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import siteconfig as sc
-import outlook
-import scorecard
+if __package__:
+    from . import siteconfig as sc, outlook, scorecard
+else:
+    import siteconfig as sc
+    import outlook
+    import scorecard
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "sites" / "portal" / "hugo-data" / "portal.json"
@@ -79,6 +82,47 @@ def site_economy(site) -> dict | None:
     }
 
 
+def landing_rows(rows):
+    """Keep the portal Airbus-only while other manufacturers are validated.
+
+    Round positive estimates half up and derive gaps from displayed counts.
+    Leave source reports and frozen forecasts untouched.
+    """
+    result = []
+    for row in rows:
+        if row["maker"] != "Airbus":
+            continue
+        item = row.copy()
+        expected = row.get("expected")
+        if isinstance(expected, list):
+            item["expected"] = [int(x + 0.5) for x in expected]
+            item["gap"] = [row["actual"] - x for x in reversed(item["expected"])]
+        elif expected is not None:
+            item["expected"] = int(expected + 0.5)
+            if row.get("actual") is not None:
+                item["gap"] = row["actual"] - item["expected"]
+        result.append(item)
+    return result
+
+
+def landing_period(period):
+    if period:
+        rows = landing_rows(period["rows"])
+        if rows:
+            return dict(period, rows=rows)
+    return None
+
+
+def landing_scorecard(report):
+    return {
+        "pace": landing_rows(report["pace"]),
+        "activity": landing_rows(report["activity"]),
+        "benchmark": landing_period(report["benchmark"]),
+        "replay": landing_period(report["replay"]),
+        "issues": [view for issue in report["issues"] if (view := landing_period(issue))],
+    }
+
+
 def main() -> int:
     # Toulouse first (the original, most complete site), then the rest.
     ids = sorted(sc.site_ids(), key=lambda x: (x != "toulouse", x))
@@ -106,16 +150,20 @@ def main() -> int:
     phases = {code: phase for phase, entries in registry["phases"].items() for code in entries}
     assembly = []
     for code, airport in registry["airports"].items():
+        if "Airbus" not in airport["lines"]:
+            continue
         observations = samples.get(code, [])
         assembly.append({
-            "icao": code, "name": airport["name"], "lines": airport["lines"],
+            "icao": code, "name": airport["name"], "lines": {"Airbus": airport["lines"]["Airbus"]},
             "ground": any(row["ground"] for row in observations),
             "low": any(row["low"] for row in observations),
             "samples": len(observations), "phase": phases.get(code),
         })
     current = outlook.vintage(ROOT / "data/reference/forecasts")
-    portal = {"sites": sites, "assembly": assembly, "outlook": current,
-              "scorecard": scorecard.build(ROOT, current)}
+    forecast = dict(current, global_rows=landing_rows(current["global_rows"]),
+                    sites=landing_rows(current["sites"]))
+    portal = {"sites": sites, "assembly": assembly, "outlook": forecast,
+              "scorecard": landing_scorecard(scorecard.build(ROOT, current))}
     OUT.write_text(json.dumps(portal, indent=2) + "\n")
 
     # Hugo params for the portal build: the same chrome as the sites, but a
