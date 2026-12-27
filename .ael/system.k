@@ -503,6 +503,7 @@ impl.Bind(ref.component("industrial")) {
         impl.glob("scripts/processing/industrial_scope.py"),
         impl.glob("scripts/processing/radar_export.py"),
         impl.glob("scripts/processing/radar_backtest.py"),
+        impl.glob("scripts/processing/radar_validation.py"),
         impl.glob("radar/**"),
         impl.glob("scripts/processing/aircraft_probability.py"),
         impl.glob("scripts/processing/audit_lfbo_ground.py"),

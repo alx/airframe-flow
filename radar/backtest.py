@@ -6,32 +6,55 @@ The reported outcome is read from the full feed afterwards and is used for
 scoring only; a forecast whose outcome is not yet observable is skipped.
 """
 
+import re
 from datetime import date, timedelta
 
 from . import engine
 
 DAY = timedelta(days=1)
+_POST_DATE = re.compile(r"/(\d{4})/(\d{2})/(\d{2})/")
 
 
 def _d(s):
     return date.fromisoformat(s)
 
 
-def truncate(doc, issued):
-    """The feed as it could have been issued on ``issued`` (no look-ahead)."""
+def pub_date(url):
+    """Publication date of a source URL (the trade-press post day), or None."""
+    m = _POST_DATE.search(url or "")
+    return date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def truncate(doc, issued, publication=False):
+    """The feed as it could have been issued on ``issued`` (no look-ahead).
+
+    With ``publication=True`` an event is also only visible once the post that
+    reported it was published: a source URL dated on or after the issue day is
+    still unknown to an issue made that day.
+    """
     issued = _d(issued)
     latest = max(_d(r["through"]) for r in doc["aircraft"])
     through = min(issued - DAY, latest)
     rows = []
     for r in doc["aircraft"]:
-        if _d(r["first"]) > through:
+        first = r.get("first")
+        if first and _d(first) > through:
             continue
+        if publication and first:
+            pub = pub_date(r.get("first_source"))
+            if pub and pub >= issued:
+                continue
         row = {k: v for k, v in r.items() if k not in ("delivered", "delivered_source")}
         d = r.get("delivered")
         if d and _d(d) <= through:
-            row["delivered"] = d
-            if r.get("delivered_source"):
-                row["delivered_source"] = r["delivered_source"]
+            if publication:
+                pub = pub_date(r.get("delivered_source"))
+                if pub and pub >= issued:
+                    d = None
+            if d:
+                row["delivered"] = d
+                if r.get("delivered_source"):
+                    row["delivered_source"] = r["delivered_source"]
         row["through"] = str(through)
         row["vintage"] = str(issued)
         rows.append(row)
@@ -56,16 +79,18 @@ def evaluate(snap, full, issued):
                 y = 0
             else:
                 continue  # outcome not observable yet
-            records.append(dict(issued=str(issued), id=uid, days=int(h), p=p, y=y))
+            records.append(dict(issued=str(issued), id=uid, days=int(h), p=p, y=y,
+                                airport=r.get("airport"), programme=r.get("programme"),
+                                maker=r.get("maker")))
     return records
 
 
-def walk(doc, dates, run=engine.analyse):
+def walk(doc, dates, run=engine.analyse, publication=False):
     """Run the truncated feed for each issue date and score its forecasts."""
     records = []
     coverage = []
     for issued in dates:
-        truncated = truncate(doc, issued)
+        truncated = truncate(doc, issued, publication=publication)
         if not truncated:
             continue
         snap = run(truncated)
