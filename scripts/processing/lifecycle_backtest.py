@@ -69,9 +69,11 @@ def expanded_feed(events, identities, today) -> dict | None:
 def evaluate_inferred(snap, feed, issued) -> list[dict]:
     """Outcome rules for the inferred-label experiment.
 
-    Positive: verified factory-origin delivery on or before the cutoff.
-    Negative: only when the aircraft was observed at or after the cutoff.
-    Missing delivery evidence without observation coverage is unknown.
+    The observation window is [issued, cutoff]. An outcome is known only when
+    the aircraft was observed through the end of that window - the delivery
+    date for a positive outcome, the cutoff for a negative outcome. The same
+    completeness requirement applies to both outcomes; missing delivery
+    evidence without coverage is unknown, never negative.
     """
     issued_d = date.fromisoformat(issued)
     rows = {r["id"]: r for r in feed["aircraft"]}
@@ -86,13 +88,12 @@ def evaluate_inferred(snap, feed, issued) -> list[dict]:
             continue   # delivered before the forecast data cutoff
         for h, p in r.get("probabilities", {}).items():
             cutoff = issued_d + int(h) * DAY
-            if delivered is not None and delivered <= cutoff:
-                y = 1
-            elif observed_until is not None and observed_until >= cutoff:
-                y = 0
-            else:
-                continue   # unknown: no delivery evidence and no coverage
-            records.append(dict(issued=str(issued), id=uid, days=int(h), p=p, y=y,
+            positive = delivered is not None and delivered <= cutoff
+            window_end = delivered if positive else cutoff
+            if observed_until is None or window_end is None or observed_until < window_end:
+                continue   # incomplete observation window for either outcome
+            records.append(dict(issued=str(issued), id=uid, days=int(h), p=p,
+                                y=1 if positive else 0,
                                 airport=r.get("airport"), programme=r.get("programme"),
                                 maker=r.get("maker")))
     return records

@@ -164,7 +164,8 @@ def temporal_identities(frame: pl.DataFrame) -> list[dict]:
                         boundary = True   # reused registration/address
             if boundary:
                 cur = dict(
-                    id=f"{icao}#{len(segs)}", icao=icao, msn_hint=hint, actype=actype,
+                    id=f"{icao}#{len(segs)}", icao=icao, msn_hint=hint,
+                    msn_hint_date=r["date"] if hint else None, actype=actype,
                     registration=reg, registrations=[], first=None, first_site=None,
                     first_registration=None, first_callsign=None, first_actype=None,
                     last=None, last_site=None, days=0, sites=Counter(),
@@ -185,6 +186,7 @@ def temporal_identities(frame: pl.DataFrame) -> list[dict]:
             cur["sites"][r["site"]] += 1
             if hint and not cur["msn_hint"]:
                 cur["msn_hint"] = hint
+                cur["msn_hint_date"] = r["date"]
             if reg:
                 if not cur["registrations"] or cur["registrations"][-1][1] != reg:
                     cur["registrations"].append((r["date"], reg))
@@ -194,7 +196,7 @@ def temporal_identities(frame: pl.DataFrame) -> list[dict]:
                 cur["actypes"][actype] += 1
             if r.get("callsign"):
                 cur["callsigns"][r["callsign"]] += 1
-            day = dict(date=r["date"], max_alt_ft=r.get("max_alt_ft"),
+            day = dict(date=r["date"], site=r["site"], max_alt_ft=r.get("max_alt_ft"),
                        dep_airport=r.get("dep_airport"),
                        dep_in_region=r.get("dep_in_region"),
                        arr_airport=r.get("arr_airport"),
@@ -206,6 +208,17 @@ def temporal_identities(frame: pl.DataFrame) -> list[dict]:
                     cur["out_of_region"].append(day)
         out.extend(segs)
     return out
+
+
+def factory_origin(mv, site):
+    """True when a movement's departure origin is the observed factory site.
+
+    A departure airport that conflicts with the observation site is rejected.
+    """
+    dep = mv.get("dep_airport")
+    if dep is not None and dep != site:
+        return False
+    return dep == site or (dep is None and mv.get("dep_in_region") is True)
 
 
 def registration_at(identity, day):
@@ -241,8 +254,7 @@ def infer_first_flights(identities: list[dict]) -> list[dict]:
             continue   # the factory geofence must be compatible with the programme
         dep = None
         for d in ident["flight_days"]:
-            if (d["dep_airport"] == site or d["dep_in_region"]) and \
-                    (d["max_alt_ft"] or 0) >= AIRBORNE_FT:
+            if factory_origin(d, site) and (d["max_alt_ft"] or 0) >= AIRBORNE_FT:
                 dep = d
                 break
         if dep is None:
@@ -256,7 +268,9 @@ def infer_first_flights(identities: list[dict]) -> list[dict]:
             evidence.append(f"test_callsign:{tcs}")
         evidence.append(f"factory_geofence:{site}:{family}")
         evidence.append(f"airborne_departure:{dep['date']}:max_alt_ft={dep['max_alt_ft']}")
-        hint = ident["msn_hint"]
+        # only an MSN hint observed on or before the event may be used
+        hint = (ident["msn_hint"] if ident.get("msn_hint_date")
+                and ident["msn_hint_date"] <= dep["date"] else None)
         if hint:
             evidence.append(f"msn_hint:{hint}")
         events.append(dict(
@@ -272,13 +286,14 @@ def infer_first_flights(identities: list[dict]) -> list[dict]:
 
 
 def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[dict]:
-    """Delivery candidates from verified factory-origin departures.
+    """Delivery evidence and registration transitions, kept distinct.
 
-    High: a departure whose origin is the factory and whose arrival is outside
-    the region, after the first flight. Medium: a test-to-customer
-    registration transition, timestamped at the first observation of the new
-    registration. The registration reported is the one observed at the event
-    date (never a later one).
+    delivery_candidate: a verified factory-origin departure (origin is the
+    observed factory site, arrival outside the region) after the first flight.
+    registration_transition: a test-to-customer registration change at its
+    first observation. A registration change is NOT factory-origin delivery
+    evidence and is reported as its own kind.
+    The registration reported is the one observed at the event date.
     """
     first = {e["identity"]: e for e in first_flights}
     events = []
@@ -288,8 +303,8 @@ def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[
             continue
         site = ff["site"]
         after = [mv for mv in ident["out_of_region"]
-                 if mv["date"] >= ff["date"]
-                 and (mv["dep_airport"] == site or mv["dep_in_region"])]
+                 if mv["date"] >= ff["date"] and factory_origin(mv, site)
+                 and mv.get("dep_airport") == site]
         if after:
             mv = after[0]
             events.append(dict(
@@ -307,8 +322,9 @@ def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[
         if trans:
             date, reg = trans
             events.append(dict(
-                kind="delivery_candidate", status="inferred", identity=ident["id"],
-                icao=ident["icao"], site=site, date=date, registration=reg,
+                kind="registration_transition", status="inferred",
+                identity=ident["id"], icao=ident["icao"], site=site,
+                date=date, registration=reg,
                 dep_airport=None, arr_airport=None,
                 actype=ff.get("actype"), maker=ff.get("maker"),
                 programme=ff.get("programme"), confidence="medium",
@@ -318,7 +334,12 @@ def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[
 
 
 def reconcile(events, phils):
-    """Precision and recall against the verified reference over comparable periods."""
+    """Precision and recall over comparable sites and dates.
+
+    The denominator only includes inferred events at the sites and dates the
+    verified reference covers; events at uncovered sites (e.g. Hamburg) are
+    not counted as misses.
+    """
     from datetime import date
     cov = phils.get("coverage") or {}
     start, end = cov.get("from"), cov.get("to")
@@ -331,9 +352,11 @@ def reconcile(events, phils):
     for kind, ref_kind in (("first_flight", "first_flights"),
                            ("delivery_candidate", "deliveries")):
         inferred = [e for e in events if e["kind"] == kind]
-        period = [e for e in inferred
-                  if not start or (start <= e["date"] <= end)]
         ref = phils.get(ref_kind, [])
+        ref_sites = {r.get("site") for r in ref}
+        period = [e for e in inferred
+                  if (not start or (start <= e["date"] <= end))
+                  and site_alias.get(e["site"], e["site"]) in ref_sites]
         matched_i = set()
         matched_r = set()
         for i, e in enumerate(period):
@@ -358,6 +381,7 @@ def reconcile(events, phils):
             precision=round(len(matched_i) / len(period), 3) if period else None,
             recall=round(len(matched_i) / len(ref), 3) if ref else None,
             period=[start, end],
+            comparable_sites=sorted(ref_sites),
             by_confidence=dict(Counter(e["confidence"] for e in period)),
         )
     return out

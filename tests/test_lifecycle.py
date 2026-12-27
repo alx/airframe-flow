@@ -101,6 +101,52 @@ class FirstFlights(unittest.TestCase):
         self.assertTrue(any("airborne_departure" in x for x in e["evidence"]))
 
 
+class GeofenceAndEvidence(unittest.TestCase):
+    def test_movement_carries_observation_site(self):
+        rows = [row(icao="m1", date="2026-09-01", max_alt_ft=12000, dep_airport="LFBO",
+                    dep_in_region=True, arr_airport="LFBO", arr_in_region=True)]
+        ids = lifecycle.temporal_identities(frame(rows))
+        self.assertEqual(ids[0]["movements"][0]["site"], "LFBO")
+
+    def test_conflicting_departure_airport_is_rejected(self):
+        # dep_airport conflicts with the observed site -> not factory origin
+        rows = [row(icao="x1", date="2026-09-01", registration="F-WWAB",
+                    callsign="AIB01AB", actype="A20N", max_alt_ft=12000,
+                    dep_airport="EGSS", dep_in_region=False,
+                    arr_airport="LFBO", arr_in_region=True)]
+        ids = lifecycle.temporal_identities(frame(rows))
+        self.assertEqual(lifecycle.infer_first_flights(ids), [])
+
+    def test_conflicting_departure_is_not_delivery_evidence(self):
+        rows = [
+            row(icao="x2", date="2026-09-01", registration="F-WWAB", callsign="AIB01AB",
+                actype="A20N", max_alt_ft=12000, dep_airport="LFBO", dep_in_region=True,
+                arr_airport="LFBO", arr_in_region=True),
+            row(icao="x2", date="2026-09-10", registration="F-WWAB", callsign="AIB01AB",
+                actype="A20N", max_alt_ft=30000, dep_airport="EGSS", dep_in_region=False,
+                arr_airport="KJFK", arr_in_region=False),
+        ]
+        ids = lifecycle.temporal_identities(frame(rows))
+        first = lifecycle.infer_first_flights(ids)
+        self.assertEqual(lifecycle.infer_deliveries(ids, first), [])
+
+    def test_msn_hint_is_timestamped_and_not_used_before_observation(self):
+        rows = [
+            row(icao="h9", date="2026-09-01", registration="F-WWAB", callsign="AIB01AB",
+                actype="A20N", max_alt_ft=12000, dep_airport="LFBO", dep_in_region=True,
+                arr_airport="LFBO", arr_in_region=True),
+            row(icao="h9", date="2026-09-20", registration="F-WWAB", callsign="13493S1",
+                actype="A20N"),
+        ]
+        ids = lifecycle.temporal_identities(frame(rows))
+        self.assertEqual(ids[0]["msn_hint"], "13493")
+        self.assertEqual(ids[0]["msn_hint_date"], "2026-09-20")
+        events = lifecycle.infer_first_flights(ids)
+        self.assertEqual(len(events), 1)
+        self.assertIsNone(events[0]["msn_hint"])   # not observed on the event date
+        self.assertFalse(any("msn_hint" in x for x in events[0]["evidence"]))
+
+
 class Deliveries(unittest.TestCase):
     def test_factory_origin_departure_without_future_registration(self):
         rows = [
@@ -138,6 +184,7 @@ class Deliveries(unittest.TestCase):
         first = lifecycle.infer_first_flights(ids)
         dels = lifecycle.infer_deliveries(ids, first)
         self.assertEqual(len(dels), 1)
+        self.assertEqual(dels[0]["kind"], "registration_transition")
         self.assertEqual(dels[0]["date"], "2026-09-15")   # first observation, not last
         self.assertEqual(dels[0]["registration"], "G-NEW")
         self.assertEqual(dels[0]["confidence"], "medium")
@@ -167,6 +214,25 @@ class Reconciliation(unittest.TestCase):
         self.assertEqual(ff["matched"], 1)
         self.assertEqual(ff["precision"], 0.5)
         self.assertEqual(ff["recall"], 0.5)
+        self.assertEqual(ff["comparable_sites"], ["toulouse"])
+
+    def test_denominator_restricted_to_comparable_sites(self):
+        events = [
+            dict(kind="first_flight", site="LFBO", date="2026-09-01",
+                 registration="F-WWIG", msn_hint=None, confidence="high"),
+            # Hamburg is not covered by the reference -> excluded from the denominator
+            dict(kind="first_flight", site="EDHI", date="2026-09-02",
+                 registration="D-AVXX", msn_hint=None, confidence="high"),
+        ]
+        phils = dict(coverage={"from": "2026-09-01", "to": "2026-12-26"},
+                     first_flights=[dict(site="toulouse", date="2026-09-01", msn="1",
+                                         test_registration="F-WWIG", registration="G-X")],
+                     deliveries=[])
+        ff = lifecycle.reconcile(events, phils)["first_flight"]
+        self.assertEqual(ff["inferred_total"], 2)
+        self.assertEqual(ff["inferred_in_period"], 1)
+        self.assertEqual(ff["precision"], 1.0)
+        self.assertEqual(ff["comparable_sites"], ["toulouse"])
 
 
 class InferredExperiment(unittest.TestCase):
@@ -189,6 +255,28 @@ class InferredExperiment(unittest.TestCase):
         feed["aircraft"][0]["delivered"] = "2026-09-25"
         rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
         self.assertEqual(rec[0]["y"], 1)
+
+    def test_symmetric_complete_observation_window(self):
+        snap: dict = dict(aircraft={"u1": dict(through="2026-09-19",
+                                               probabilities={"7": 0.3})})
+        base = dict(id="u1", airport="LFBO", maker="Airbus", programme="A320 family",
+                    through="2026-12-26", vintage="2026-12-27",
+                    coverage_start="2026-09-01", first="2026-09-01", hex="a1")
+        # positive: delivered within the window, observed through the delivery
+        feed: dict = dict(issued="2026-09-20", aircraft=[
+            dict(base, delivered="2026-09-25", observed_until="2026-09-25")])
+        rec = lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20")
+        self.assertEqual(rec[0]["y"], 1)
+        # positive whose observation ends before the delivery: incomplete window
+        feed = dict(issued="2026-09-20", aircraft=[
+            dict(base, delivered="2026-09-25", observed_until="2026-09-10")])
+        self.assertEqual(
+            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
+        # negative also needs observation through the cutoff (09-27)
+        feed = dict(issued="2026-09-20", aircraft=[
+            dict(base, observed_until="2026-09-26")])
+        self.assertEqual(
+            lifecycle_backtest.evaluate_inferred(snap, feed, "2026-09-20"), [])
 
     def test_expanded_feed_carries_observation_coverage(self):
         events = [
