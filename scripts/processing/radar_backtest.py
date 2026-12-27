@@ -64,6 +64,7 @@ def feed(doc, today, evidence, cap=None) -> dict:
             if label not in e or r["date"] < e[label]:
                 e[label] = r["date"]
                 e[label + "_row"] = r
+                e[label + "_source"] = r.get("source_url") or doc.get("source")
     rows: list[dict] = []
     for ident, e in events.items():
         if "first" not in e:
@@ -79,8 +80,12 @@ def feed(doc, today, evidence, cap=None) -> dict:
                  programme=family, msn=msn, through=str(end),
                  vintage=doc["generated_at"], coverage_start=str(start),
                  first=e["first"], hex=hexid)
+        if e.get("first_source"):
+            r["first_source"] = e["first_source"]
         if "delivered" in e:
             r["delivered"] = e["delivered"]
+            if e.get("delivered_source"):
+                r["delivered_source"] = e["delivered_source"]
         rows.append(r)
     return dict(issued=str(today), aircraft=rows)
 

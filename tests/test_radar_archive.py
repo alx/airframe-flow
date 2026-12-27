@@ -10,11 +10,11 @@ from radar import backtest, engine
 from radar.store import connect, today, init
 
 
-def fixture(day):
+def fixture(day) -> dict:
     def ds(n):
         return str(day - timedelta(days=n))
 
-    def record(uid, age, delay=None):
+    def record(uid, age, delay=None) -> dict:
         row = dict(
             id=uid,
             msn=uid,
@@ -46,7 +46,7 @@ class Archive(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, RADAR_DB=tmp.name + "/radar.db"))
         init()
         with connect() as db:
-            self.data = engine.freeze(db, fixture(today()), today())
+            self.data: dict = engine.freeze(db, fixture(today()), today())
 
     def test_issue(self):
         record = self.data["aircraft"]["privateABC"]
@@ -60,12 +60,13 @@ class Archive(unittest.TestCase):
                 db.execute("delete from snapshots")
             after = fixture(today() + timedelta(days=17))
             after["aircraft"][-1].update(first=record["first"], delivered=record["p50"])
-            settled = engine.freeze(db, after, today() + timedelta(days=17))
+            settled: dict = engine.freeze(db, after, today() + timedelta(days=17))
             self.assertEqual(settled["accuracy"][1]["brier"], 0.2066)
             self.assertEqual(settled["accuracy"][2]["n"], 0)
         doc = fixture(today())
         doc["aircraft"][-1]["hex"] = None
-        self.assertFalse(engine.analyse(doc)["aircraft"]["privateABC"]["probabilities"])
+        analysed: dict = engine.analyse(doc)
+        self.assertFalse(analysed["aircraft"]["privateABC"]["probabilities"])
 
     def test_anomaly(self):
         doc = fixture(today())
@@ -76,11 +77,12 @@ class Archive(unittest.TestCase):
         doc["aircraft"].extend(
             [dict(doc["aircraft"][-1], id=str(i), first=day(40)) for i in range(30, 33)]
         )
-        self.assertEqual(len(engine.analyse(doc)["anomalies"][0]["affected"]), 3)
+        analysed: dict = engine.analyse(doc)
+        self.assertEqual(len(analysed["anomalies"][0]["affected"]), 3)
 
 
 class Backtest(unittest.TestCase):
-    def doc(self):
+    def doc(self) -> dict:
         return dict(issued="2026-12-26", aircraft=[
             dict(id="a", first="2026-11-01", delivered="2026-12-20", through="2026-12-26",
                  vintage="2026-12-26", airport="LFBO", maker="Airbus", programme="A350",
@@ -92,6 +94,7 @@ class Backtest(unittest.TestCase):
 
     def test_truncate_hides_future_events(self):
         t = backtest.truncate(self.doc(), "2026-12-10")
+        assert t is not None
         rows = {r["id"]: r for r in t["aircraft"]}
         self.assertEqual(t["issued"], "2026-12-10")
         self.assertNotIn("b", rows)                 # first flight after the issue date
@@ -106,10 +109,11 @@ class Backtest(unittest.TestCase):
         })
         rec = backtest.evaluate(snap, self.doc(), "2026-12-10")
         by = {(r["id"], r["days"]): r for r in rec}
-        # a: 7d cutoff 12-17 (delivered 12-20 -> 0), 30d cutoff 01-09 -> 1
+        # a: 7d cutoff 12-17 is inside the feed coverage 12-26; delivered 12-20 -> 0
         self.assertEqual(by[("a", 7)]["y"], 0)
-        self.assertEqual(by[("a", 30)]["y"], 1)
-        # c: 30d cutoff 01-09 is past the feed coverage 12-26 and not delivered -> skipped
+        # a: 30d cutoff 01-09 is past the feed coverage -> window incomplete -> skipped
+        self.assertNotIn(("a", 30), by)
+        # c: not in the feed and its 30d window is incomplete -> skipped
         self.assertNotIn(("c", 30), by)
 
     def test_walk_never_sees_future_rows(self):

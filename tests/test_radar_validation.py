@@ -1,0 +1,181 @@
+"""Validation v2: skill scores, calibration, CIs, publication-aware truncation.
+
+Regression tests pin the bias guards: baselines use only matured and
+available outcomes, observation windows must be complete for both outcomes,
+deliveries before the forecast data cutoff are excluded, and model and
+baselines are always scored on the identical sample.
+"""
+
+import unittest
+
+from radar import backtest, validate
+
+
+def rec(issued, uid, p, y, days=7, airport="LFBO", programme="A320 family",
+        delivered_pub=None):
+    return dict(issued=issued, id=uid, days=days, p=p, y=y,
+                airport=airport, programme=programme,
+                delivered_pub=delivered_pub)
+
+
+class Metrics(unittest.TestCase):
+    def test_wilson(self):
+        lo, hi = validate.wilson(5, 10)
+        self.assertIsNotNone(lo)
+        self.assertIsNotNone(hi)
+        assert lo is not None and hi is not None
+        self.assertLess(lo, 0.5)
+        self.assertGreater(hi, 0.5)
+        self.assertEqual(validate.wilson(0, 0), (None, None))
+        self.assertEqual(validate.wilson(10, 10)[1], 1.0)
+
+    def test_baseline_uses_only_matured_outcomes(self):
+        # 11-01 records (h=7) mature on 11-08; not usable before 11-09.
+        rows = [
+            rec("2026-11-01", "a", 0.5, 1),
+            rec("2026-11-01", "b", 0.5, 0),
+            rec("2026-11-05", "c", 0.5, 0),
+            rec("2026-11-10", "d", 0.5, 0),
+        ]
+        out = {r["id"]: r for r in validate.with_baselines(rows)}
+        self.assertIsNone(out["a"]["naive"])
+        self.assertIsNone(out["c"]["naive"])   # 11-01 outcomes not matured yet
+        self.assertEqual(out["d"]["naive"], 0.5)
+        self.assertEqual(out["d"]["cohort"], 0.5)
+
+    def test_baseline_defers_late_published_delivery(self):
+        # outcome matured on 11-08 but the delivery was published 11-20
+        rows = [
+            rec("2026-11-01", "a", 0.5, 1, delivered_pub="2026-11-20"),
+            rec("2026-11-10", "b", 0.5, 0),
+            rec("2026-11-25", "c", 0.5, 0),
+        ]
+        out = {r["id"]: r for r in validate.with_baselines(rows)}
+        self.assertIsNone(out["b"]["naive"])    # delivery not yet published
+        self.assertEqual(out["c"]["naive"], 0.5)
+
+    def test_skill_perfect_model_beats_naive(self):
+        rows = [rec("2026-11-01", f"a{i}", 1.0, 1) for i in range(4)]
+        rows += [rec("2026-11-01", f"b{i}", 0.0, 0) for i in range(4)]
+        rows += [rec("2026-11-10", f"c{i}", 1.0, 1) for i in range(4)]
+        s = validate.skill(rows, horizons=(7,))[0]
+        # only the 11-10 records have a matured baseline; model and baselines
+        # are scored on that same sample
+        self.assertEqual(s["n"], 4)
+        self.assertEqual(s["brier"], 0.0)
+        self.assertEqual(s["bss_naive"], 1.0)
+
+    def test_calibration_bins(self):
+        rows = [rec("2026-11-01", "a", 0.1, 0), rec("2026-11-01", "b", 0.9, 1)]
+        bins = {b["lo"]: b for b in validate.calibration(rows, horizons=(7,))[7]}
+        self.assertEqual(bins[0.0]["n"], 1)
+        self.assertEqual(bins[0.0]["observed"], 0)
+        self.assertEqual(bins[0.8]["n"], 1)
+        self.assertEqual(bins[0.8]["observed"], 1)
+
+    def test_breakdown_scores_model_and_baselines_on_identical_samples(self):
+        rows = [rec("2026-11-01", f"a{i}", 1.0, 1) for i in range(2)]
+        rows += [rec("2026-11-01", f"b{i}", 0.0, 0) for i in range(2)]
+        # early issue without a matured baseline -> excluded from every metric
+        rows += [rec("2026-11-02", "early", 0.5, 1)]
+        rows += [rec("2026-11-10", "late1", 1.0, 1),
+                 rec("2026-11-10", "late2", 0.0, 0)]
+        bd = validate.breakdown(rows, "programme", horizons=(7,))
+        self.assertEqual(bd[0]["n"], 2)
+        self.assertEqual(bd[0]["aircraft"], 2)
+        self.assertEqual(bd[0]["brier"], 0.0)
+        self.assertIsNotNone(bd[0]["naive_brier"])
+        self.assertIsNotNone(bd[0]["cohort_brier"])
+        self.assertEqual(bd[0]["bss_naive"], 1.0)
+
+    def test_bootstrap_ci_is_deterministic_and_brackets(self):
+        rows = [rec("2026-11-01", str(i), 0.5, i % 2) for i in range(20)]
+        a = validate.bootstrap_ci(rows, validate.brier, n=200, seed=1)
+        b = validate.bootstrap_ci(rows, validate.brier, n=200, seed=1)
+        self.assertEqual(a, b)
+        assert a[0] is not None and a[1] is not None
+        self.assertLessEqual(a[0], a[1])
+
+
+class BiasGuards(unittest.TestCase):
+    def full(self, delivered=None, delivered_source=None, through="2026-12-26"):
+        return dict(issued=through, aircraft=[
+            dict(id="a", first="2026-11-01", delivered=delivered,
+                 delivered_source=delivered_source, through=through,
+                 airport="LFBO", programme="A320 family", maker="Airbus"),
+        ])
+
+    def snap(self, through="2026-12-09", probs=None):
+        return dict(aircraft={"a": dict(
+            airport="LFBO", programme="A320 family", maker="Airbus",
+            through=through, probabilities=probs or {"7": 0.5})})
+
+    def test_evaluate_requires_complete_window_for_positives(self):
+        # delivered 12-03 (<= cutoff 12-17) but the feed coverage stops at 12-05
+        full = self.full(delivered="2026-12-03",
+                         delivered_source="https://philsairlinefleetnews.co.uk/2026/12/03/x",
+                         through="2026-12-05")
+        recs = backtest.evaluate(self.snap(), full, "2026-12-10")
+        self.assertEqual(recs, [])
+
+    def test_evaluate_scores_negative_when_window_complete(self):
+        full = self.full(delivered="2026-12-20",
+                         delivered_source="https://philsairlinefleetnews.co.uk/2026/12/20/x")
+        recs = backtest.evaluate(self.snap(), full, "2026-12-10")
+        self.assertEqual(len(recs), 1)
+        self.assertEqual(recs[0]["y"], 0)
+        self.assertEqual(recs[0]["delivered"], "2026-12-20")
+
+    def test_evaluate_excludes_delivery_before_data_cutoff(self):
+        # delivered 11-28 <= the issue's data cutoff 12-09: not a valid forecast
+        full = self.full(delivered="2026-11-28",
+                         delivered_source="https://philsairlinefleetnews.co.uk/2026/11/28/x")
+        recs = backtest.evaluate(self.snap(through="2026-12-09"), full, "2026-12-10")
+        self.assertEqual(recs, [])
+
+
+class PublicationAware(unittest.TestCase):
+    def doc(self) -> dict:
+        return dict(issued="2026-12-10", aircraft=[
+            dict(id="a", first="2026-12-07", first_source=
+                 "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-7th-december-2026",
+                 delivered="2026-12-09", delivered_source=
+                 "https://philsairlinefleetnews.co.uk/2026/12/09/airline-fleet-news-9th-december-2026",
+                 through="2026-12-10", vintage="2026-12-10", airport="LFBO",
+                 maker="Airbus", programme="A320 family", coverage_start="2026-09-01", hex="abc"),
+            dict(id="b", first="2026-12-01", first_source=
+                 "https://philsairlinefleetnews.co.uk/2026/12/01/airline-fleet-news-1st-december-2026",
+                 through="2026-12-10", vintage="2026-12-10", airport="LFBO",
+                 maker="Airbus", programme="A320 family", coverage_start="2026-09-01", hex="def"),
+        ])
+
+    def test_pub_date_parsing(self):
+        self.assertEqual(str(backtest.pub_date(
+            "https://philsairlinefleetnews.co.uk/2026/10/02/x")), "2026-10-02")
+        self.assertIsNone(backtest.pub_date(None))
+
+    def test_late_published_event_is_hidden(self):
+        # issue on 2026-12-08: event dated 12-07 but published 12-11
+        plain = backtest.truncate(self.doc(), "2026-12-08")
+        assert plain is not None
+        self.assertEqual({r["id"] for r in plain["aircraft"]}, {"a", "b"})
+        aware = backtest.truncate(self.doc(), "2026-12-08", publication=True)
+        assert aware is not None
+        self.assertEqual({r["id"] for r in aware["aircraft"]}, {"b"})
+        # a post dated 12-11 is only visible to issues from 12-12 onward
+        same_day = backtest.truncate(self.doc(), "2026-12-11", publication=True)
+        assert same_day is not None
+        self.assertNotIn("a", {r["id"] for r in same_day["aircraft"]})
+        later = backtest.truncate(self.doc(), "2026-12-12", publication=True)
+        assert later is not None
+        self.assertIn("a", {r["id"] for r in later["aircraft"]})
+
+    def test_delivery_after_coverage_end_is_hidden(self):
+        doc = self.doc()
+        doc["aircraft"][1]["delivered"] = "2026-12-12"
+        doc["aircraft"][1]["delivered_source"] = (
+            "https://philsairlinefleetnews.co.uk/2026/12/12/airline-fleet-news-12th-december-2026")
+        t = backtest.truncate(doc, "2026-12-10", publication=True)
+        assert t is not None
+        row = next(r for r in t["aircraft"] if r["id"] == "b")
+        self.assertNotIn("delivered", row)
