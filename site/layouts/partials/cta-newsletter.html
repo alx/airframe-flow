@@ -21,7 +21,7 @@
   <div class="wrap">
     <div class="cta">
       <div class="cta-body">
-        {{ if .IsHome }}
+        {{ if or .IsHome (eq .Layout "briefing") }}
         <h2 id="cta-h" class="cta-h">Follow {{ .Site.Params.siteName }} by email</h2>
         <p class="cta-lead">Get occasional updates on test flights{{ if .Site.Params.beluga }}, Beluga activity{{ end }} and new datasets.</p>
         {{ else }}

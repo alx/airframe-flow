@@ -1,0 +1,110 @@
+/* Shared by all airport briefings. Keep the report independent of landing.css. */
+.briefing {
+  --accent: #095994;
+  --text: #102b46;
+  font-variant-numeric: tabular-nums;
+}
+.briefing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  padding-block: 32px 18px;
+}
+.briefing-head p {
+  margin: 0;
+  width: 100%;
+  color: #086573;
+  font: 600 12px/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.briefing-head h1 {
+  margin: 0 auto 0 0;
+  font-size: clamp(28px, 3.6vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.briefing-head span { font-size: 14px; color: var(--text-dim); }
+.briefing .economy h2 {
+  border-top: 2px solid var(--text);
+  padding-top: 16px;
+  font-size: 18px;
+}
+.briefing .economy h3 {
+  font: 600 clamp(20px, 2.3vw, 26px)/1.3 var(--font);
+  letter-spacing: -.02em;
+  max-width: 62ch;
+}
+.briefing .economy .sensitivity { color: var(--warn); font-size: 14px; }
+.briefing .economy .measures {
+  background: #f2f7fa;
+  border-top: 2px solid #188399;
+}
+.briefing .economy .measure { --ink: #124e7b; }
+.briefing .economy .measure + .measure { --ink: #07695e; }
+.briefing .economy .measure:last-child { --ink: #465e73; }
+.briefing .economy .bridge { margin: 14px 0; }
+.briefing .economy .guide { margin-block: 10px; }
+.briefing .economy details { padding: 0; }
+.briefing summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  padding: 13px 0;
+  color: var(--accent);
+  font-weight: 600;
+  list-style: none;
+}
+.briefing summary::-webkit-details-marker { display: none; }
+.briefing summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 6px 4px;
+}
+.briefing details[open] > summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+.briefing summary:hover { text-decoration: underline; }
+.briefing summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.briefing .downloads, .briefing .evidence nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  padding-block: 12px 18px;
+}
+.briefing .evidence h2 {
+  margin: 8px 0 0;
+  font-size: 22px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--text);
+}
+.briefing .appendix { border-bottom: 1px solid var(--border); }
+.briefing .appendix > summary { padding-block: 17px; color: var(--text); font-size: 16px; }
+.briefing .appendix[open] > summary { color: var(--accent); }
+.briefing .appendix .section, .briefing .totals { padding-block: 8px 22px; }
+.briefing .totals::before { display: none; }
+.briefing .appendix h3 { font-size: 18px; margin: 0 0 6px; }
+.briefing .records { overflow-x: auto; }
+.briefing .records :is(td, th):not(:first-child) { text-align: right; }
+.briefing .programme-link { font-size: 14px; margin-bottom: 16px; }
+.briefing .analytics-card { min-width: 0; }
+.briefing .section-cta { padding-block: 12px 30px; }
+.briefing .cta { padding: 24px; }
+@media (max-width: 760px) {
+  .briefing-head { padding-block: 20px 14px; }
+  .briefing .economy .measure { padding: 12px; column-gap: 8px; grid-template-columns: 3fr 2fr; }
+  .briefing .economy .reading { gap: 0 6px; }
+  .briefing .economy .reading b { font-size: 12px; }
+  .briefing .economy .measure h4 { font-size: 14px; }
+  .briefing .lead-chart .chip { white-space: normal; min-height: 42px; }
+  .briefing .chart-gran label { padding: 8px; }
+  .briefing .event-main { overflow-wrap: anywhere; }
+}
