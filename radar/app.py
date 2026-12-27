@@ -22,14 +22,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import providers as api
 from .engine import latest, parse_book, portfolio
 from .store import connect, init, level, today, visible_book
-
-origin = os.environ["ORIGIN"]
-if not origin.startswith("https://") or origin != "https://" + urlsplit(origin).netloc:
-    raise ValueError("ORIGIN must be an HTTPS origin")
+from .tools import QUERIES, account, mcp, origin
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE)
 cookie = "__Host-radar"
+machine = mcp.streamable_http_app()
 
 
 @asynccontextmanager
@@ -37,7 +35,8 @@ async def lifespan(app):
     if len(os.environ.get("LOGIN_SECRET", "")) < 32:
         raise RuntimeError("Set a high entropy LOGIN_SECRET of at least 32 characters")
     init()
-    yield
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -47,9 +46,16 @@ def redirect():
     return RedirectResponse("/", 303)
 
 
-def user_for(req):
-    sql = "select users.* from sessions join users using(email) where sessions.digest=? and sessions.until>?"
-    params = (api.digest(req.cookies.get(cookie, "")), time.time())
+def user_for(req, machine=False):
+    if machine:
+        auth = req.headers.get("authorization", "")
+        if not auth.startswith("Bearer "):
+            return None
+        sql = "select * from users where token=?"
+        params = (api.digest(auth[7:]),)
+    else:
+        sql = "select users.* from sessions join users using(email) where sessions.digest=? and sessions.until>?"
+        params = (api.digest(req.cookies.get(cookie, "")), time.time())
     with connect() as db:
         return db.execute(sql, params).fetchone()
 
@@ -76,24 +82,35 @@ def limit(key, n):
 @app.middleware("http")
 async def boundary(req, call_next):
     path = req.url.path
+    machine_request = path.startswith(("/mcp", "/api/"))
     if req.headers.get("origin", origin) != origin:
         return JSONResponse({}, 403)
-    if (
+    token = None
+    if machine_request:
+        user = user_for(req, True)
+        if level(user, time.time()) != 4:
+            return JSONResponse({}, 401, headers={"WWW-Authenticate": "Bearer"})
+        token = account.set(user)
+    elif (
         req.method == "POST"
         and path != "/stripe"
         and req.headers.get("origin") != origin
     ):
         return JSONResponse({}, 403)
-    response = await call_next(req)
-    response.headers.update(
-        {
-            "Cache-Control": "private, no-store",
-            "Referrer-Policy": "no-referrer",
-            "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://formspree.io https://checkout.stripe.com https://billing.stripe.com",
-        }
-    )
-    return response
+    try:
+        response = await call_next(req)
+        response.headers.update(
+            {
+                "Cache-Control": "private, no-store",
+                "Referrer-Policy": "no-referrer",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://formspree.io https://checkout.stripe.com https://billing.stripe.com",
+            }
+        )
+        return response
+    finally:
+        if token is not None:
+            account.reset(token)
 
 
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[urlsplit(origin).hostname])
@@ -230,6 +247,39 @@ def book(
     return redirect()
 
 
+@app.post("/token")
+def token(req: Request, revoke: bool = Form(default=False)):
+    user = require(req, 4)
+    key = None if revoke else secrets.token_urlsafe(36)
+    with connect() as db:
+        db.execute(
+            "update users set token=? where email=?",
+            (api.digest(key) if key else None, user["email"]),
+        )
+    return {"bearer": key, "message": "Previous token revoked. Save the new value now."}
+
+
+@app.get("/api/v1/{tool}")
+def query(
+    tool: str,
+    aircraft_id: str = "",
+    airport: str = "",
+    offset: int = 0,
+    extra_days: int = 0,
+    since: str = "1970-01-01",
+):
+    import inspect
+
+    if tool not in QUERIES:
+        raise HTTPException(404)
+    fn = QUERIES[tool]
+    params = locals()
+    try:
+        return fn(**{k: params[k] for k in inspect.signature(fn).parameters})
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
 @app.get("/radar.css")
 def styles():
     return FileResponse(HERE / "radar.css")
@@ -307,3 +357,6 @@ def home(req: Request, aircraft: str = "", slip: int = Query(default=0, ge=0, le
             else None,
         ),
     )
+
+
+app.mount("/mcp", machine)
