@@ -133,6 +133,14 @@ sys.exit(1 if '--apply' in sys.argv else 0)
         self.assertEqual((self.root / "fleet-call").read_text(), "--daily --apply --workers 2")
         self.assertFalse(Path(self.env["MAKE_CALLS"]).exists())
 
+    def test_default_publish_never_uploads_subscriber(self):
+        self.feed(**{"2026": [self.release("2026-12-30")]})
+        self.executable("scripts/publish_release.sh",
+                        '#!/bin/bash\necho "$SRC_BUILD" > published\n')
+        self.run_update("2026-12-31", PUBLISH_RELEASE="1")
+        self.assertEqual((self.root / "published").read_text().strip(),
+                         str(self.root / "dist/public"))
+
     def test_weekly_mode_fails_closed_and_selects_public(self):
         self.feed(**{"2026": [self.release("2026-12-30")]})
         self.executable("scripts/publish_release.sh",

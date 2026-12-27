@@ -18,6 +18,7 @@
     {{ with hugo.Data.portal.scorecard }}<a href="#monitor">Deliveries</a>{{ end }}
     {{ with hugo.Data.portal.sites }}<a href="#testing">Flight testing</a>{{ end }}
     <a href="#assembly">Airport coverage</a>
+    {{ with getenv "HUGO_RADAR_ORIGIN" }}<a href="{{ . }}/">Subscriber sign-in</a>{{ end }}
   </nav>
   {{ partial "outlook.html" . }}
   {{ partial "scorecard.html" . }}
