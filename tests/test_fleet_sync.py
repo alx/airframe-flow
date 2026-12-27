@@ -205,6 +205,27 @@ class Sync(unittest.TestCase):
         self.assertEqual(address(["a"]), "a")
         self.assertIsNone(address(["a", "b"]))
 
+    def test_evidence_falls_back_to_daily_identity(self):
+        import polars as pl
+        daily = self.root / "derived/daily"
+        daily.mkdir(parents=True)
+        # wrong type code (A388) but the registration is the test registration
+        pl.DataFrame(dict(icao=["38087a"], registration=["F-WWAJ"], actype=["A388"],
+                          callsign=["AIB01AJ"])).write_parquet(daily / f"{DS}.parquet")
+        # registration and type null; the serial is embedded in the callsign
+        pl.DataFrame(dict(icao=["39951b"], registration=[None], actype=[None],
+                          callsign=["13440R3A"])).write_parquet(daily / "2026-12-04.parquet")
+        # an ambiguous registration must stay unmatched
+        pl.DataFrame(dict(icao=["aaa111", "bbb222"], registration=["F-WWZZ", "F-WWZZ"],
+                          actype=["A320", "A320"], callsign=["X", "Y"])).write_parquet(
+            daily / "2026-12-05.parquet")
+        self.assertEqual(model.evidence(self.root, fleet.STORE, "LFBO", DS,
+                                        "A320 family", "F-WWAJ", "13471"), "38087a")
+        self.assertEqual(model.evidence(self.root, fleet.STORE, "LFBO", "2026-12-04",
+                                        "A320 family", "F-WZLL", "13440"), "39951b")
+        self.assertIsNone(model.evidence(self.root, fleet.STORE, "LFBO", "2026-12-05",
+                                         "A320 family", "F-WWZZ", "99999"))
+
     @unittest.skipUnless(os.getenv("FLEET_TEST_PARSER"), "Rust integration job")
     def test_real_parser(self):
         parser = Path(os.environ["FLEET_TEST_PARSER"]).resolve()

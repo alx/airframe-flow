@@ -4,6 +4,8 @@ from datetime import date, timedelta
 import json
 import re
 
+import polars as pl
+
 import assembly
 import siteconfig
 
@@ -62,7 +64,9 @@ def score(doc, asof, aliases, evidence):
             age = (end - first_day).days
             peers = [d for _, day, _, d in group if (end - day).days >= age + HORIZON]
             reg = row.get("test_registration") or row.get("registration")
-            match = evidence(code, str(first_day), family, reg) if reg and "*" not in reg else None
+            if reg and "*" in reg:
+                reg = None
+            match = evidence(code, str(first_day), family, reg, msn)
             result = estimate(age, peers)
             if not match:
                 result["probability_30d"] = None
@@ -72,19 +76,58 @@ def score(doc, asof, aliases, evidence):
                 source=doc.get("source"), data_vintage=doc["generated_at"], aircraft=rows)
 
 
+def _daily_folder(code, data, store):
+    """The site's daily tier folder, rooted under ``data`` (tests pass a temp root)."""
+    for sid in siteconfig.site_ids():
+        site = siteconfig.load_site(sid)
+        if site.icao == code:
+            rel = site.daily.relative_to(siteconfig.ROOT / "data")
+            return data / rel
+    return store / code / "daily"
+
+
+def evidence(data, store, code, ds, family, registration, msn=None):
+    """One unique ADS-B address for the first-flight day, or None.
+
+    Sources, strongest first:
+      1. the fleet audit's type_matches for that day (programme + registration);
+      2. the daily tier: a row carrying the test/delivery registration (the
+         transponder's type code can be wrong or missing, the registration is
+         the airframe identity);
+      3. the daily tier: a callsign that embeds the serial number (e.g.
+         ``13440R3A`` for MSN 13440), used when registration and type are null.
+    Any ambiguity (more than one address) returns None.
+    """
+    path = store / "checks" / code / f"{ds}.json"
+    if path.exists():
+        check = json.loads(path.read_text())
+        if not check.get("anomaly") and check["pod"] == "prod":
+            addresses = {m["hex"] for m in check["type_matches"]
+                         if m["programme"] == family and m["registration"] == registration}
+            if addresses:
+                return next(iter(addresses)) if len(addresses) == 1 else None
+    daily = _daily_folder(code, data, store) / f"{ds}.parquet"
+    if not daily.exists():
+        return None
+    try:
+        frame = pl.read_parquet(daily)
+    except (OSError, pl.exceptions.PolarsError):
+        return None
+    addresses: set[str] = set()
+    if registration and "registration" in frame.columns:
+        addresses |= set(frame.filter(pl.col("registration") == registration)["icao"].to_list())
+    if msn and "callsign" in frame.columns:
+        pattern = rf"(?:^|[^0-9]){re.escape(str(msn))}(?:[^0-9]|$)"
+        addresses |= set(
+            frame.filter(pl.col("callsign").cast(pl.Utf8).str.contains(pattern))["icao"].to_list())
+    return next(iter(addresses)) if len(addresses) == 1 else None
+
+
 def refresh(data, store, today):
     aliases = {sid: siteconfig.load_site(sid).icao for sid in siteconfig.site_ids()}
 
-    def evidence(code, ds, family, registration):
-        path = store / "checks" / code / f"{ds}.json"
-        if not path.exists():
-            return None
-        check = json.loads(path.read_text())
-        if check.get("anomaly") or check["pod"] != "prod":
-            return None
-        addresses = {m["hex"] for m in check["type_matches"]
-                     if m["programme"] == family and m["registration"] == registration}
-        return next(iter(addresses)) if len(addresses) == 1 else None
+    def find(code, ds, family, registration, msn=None):
+        return evidence(data, store, code, ds, family, registration, msn)
 
     reports = []
     for path in [data / "reference/phils/deliveries.json",
@@ -92,7 +135,7 @@ def refresh(data, store, today):
         if path.exists():
             doc = json.loads(path.read_text())
             if doc["generated_at"][:10] <= str(today):
-                reports.append(score(doc, today - timedelta(days=1), aliases, evidence))
+                reports.append(score(doc, today - timedelta(days=1), aliases, find))
     output = store / "probabilities.json"
     tmp = output.with_suffix(".tmp")
     tmp.write_text(json.dumps(dict(model="age-cohort-v1", run=str(today), reports=reports), indent=2))
