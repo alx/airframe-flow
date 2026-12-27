@@ -48,7 +48,9 @@ def expanded_feed(events, identities, today) -> dict | None:
     dates = [e["date"] for e in first.values()]
     if not dates:
         return None
-    start, end = min(dates), max(dates)
+    start = min(dates)
+    lasts = [i.get("last") for i in identities.values() if i.get("last")]
+    cov_end = max(lasts) if lasts else max(dates)   # dataset observation coverage
     rows = []
     for key, e in first.items():
         if not e.get("programme") or not e.get("maker"):
@@ -56,7 +58,7 @@ def expanded_feed(events, identities, today) -> dict | None:
         ident = identities.get(key) or {}
         row = dict(id=f"{e['maker']}|{e['programme']}|{key}", airport=e["site"],
                    maker=e["maker"], programme=e["programme"], msn=key,
-                   through=str(end), vintage=str(today),
+                   through=str(cov_end), vintage=str(today),
                    coverage_start=str(start), first=e["date"], hex=e["icao"],
                    observed_until=ident.get("last"))
         d = delivered.get(key)
@@ -70,13 +72,17 @@ def evaluate_inferred(snap, feed, issued) -> list[dict]:
     """Outcome rules for the inferred-label experiment.
 
     The observation window is [issued, cutoff]. An outcome is known only when
-    the aircraft was observed through the end of that window - the delivery
-    date for a positive outcome, the cutoff for a negative outcome. The same
-    completeness requirement applies to both outcomes; missing delivery
-    evidence without coverage is unknown, never negative.
+    the dataset covers the full forecast horizon (its observation coverage
+    reaches the cutoff) and the aircraft was observed through the end of that
+    window - the delivery date for a positive outcome, the cutoff for a
+    negative outcome. The same completeness requirement applies to both
+    outcomes; missing delivery evidence without coverage is unknown, never
+    negative.
     """
     issued_d = date.fromisoformat(issued)
     rows = {r["id"]: r for r in feed["aircraft"]}
+    cov_end = max((date.fromisoformat(r["through"]) for r in feed["aircraft"]
+                   if r.get("through")), default=None)
     records = []
     for uid, r in snap["aircraft"].items():
         f = rows.get(uid) or {}
@@ -88,6 +94,8 @@ def evaluate_inferred(snap, feed, issued) -> list[dict]:
             continue   # delivered before the forecast data cutoff
         for h, p in r.get("probabilities", {}).items():
             cutoff = issued_d + int(h) * DAY
+            if cov_end is None or cov_end < cutoff:
+                continue   # dataset coverage does not reach the full horizon
             positive = delivered is not None and delivered <= cutoff
             window_end = delivered if positive else cutoff
             if observed_until is None or window_end is None or observed_until < window_end:

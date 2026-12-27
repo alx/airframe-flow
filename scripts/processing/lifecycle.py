@@ -213,8 +213,12 @@ def temporal_identities(frame: pl.DataFrame) -> list[dict]:
 def factory_origin(mv, site):
     """True when a movement's departure origin is the observed factory site.
 
-    A departure airport that conflicts with the observation site is rejected.
+    The movement's observation site must equal the attributed factory site even
+    when the departure airport is missing; a departure airport that conflicts
+    with the observation site is rejected.
     """
+    if mv.get("site") != site:
+        return False
     dep = mv.get("dep_airport")
     if dep is not None and dep != site:
         return False
@@ -285,6 +289,14 @@ def infer_first_flights(identities: list[dict]) -> list[dict]:
     return sorted(events, key=lambda e: (e["date"], e["identity"]))
 
 
+def _independent_delivery_evidence(ident, date):
+    """Independent support for a delivery on the first-flight date itself."""
+    trans = registration_transition(ident)
+    if trans is not None and trans[0] <= date:
+        return f"registration_transition:{ident['registrations'][0][1]}->{trans[1]}"
+    return None
+
+
 def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[dict]:
     """Delivery evidence and registration transitions, kept distinct.
 
@@ -302,9 +314,16 @@ def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[
         if not ff:
             continue
         site = ff["site"]
-        after = [mv for mv in ident["out_of_region"]
-                 if mv["date"] >= ff["date"] and factory_origin(mv, site)
-                 and mv.get("dep_airport") == site]
+        after = []
+        for mv in ident["out_of_region"]:
+            if not (factory_origin(mv, site) and mv.get("dep_airport") == site):
+                continue
+            if mv["date"] < ff["date"]:
+                continue
+            if mv["date"] == ff["date"] and not _independent_delivery_evidence(
+                    ident, mv["date"]):
+                continue   # the same flight cannot be both first flight and delivery
+            after.append(mv)
         if after:
             mv = after[0]
             events.append(dict(
@@ -315,7 +334,9 @@ def infer_deliveries(identities: list[dict], first_flights: list[dict]) -> list[
                 actype=ff.get("actype"), maker=ff.get("maker"),
                 programme=ff.get("programme"), confidence="high",
                 evidence=[f"factory_origin_departure:{mv['dep_airport']}",
-                          f"out_of_region_arrival:{mv['arr_airport']}"],
+                          f"out_of_region_arrival:{mv['arr_airport']}"]
+                + ([_independent_delivery_evidence(ident, mv["date"])]
+                   if mv["date"] == ff["date"] else []),
                 provenance=dict(source=SOURCE, method=METHOD)))
             continue
         trans = registration_transition(ident)
