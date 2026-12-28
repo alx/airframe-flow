@@ -16,6 +16,6 @@ with sync_playwright() as pw:
             return [document.documentElement.scrollHeight, window.innerHeight];
         }""")
         print(f"Brevo at {width}px: content {size[0]}, viewport {size[1]}")
-        if size[0] > size[1]:
+        if size[0] > size[1] or (width == 375 and size[1] < 1400):
             raise RuntimeError("The subscription form requires internal scrolling")
     browser.close()

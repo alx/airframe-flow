@@ -24,7 +24,7 @@ const frames = [...document.querySelectorAll("iframe")];
 const width = Number(location.hash.slice(1));
 document.body.style.width = (width - 40) + "px";
 if (frames.length === 1 && frames.every(f =>
-    f.offsetWidth === Math.min(width - 40, 568) && f.offsetHeight >= (width < 400 ? 1400 : 1180) &&
+    f.offsetWidth === Math.min(width - 40, 568) && f.offsetHeight === Math.min(1590, Math.max(1180, 1880 - window.innerWidth)) &&
     f.getBoundingClientRect().right <= width)) document.body.dataset.layout = "fits";
 </script>""")
             for width in (375, 1440):
