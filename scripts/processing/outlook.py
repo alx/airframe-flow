@@ -39,11 +39,13 @@ def local(events, start, through, issued):
                  through=str(cutoff)) for (site, maker), n in sorted(totals.items()) if n >= 5]
 
 
-def worldwide(reports, issued):
+def worldwide(reports, issued, cutoff=None):
     latest = {}
     for row in sorted(reports, key=lambda x: (x["through"], x["published"])):
         end = date.fromisoformat(row["through"])
         if not end <= date.fromisoformat(row["published"]) <= issued:
+            continue
+        if cutoff and row["through"] >= cutoff:
             continue
         days = end.timetuple().tm_yday
         if days >= 60 and issued - end <= 100 * DAY:
@@ -51,17 +53,20 @@ def worldwide(reports, issued):
     return list(latest.values())
 
 
-def build(issued=None):
+def build(issued=None, cutoff=None):
     issued = issued or datetime.now(timezone.utc).date()
     reports = json.loads((ROOT / "config/delivery-reports.json").read_text())
     path = ROOT / "data/reference/phils/deliveries.json"
     result = dict(model=MODEL, issued=str(issued), start=str(issued + DAY),
-                  end=str(issued + 30 * DAY), global_rows=worldwide(reports, issued), sites=[])
+                  end=str(issued + 30 * DAY),
+                  global_rows=worldwide(reports, issued, cutoff), sites=[])
     if path.exists():
         doc = json.loads(path.read_text())
         if doc["generated_at"][:10] <= str(issued):
             start = date.fromisoformat(doc["coverage"]["from"])
             through = date.fromisoformat(doc["coverage"]["to"])
+            if cutoff:
+                through = min(through, date.fromisoformat(cutoff) - DAY)
             result["sites"] = local(series(doc), start, through, issued)
     return result
 
