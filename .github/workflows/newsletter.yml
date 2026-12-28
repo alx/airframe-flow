@@ -40,18 +40,20 @@ jobs:
           python-version: "3.12"
       - name: Offline regression checks
         run: python -m unittest discover -s tests -p test_newsletter.py
-      - name: Verify sender and list access (GET only)
-        if: inputs.mode == 'check'
-        env:
-          BREVO_KEY: ${{ secrets.BREVO_KEY }}
-        run: python scripts/newsletter.py --check
       - name: Preview the published edition
         if: inputs.mode != 'check'
         run: python scripts/newsletter.py
+      - name: Verify sender and list access (GET only)
+        if: inputs.mode == 'check' || github.event_name == 'workflow_run'
+        env:
+          BREVO_KEY: ${{ secrets.BREVO_KEY }}
+        run: python scripts/newsletter.py --check
       - name: Send eligible editions only after explicit activation
         if: >-
           github.event_name != 'workflow_dispatch' &&
-          vars.BREVO_LIVE == 'yes' && vars.BREVO_FORM_URL != ''
+          vars.BREVO_LIVE == 'yes' &&
+          (github.event_name == 'schedule' ||
+           (vars.BREVO_ALERTS_LIVE == 'yes' && vars.BREVO_FORM_URL != ''))
         env:
           BREVO_KEY: ${{ secrets.BREVO_KEY }}
           BREVO_LIVE: ${{ vars.BREVO_LIVE }}

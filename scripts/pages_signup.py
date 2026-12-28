@@ -6,24 +6,34 @@ import re
 import sys
 from urllib.parse import urlsplit
 
+# Public hosted subscription link. The API key is never used in this build.
+WEEKLY_FORM = "https://5e92efa2.sibforms.com/serve/MUIFABtYwVM9m8KdzWkWvOEw8mA7a8y43j9w37B6whLc7CBZOK7Kso-zQb77b2MsYvzfN1G3V0T0zM9utm0VnGtiCw2BURyyXbgDkjJoSpTylLhtVIZGDbEMc8ir5UB6dJCRaBJ54xaZzJQ4OpCvJoGtwGofvI5488SUUTwXB0j04bhImlIWnjl9dm7rLdJLXdHaIq4iHf13tnLU0A=="
 CTA = re.compile(r'<section class=(?:"section section-cta" aria-labelledby="?cta-h"?|"detail-cta")>.*?</section>', re.S)
 
 
 def prepare(root, url):
-    if not url:
-        print("BREVO_FORM_URL unset. Keeping existing newsletter forms.")
-        return
+    url = url or WEEKLY_FORM
+    weekly = url == WEEKLY_FORM
     parsed = urlsplit(url)
     if (parsed.scheme != "https" or not re.fullmatch(r"(?:[a-z0-9-]+\.)*sibforms\.com", parsed.netloc)
             or not parsed.path.startswith("/serve/") or len(parsed.path) <= 7):
         raise ValueError("Expected the public HTTPS Brevo sibforms.com/serve/ link")
+    if weekly:
+        heading = "Weekly production briefing"
+        lead = ("Every Monday, compare Airbus test flights, newly observed aircraft and "
+                "delivery forecasts across Toulouse, Mirabel and Mobile.")
+        label, scope = "Get the weekly briefing", "briefing"
+    else:
+        heading = "Follow Airframe Flow by email"
+        lead = ("Choose the Monday briefing, delivery risk alerts or unusual activity alerts. "
+                "Alerts arrive at most once daily per topic.")
+        label, scope = "Choose email updates", "topics"
     replacement = f"""<section class="section section-cta" aria-labelledby="cta-h">
 <div class="wrap"><div class="cta"><div class="cta-body">
-<h2 id="cta-h" class="cta-h">Follow Airframe Flow by email</h2>
-<p class="cta-lead">Choose the Monday briefing, delivery risk alerts or unusual activity alerts.
-Alerts arrive only when a signal appears, at most once daily per topic.</p>
-<p>Choose your topics on Brevo and confirm by email. Unsubscribe at any time.</p>
-</div><div><a class="cta-submit" href="{escape(url)}">Choose email updates</a>
+<h2 id="cta-h" class="cta-h">{heading}</h2>
+<p class="cta-lead">{lead}</p>
+<p>Sign up through Brevo. Unsubscribe at any time.</p>
+</div><div><a class="cta-submit" style="display:inline-block;text-align:center" data-brevo="{scope}" href="{escape(url)}">{label}</a>
 <p><a href="/toulouse/privacy/">Privacy notice</a></p></div></div></div></section>"""
     count = 0
     for page in root.rglob("index.html"):
@@ -38,11 +48,11 @@ Alerts arrive only when a signal appears, at most once daily per topic.</p>
         if page.parent.name == "privacy":
             for pattern, copy in [
                 (r"If you subscribe to the briefing:.*?</p>",
-                 "If you subscribe:</strong> Brevo processes your address, selected topics, "
+                 "If you subscribe:</strong> Brevo processes your address, subscription preferences, "
                  "consent and email delivery and engagement data for Airframe Flow.</p>"),
                 (r"Briefing subscription</strong>.*?</li>",
-                 "Email updates</strong> — consent (Art. 6(1)(a)). You select your topics "
-                 "and confirm by email before receiving updates.</li>"),
+                 "Email updates</strong> — consent (Art. 6(1)(a)). You sign up "
+                 "on the linked Brevo form to receive updates.</li>"),
                 (r"The email address is sent to Formspree.*?Analytics data",
                  "Brevo manages newsletter registrations, confirmation emails, campaigns and "
                  "unsubscriptions. Formspree handles separate sample requests. Analytics data"),
