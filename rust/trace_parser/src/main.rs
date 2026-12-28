@@ -1,4 +1,4 @@
-//! Toulouse ADS-B trace extractor.
+//! Single-site and fleet ADS-B trace extractor.
 //!
 //! Reads readsb `trace_full_<hex>.json` files (gzip-compressed on disk, despite
 //! the `.json` suffix) and emits compact Parquet with only the fields the
@@ -23,7 +23,6 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufWriter, Read};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use arrow::array::{ArrayRef, Float64Array, Int32Array, StringArray};
 use arrow::datatypes::{DataType, Field, Schema};
@@ -216,12 +215,12 @@ struct OdState {
     dep_country: Option<String>,
     dep_ts: Option<f64>,
     dep_dist_km: Option<f64>,
-    dep_in_region: bool,
+    dep_position: Option<(f64, f64)>,
     arr_airport: Option<String>,
     arr_country: Option<String>,
     arr_ts: Option<f64>,
     arr_dist_km: Option<f64>,
-    arr_in_region: bool,
+    arr_position: Option<(f64, f64)>,
     /// Last takeoff of the day: the leg that actually left the base. This is
     /// what gives an outbound route (LFBO -> Madrid) on a single-day trace,
     /// where `dep_airport` alone would only say where the day started.
@@ -229,11 +228,11 @@ struct OdState {
     last_dep_country: Option<String>,
     last_dep_ts: Option<f64>,
     last_dep_dist_km: Option<f64>,
-    last_dep_in_region: bool,
+    last_dep_position: Option<(f64, f64)>,
     /// Distinct airports the aircraft was seen on the ground at that day.
     ground_airports: u8,
     /// Last airport seen while grounded, used to close an origin on takeoff.
-    last_ground: Option<(String, String, f64, f64, bool)>,
+    last_ground: Option<(String, String, f64, f64, (f64, f64))>,
     /// True while the aircraft has been airborne since its last grounded point.
     airborne: bool,
     saw_ground: bool,
@@ -250,15 +249,7 @@ impl OdState {
     }
 
     /// Record one point, in timestamp order, for this aircraft.
-    fn observe(
-        &mut self,
-        on_ground: bool,
-        lat: f64,
-        lon: f64,
-        ts: f64,
-        in_region: bool,
-        idx: &AirportIndex,
-    ) {
+    fn observe(&mut self, on_ground: bool, lat: f64, lon: f64, ts: f64, idx: &AirportIndex) {
         if on_ground {
             let airport = idx.nearest(lat, lon);
             if self.airborne {
@@ -286,9 +277,9 @@ impl OdState {
                     self.arr_country = Some(cc.clone());
                     self.arr_ts = Some(ts);
                     self.arr_dist_km = Some(d);
-                    self.arr_in_region = in_region;
+                    self.arr_position = Some((lat, lon));
                 }
-                self.last_ground = Some((code, cc, ts, d, in_region));
+                self.last_ground = Some((code, cc, ts, d, (lat, lon)));
             }
             self.airborne = false;
         } else {
@@ -298,14 +289,14 @@ impl OdState {
                     .last_ground
                     .take()
                     .filter(|g| (0.0..=900.0).contains(&(ts - g.2)));
-                if let Some((code, cc, gts, gd, gir)) = ground {
+                if let Some((code, cc, gts, gd, position)) = ground {
                     self.boundary("D", gts, Some((&code, &cc, gd)));
                     if self.dep_airport.is_none() {
                         self.dep_airport = Some(code.clone());
                         self.dep_country = Some(cc.clone());
                         self.dep_ts = Some(gts);
                         self.dep_dist_km = Some(gd);
-                        self.dep_in_region = gir;
+                        self.dep_position = Some(position);
                     }
                     // Every takeoff overwrites this, so after the loop it holds
                     // the final departure of the day.
@@ -313,7 +304,7 @@ impl OdState {
                     self.last_dep_country = Some(cc);
                     self.last_dep_ts = Some(gts);
                     self.last_dep_dist_km = Some(gd);
-                    self.last_dep_in_region = gir;
+                    self.last_dep_position = Some(position);
                 } else {
                     self.boundary("D", ts, None);
                 }
@@ -336,20 +327,7 @@ struct Area {
 }
 
 impl Area {
-    /// Great-circle distance test. Uses a cheap bounding box first, then the
-    /// exact haversine so we never over-report at region corners.
-    #[inline]
     fn contains(&self, lat: f64, lon: f64) -> bool {
-        // 1 deg latitude ~ 111.32 km; longitude shrinks by cos(lat).
-        let dlat_km = (lat - self.lat).abs() * 111.32;
-        if dlat_km > self.radius_km {
-            return false;
-        }
-        let coslat = (self.lat.to_radians()).cos().abs().max(1e-6);
-        let dlon_km = (lon - self.lon).abs() * 111.32 * coslat;
-        if dlon_km > self.radius_km {
-            return false;
-        }
         haversine_km(self.lat, self.lon, lat, lon) <= self.radius_km
     }
 }
@@ -363,7 +341,7 @@ fn haversine_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     2.0 * EARTH_RADIUS_KM * a.sqrt().clamp(0.0, 1.0).asin()
 }
 
-/// Columnar accumulator for one day's Toulouse observations.
+/// Columnar accumulator for one airport's daily observations.
 #[derive(Default)]
 struct DayFeatures {
     icao: Vec<String>,
@@ -387,7 +365,6 @@ struct DayFeatures {
 }
 
 struct FileStats {
-    path: String,
     points_total: u64,
     points_kept: u64,
     points_rejected: u64,
@@ -652,9 +629,9 @@ fn find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
 
 fn parse_trace(
     raw: &[u8],
-    area: Area,
+    areas: &[Area],
     file_label: &str,
-    feats: &mut DayFeatures,
+    buckets: &mut HashMap<usize, DayFeatures>,
     stats: &mut FileStats,
     airports: Option<&AirportIndex>,
 ) -> bool {
@@ -693,7 +670,7 @@ fn parse_trace(
             "timestamp" => meta.base_ts = j.read_number().unwrap_or(0.0),
             "trace" => {
                 have_trace = true;
-                if !parse_points(&mut j, &meta, area, file_label, feats, stats, airports) {
+                if !parse_points(&mut j, &meta, areas, file_label, buckets, stats, airports) {
                     break;
                 }
             }
@@ -714,9 +691,9 @@ fn parse_trace(
 fn parse_points(
     j: &mut Json,
     meta: &TraceMeta,
-    area: Area,
+    areas: &[Area],
     file_label: &str,
-    feats: &mut DayFeatures,
+    buckets: &mut HashMap<usize, DayFeatures>,
     stats: &mut FileStats,
     airports: Option<&AirportIndex>,
 ) -> bool {
@@ -807,34 +784,38 @@ fn parse_points(
         // (Previously the last point of each file was dropped here.)
         stats.points_total += 1;
 
-        // O/D is derived from the FULL trace, before the region filter below
-        // discards out-of-region points. A locally clipped track would end at
-        // the 30 km edge and leave every outbound destination unknown.
-        if let (Some(idx), Some(off), Some(la), Some(lo)) = (airports, offset, lat, lon) {
-            if (-90.0..=90.0).contains(&la) && (-180.0..=180.0).contains(&lo) {
-                let ts = meta.base_ts + off;
-                let in_region = haversine_km(area.lat, area.lon, la, lo) <= area.radius_km;
-                if on_ground || alt_ft.is_some() {
-                    stats.od.observe(on_ground, la, lo, ts, in_region, idx);
-                    if !on_ground {
-                        stats.od.peak = stats.od.peak.max(alt_ft);
-                    }
-                }
-            }
-        }
-
         match (offset, lat, lon) {
             (Some(offset), Some(lat), Some(lon))
                 if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) =>
             {
-                let dist = haversine_km(area.lat, area.lon, lat, lon);
-                if dist <= area.radius_km {
+                // Reconstruct boundaries once on the unclipped trace. Airport
+                // membership of the ground witnesses is resolved at export.
+                if let Some(idx) = airports {
+                    if on_ground || alt_ft.is_some() {
+                        stats
+                            .od
+                            .observe(on_ground, lat, lon, meta.base_ts + offset, idx);
+                        if !on_ground {
+                            stats.od.peak = stats.od.peak.max(alt_ft);
+                        }
+                    }
+                }
+                for (id, area) in areas.iter().enumerate() {
+                    // Meridional distance is a lower bound, even across the dateline.
+                    if (area.lat - lat).abs() * 111.0 > area.radius_km {
+                        continue;
+                    }
+                    let dist = haversine_km(area.lat, area.lon, lat, lon);
+                    if dist > area.radius_km {
+                        continue;
+                    }
+                    let feats = buckets.entry(id).or_default();
                     stats.points_kept += 1;
                     feats.icao.push(meta.icao.clone());
                     feats.registration.push(meta.registration.clone());
                     feats.actype.push(meta.actype.clone());
                     feats.description.push(meta.description.clone());
-                    feats.callsign.push(callsign);
+                    feats.callsign.push(callsign.clone());
                     feats.ts_utc.push(meta.base_ts + offset);
                     feats.lat.push(lat);
                     feats.lon.push(lon);
@@ -845,7 +826,7 @@ fn parse_points(
                     feats.vrate_fpm.push(vrate);
                     feats.new_leg.push(flags & FLAG_NEW_LEG != 0);
                     feats.stale.push(flags & FLAG_STALE != 0);
-                    feats.source.push(source);
+                    feats.source.push(source.clone());
                     feats.dist_km.push(dist);
                     feats.file.push(file_label.to_string());
                 }
@@ -929,7 +910,8 @@ fn main() {
         lon: 1.3638,
         radius_km: 30.0,
     };
-    let mut threads = rayon::current_num_threads();
+    let mut threads = None;
+    let mut sites: Vec<(String, Area)> = Vec::new();
     // Archive date (YYYY-MM-DD). Required for the daily tier, which is the
     // artifact the year loop actually accumulates.
     let mut date: Option<String> = None;
@@ -953,7 +935,36 @@ fn main() {
             "--lat" => area.lat = need(k).parse().unwrap_or(area.lat),
             "--lon" => area.lon = need(k).parse().unwrap_or(area.lon),
             "--radius-km" => area.radius_km = need(k).parse().unwrap_or(area.radius_km),
-            "--threads" => threads = need(k).parse().unwrap_or(threads),
+            "--threads" => threads = need(k).parse::<usize>().ok(),
+            "--site" => {
+                let spec = need(k);
+                let parts: Vec<_> = spec.split(',').collect();
+                let invalid = || -> ! {
+                    eprintln!("expected --site ICAO,lat,lon,radius_km");
+                    std::process::exit(2)
+                };
+                if parts.len() != 4
+                    || parts[0].len() != 4
+                    || !parts[0].bytes().all(|b| b.is_ascii_uppercase())
+                    || sites.iter().any(|(code, _)| code == parts[0])
+                {
+                    invalid();
+                }
+                let number = |i: usize| parts[i].parse::<f64>().unwrap_or_else(|_| invalid());
+                let site = Area {
+                    lat: number(1),
+                    lon: number(2),
+                    radius_km: number(3),
+                };
+                if !(-90.0..=90.0).contains(&site.lat)
+                    || !(-180.0..=180.0).contains(&site.lon)
+                    || !site.radius_km.is_finite()
+                    || site.radius_km <= 0.0
+                {
+                    invalid();
+                }
+                sites.push((parts[0].to_owned(), site));
+            }
             "--date" => date = Some(need(k)),
             "--daily-out" => daily_out = Some(PathBuf::from(need(k))),
             "--airports" => airports_path = Some(PathBuf::from(need(k))),
@@ -962,7 +973,7 @@ fn main() {
                 println!(
                     "trace_parser --in DIR --out FILE.parquet [--date YYYY-MM-DD \
 --daily-out FILE.parquet] [--lat F --lon F --radius-km F] [--threads N] \
-[--airports airports.json] [--airport-match-km F]"
+[--airports airports.json] [--airport-match-km F]\nFleet: --in DIR --out DIR --date YYYY-MM-DD --site ICAO,lat,lon,radius_km [--site ...]"
                 );
                 return;
             }
@@ -1016,116 +1027,126 @@ fn main() {
         },
     };
 
-    rayon::ThreadPoolBuilder::new()
-        .num_threads(threads.max(1))
-        .build_global()
-        .ok();
+    if let Some(n) = threads {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(n.max(1))
+            .build_global()
+            .unwrap();
+    }
+    let mut areas = Vec::new();
+    let mut outputs = Vec::new();
+    if sites.is_empty() {
+        areas.push(area);
+        outputs.push((output, daily_out));
+    } else {
+        let Some(ds) = date.as_deref().filter(|_| daily_out.is_none()) else {
+            eprintln!("fleet mode requires --date and an output directory instead of --daily-out");
+            std::process::exit(2);
+        };
+        for (code, circle) in sites {
+            let dir = output.join(code);
+            areas.push(circle);
+            outputs.push((
+                dir.join(format!("{ds}.points.parquet")),
+                Some(dir.join(format!("{ds}.parquet"))),
+            ));
+        }
+    }
 
     let files = collect_files(&input);
     if files.is_empty() {
         eprintln!("error: no .json trace files under {}", input.display());
         std::process::exit(1);
     }
-    eprintln!(
-        "parsing {} files under {} (radius {} km around {:.4},{:.4})",
-        files.len(),
-        input.display(),
-        area.radius_km,
-        area.lat,
-        area.lon
-    );
-
+    eprintln!("parsing {} files for {} circles", files.len(), areas.len());
     let t0 = std::time::Instant::now();
-    let total_in = AtomicU64::new(0);
-    let per_file: Vec<(FileStats, DayFeatures)> = files
-        .par_iter()
-        .map(|path| {
-            let label = path
-                .strip_prefix(&input)
-                .unwrap_or(path)
-                .to_string_lossy()
-                .to_string();
-            let mut feats = DayFeatures::default();
-            let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-            total_in.fetch_add(size, Ordering::Relaxed);
-            let mut stats = FileStats {
-                path: label.clone(),
-                points_total: 0,
-                points_kept: 0,
-                points_rejected: 0,
-                bytes_in: size,
-                od: OdState::default(),
-            };
-            match read_gzip(path) {
-                Ok(buf) => {
-                    parse_trace(
-                        &buf,
-                        area,
-                        &label,
-                        &mut feats,
-                        &mut stats,
-                        airport_index.as_ref(),
+    let (mut in_bytes, mut total_points, mut kept, mut rejected) = (0u64, 0u64, 0u64, 0u64);
+    let mut partitions: Vec<(DayFeatures, HashMap<String, OdState>)> =
+        areas.iter().map(|_| Default::default()).collect();
+    // Bound transient allocations and preserve sorted file order across workers.
+    for chunk in files.chunks(1024) {
+        let per_file: Vec<_> = chunk
+            .par_iter()
+            .map(|path| {
+                let label = path
+                    .strip_prefix(&input)
+                    .unwrap_or(path)
+                    .to_string_lossy()
+                    .to_string();
+                let mut buckets = HashMap::new();
+                let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+
+                let mut stats = FileStats {
+                    points_total: 0,
+                    points_kept: 0,
+                    points_rejected: 0,
+                    bytes_in: size,
+                    od: OdState::default(),
+                };
+                match read_gzip(path) {
+                    Ok(buf) => {
+                        parse_trace(
+                            &buf,
+                            &areas,
+                            &label,
+                            &mut buckets,
+                            &mut stats,
+                            airport_index.as_ref(),
+                        );
+                    }
+                    Err(e) => eprintln!("warning: cannot read {}: {e}", path.display()),
+                }
+                (stats, buckets)
+            })
+            .collect();
+
+        for (stats, buckets) in per_file {
+            in_bytes += stats.bytes_in;
+            total_points += stats.points_total;
+            kept += stats.points_kept;
+            rejected += stats.points_rejected;
+            for (id, feats) in buckets {
+                let (merged, od_by_icao) = &mut partitions[id];
+                if stats.od.saw_ground || stats.od.dep_airport.is_some() {
+                    merge_od(
+                        od_by_icao.entry(feats.icao[0].clone()).or_default(),
+                        &stats.od,
                     );
                 }
-                Err(e) => eprintln!("warning: cannot read {}: {e}", path.display()),
-            }
-            (stats, feats)
-        })
-        .collect();
-
-    let mut merged = DayFeatures::default();
-    let mut file_rows: Vec<FileStats> = Vec::with_capacity(per_file.len());
-    // Per-aircraft O/D, keyed by ICAO. A hex may appear in more than one trace
-    // file, so records are merged rather than overwritten.
-    let mut od_by_icao: HashMap<String, OdState> = HashMap::new();
-    for (stats, feats) in per_file {
-        if let Some(icao) = feats.icao.first() {
-            if stats.od.saw_ground || stats.od.dep_airport.is_some() {
-                let entry = od_by_icao.entry(icao.clone()).or_default();
-                merge_od(entry, &stats.od);
+                merge_into(merged, feats);
             }
         }
-        merge_into(&mut merged, feats);
-        file_rows.push(stats);
     }
     let elapsed = t0.elapsed();
-
-    let total_points: u64 = file_rows.iter().map(|f| f.points_total).sum();
-    let kept: u64 = file_rows.iter().map(|f| f.points_kept).sum();
-    let rejected: u64 = file_rows.iter().map(|f| f.points_rejected).sum();
-    let in_bytes = total_in.load(Ordering::Relaxed);
-
-    if let Err(e) = write_parquet(&output, &merged) {
-        eprintln!("error: writing parquet: {e}");
-        std::process::exit(1);
-    }
-
-    // Daily tier: one small row per aircraft for the day. This is what the
-    // year loop accumulates, so the 3.6 GB archive can be discarded after each
-    // day is parsed.
-    //
-    // One trace file is one aircraft's day, so the per-file O/D state is that
-    // aircraft's O/D. `od_by_icao` is filled in the merge loop above.
-    let mut daily_facts = collapse_daily(&merged, area.radius_km, &od_by_icao);
-    if airport_index.is_none() {
-        for fact in &mut daily_facts {
-            fact.boundaries = "unavailable".into();
-        }
-    }
-    let mut daily_rows = daily_facts.len();
-    if let Some(path) = daily_out.as_deref() {
-        let d = date.clone().unwrap_or_else(|| "unknown".to_string());
-        if let Err(e) = write_daily_parquet(path, &d, &daily_facts) {
-            eprintln!("error: writing daily parquet: {e}");
+    let mut daily_rows = 0;
+    for ((area, (output, daily_out)), (merged, od_by_icao)) in
+        areas.into_iter().zip(outputs).zip(partitions)
+    {
+        if let Err(e) = write_parquet(&output, &merged) {
+            eprintln!("error: writing parquet: {e}");
             std::process::exit(1);
         }
-        eprintln!(
-            "daily: wrote {} aircraft facts to {}",
-            daily_facts.len(),
-            path.display()
-        );
-    } else {
-        daily_rows = 0;
+
+        let mut daily_facts = collapse_daily(&merged, area, &od_by_icao);
+        if airport_index.is_none() {
+            for fact in &mut daily_facts {
+                fact.boundaries = "unavailable".into();
+            }
+        }
+
+        if let Some(path) = daily_out.as_deref() {
+            let d = date.clone().unwrap_or_else(|| "unknown".to_string());
+            if let Err(e) = write_daily_parquet(path, &d, &daily_facts) {
+                eprintln!("error: writing daily parquet: {e}");
+                std::process::exit(1);
+            }
+            eprintln!(
+                "daily: wrote {} aircraft facts to {}",
+                daily_facts.len(),
+                path.display()
+            );
+            daily_rows += daily_facts.len();
+        }
     }
 
     let secs = elapsed.as_secs_f64();
@@ -1135,30 +1156,11 @@ fn main() {
         total_points,
         kept,
         rejected,
-        merged.icao.len(),
+        kept as usize,
         daily_rows,
         secs,
     );
     println!("{summary}");
-    eprintln!(
-        "done: {} files, {:.1} MB in, {} points, {} kept near Toulouse, {} rejected, \
-         {} distinct aircraft, {:.1}s ({:.1} MB/s)",
-        files.len(),
-        in_bytes as f64 / 1e6,
-        total_points,
-        kept,
-        rejected,
-        distinct_count(&merged.icao),
-        secs,
-        (in_bytes as f64 / 1e6) / secs.max(1e-9),
-    );
-}
-
-fn distinct_count(v: &[String]) -> usize {
-    let mut s: Vec<&str> = v.iter().map(|x| x.as_str()).collect();
-    s.sort_unstable();
-    s.dedup();
-    s.len()
 }
 
 fn merge_into(acc: &mut DayFeatures, mut f: DayFeatures) {
@@ -1281,7 +1283,7 @@ mod tests {
             (4000., false, 40.47, -3.56),
             (7000., true, 43.63, 1.36),
         ] {
-            od.observe(ground, lat, lon, t, true, &idx);
+            od.observe(ground, lat, lon, t, &idx);
         }
         assert_eq!(
             od.boundaries
@@ -1292,7 +1294,7 @@ mod tests {
         );
     }
 
-    fn tls() -> Area {
+    pub(super) fn tls() -> Area {
         Area {
             lat: 43.6291,
             lon: 1.3638,
@@ -1302,7 +1304,6 @@ mod tests {
 
     fn empty_stats() -> FileStats {
         FileStats {
-            path: "t".into(),
             points_total: 0,
             points_kept: 0,
             points_rejected: 0,
@@ -1319,9 +1320,17 @@ mod tests {
             "trace":[[32.2,43.630096,1.35341,"ground",0.0,233.4,0,null,null,"adsb_icao",null,null,null,null],
                      [33.5,43.630100,1.35350,1200,150.0,90.0,0,null,
                       {"type":"adsb_icao","flight":"AIB02GF "},"adsb_icao",1200,null,null,null]]}"#;
-        let mut feats = DayFeatures::default();
         let mut stats = empty_stats();
-        assert!(parse_trace(json, tls(), "f", &mut feats, &mut stats, None));
+        let mut buckets = HashMap::new();
+        assert!(parse_trace(
+            json,
+            &[tls()],
+            "f",
+            &mut buckets,
+            &mut stats,
+            None
+        ));
+        let feats = buckets.remove(&0).unwrap_or_default();
         assert_eq!(stats.points_total, 2);
         assert_eq!(stats.points_kept, 2);
         assert_eq!(feats.icao.len(), 2);
@@ -1342,9 +1351,17 @@ mod tests {
         let json = br#"{"icao":"abc123","timestamp":1000.0,"trace":[
             [0.0,43.63,1.36,1000,100,90,0,null,null,"adsb_icao",null,null,null,null],
             [10.0,43.64,1.37,2000,120,95,0,null,null,"adsb_icao",null,null,null,null]]}"#;
-        let mut feats = DayFeatures::default();
         let mut stats = empty_stats();
-        assert!(parse_trace(json, tls(), "f", &mut feats, &mut stats, None));
+        let mut buckets = HashMap::new();
+        assert!(parse_trace(
+            json,
+            &[tls()],
+            "f",
+            &mut buckets,
+            &mut stats,
+            None
+        ));
+        let feats = buckets.remove(&0).unwrap_or_default();
         assert_eq!(stats.points_total, 2, "last point must not be dropped");
         assert_eq!(feats.ts_utc, vec![1000.0, 1010.0]);
     }
@@ -1354,9 +1371,17 @@ mod tests {
         // Paris ~ 588 km from Toulouse.
         let json = br#"{"icao":"paris1","timestamp":1000.0,"trace":[
             [0.0,48.8566,2.3522,1000,100,90,0,null,null,"adsb_icao",null,null,null,null]]}"#;
-        let mut feats = DayFeatures::default();
         let mut stats = empty_stats();
-        assert!(parse_trace(json, tls(), "f", &mut feats, &mut stats, None));
+        let mut buckets = HashMap::new();
+        assert!(parse_trace(
+            json,
+            &[tls()],
+            "f",
+            &mut buckets,
+            &mut stats,
+            None
+        ));
+        let feats = buckets.remove(&0).unwrap_or_default();
         assert_eq!(stats.points_total, 1);
         assert_eq!(stats.points_kept, 0);
         assert!(feats.icao.is_empty());
@@ -1367,9 +1392,16 @@ mod tests {
         let json = br#"{"icao":"bad","timestamp":1000.0,"trace":[
             [0.0,null,1.36,1000,100,90,0,null,null,"adsb_icao",null,null,null,null],
             [1.0,43.63,null,1000,100,90,0,null,null,"adsb_icao",null,null,null,null]]}"#;
-        let mut feats = DayFeatures::default();
         let mut stats = empty_stats();
-        assert!(parse_trace(json, tls(), "f", &mut feats, &mut stats, None));
+        let mut buckets = HashMap::new();
+        assert!(parse_trace(
+            json,
+            &[tls()],
+            "f",
+            &mut buckets,
+            &mut stats,
+            None
+        ));
         assert_eq!(stats.points_total, 2);
         assert_eq!(stats.points_rejected, 2);
         assert_eq!(stats.points_kept, 0);
@@ -1495,7 +1527,7 @@ fn source_bit(s: Option<&str>) -> u8 {
 /// Collapse kept points into one row per aircraft for the day.
 fn collapse_daily(
     f: &DayFeatures,
-    radius_km: f64,
+    area: Area,
     od_by_icao: &HashMap<String, OdState>,
 ) -> Vec<DailyAircraftFact> {
     let mut out: Vec<DailyAircraftFact> = Vec::new();
@@ -1553,7 +1585,7 @@ fn collapse_daily(
         rec.first_ts = rec.first_ts.min(ts);
         rec.last_ts = rec.last_ts.max(ts);
         rec.points += 1;
-        if f.dist_km[i] <= radius_km {
+        if f.dist_km[i] <= area.radius_km {
             rec.local_points += 1;
         }
         rec.was_on_ground |= f.on_ground[i];
@@ -1582,12 +1614,16 @@ fn collapse_daily(
             rec.dep_country = od.dep_country.clone();
             rec.dep_ts = od.dep_ts;
             rec.dep_dist_km = od.dep_dist_km;
-            rec.dep_in_region = od.dep_in_region;
+            rec.dep_in_region = od
+                .dep_position
+                .is_some_and(|(lat, lon)| area.contains(lat, lon));
             rec.arr_airport = od.arr_airport.clone();
             rec.arr_country = od.arr_country.clone();
             rec.arr_ts = od.arr_ts;
             rec.arr_dist_km = od.arr_dist_km;
-            rec.arr_in_region = od.arr_in_region;
+            rec.arr_in_region = od
+                .arr_position
+                .is_some_and(|(lat, lon)| area.contains(lat, lon));
             rec.last_dep_airport = od.last_dep_airport.clone();
             rec.last_dep_country = od.last_dep_country.clone();
             rec.last_dep_ts = od.last_dep_ts;
@@ -1830,7 +1866,7 @@ mod daily_tests {
 
     #[test]
     fn collapse_groups_by_icao_with_correct_min_distance() {
-        let facts = collapse_daily(&feats(), 30.0, &HashMap::new());
+        let facts = collapse_daily(&feats(), super::tests::tls(), &HashMap::new());
         assert_eq!(facts.len(), 2);
         let a = facts.iter().find(|x| x.icao == "aaa").unwrap();
         // Regression: the minimum used to stay 0.0 for every aircraft.
@@ -1844,7 +1880,7 @@ mod daily_tests {
 
     #[test]
     fn aircraft_never_on_ground_stays_false() {
-        let facts = collapse_daily(&feats(), 30.0, &HashMap::new());
+        let facts = collapse_daily(&feats(), super::tests::tls(), &HashMap::new());
         let b = facts.iter().find(|x| x.icao == "bbb").unwrap();
         assert_eq!(b.points, 1);
         assert!(!b.was_on_ground);
@@ -1879,7 +1915,7 @@ fn merge_od(dst: &mut OdState, src: &OdState) {
             dst.dep_country = src.dep_country.clone();
             dst.dep_ts = src.dep_ts;
             dst.dep_dist_km = src.dep_dist_km;
-            dst.dep_in_region = src.dep_in_region;
+            dst.dep_position = src.dep_position;
         }
     }
     if src.arr_airport.is_some() {
@@ -1893,7 +1929,7 @@ fn merge_od(dst: &mut OdState, src: &OdState) {
             dst.arr_country = src.arr_country.clone();
             dst.arr_ts = src.arr_ts;
             dst.arr_dist_km = src.arr_dist_km;
-            dst.arr_in_region = src.arr_in_region;
+            dst.arr_position = src.arr_position;
         }
     }
     if src.last_dep_airport.is_some() {
@@ -1907,7 +1943,7 @@ fn merge_od(dst: &mut OdState, src: &OdState) {
             dst.last_dep_country = src.last_dep_country.clone();
             dst.last_dep_ts = src.last_dep_ts;
             dst.last_dep_dist_km = src.last_dep_dist_km;
-            dst.last_dep_in_region = src.last_dep_in_region;
+            dst.last_dep_position = src.last_dep_position;
         }
     }
     dst.ground_airports = dst.ground_airports.max(src.ground_airports);
