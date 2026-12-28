@@ -7,6 +7,8 @@ import sys
 from urllib.parse import urlsplit
 
 # Public hosted subscription link. The API key is never used in this build.
+TOPICS_FORM = "https://5e92efa2.sibforms.com/serve/MUIFABCoug8FmTlEt8ldFCos3Bp5S1ze_dDOde1OC2p-AhqhaBtVluvK8ESudodWInQC3sNfg8czhSivm_L-sDPmW2_nVYlH_eYDKCbClfvHnPrkWXS6vzAulks1bcnVZX2HRGpDd11aBA9A-bGjYE_WqZN4bXf34fuI39VdVWi9CLT7nUXUw76gO2YkMdgDhQceJW0meBY54IV9Ug=="
+# Never treat a legacy single-topic form as consent for all topics.
 WEEKLY_FORM = "https://5e92efa2.sibforms.com/serve/MUIFABtYwVM9m8KdzWkWvOEw8mA7a8y43j9w37B6whLc7CBZOK7Kso-zQb77b2MsYvzfN1G3V0T0zM9utm0VnGtiCw2BURyyXbgDkjJoSpTylLhtVIZGDbEMc8ir5UB6dJCRaBJ54xaZzJQ4OpCvJoGtwGofvI5488SUUTwXB0j04bhImlIWnjl9dm7rLdJLXdHaIq4iHf13tnLU0A=="
 RISK_FORM = "https://5e92efa2.sibforms.com/serve/MUIFAJ5O6E-56qKJOd_WYPSUFF1LtPGzFm9fiGWu9_JL4WDR1t9QBDSuYWnfWsihaZDZOtY82mKsx2um-jgnjjv701SX1vP-_t9hkeSQV_q1SSZ4lODlMXN-Uh3drP87ayYCTTIku11NWd9oyNe1d5I8HRGeHlKCNphRnvH6Sts4LxX3Nul2bsRQWbmuHP7qJsZQbh2WaU_SgAToZw=="
 ANOMALY_FORM = "https://5e92efa2.sibforms.com/serve/MUIFAEpkEz2ktdcz3LicS5zeEHBB1OmZVoLf5J2xirJzkWrvKOJYP-TQYdPQy48PvOWTtbU4F6v58k09Wv5W9w3lJWMadyJpyQQ_8FzbO5OW-DAbTSa1AhnrKM9juEog5yBmO-89VWd3KToFybHPOugFZC9fhPbAkciRzuchHjIj2Zkx0s3zMKtU8cPrott-gWpTEHvEoyvEgxrP3w=="
@@ -14,38 +16,21 @@ CTA = re.compile(r'<section class=(?:"section section-cta" aria-labelledby="?cta
 
 
 def prepare(root, url):
-    url = url or WEEKLY_FORM
-    dedicated = url == WEEKLY_FORM
-    if url in (RISK_FORM, ANOMALY_FORM):
-        raise ValueError("An alert link cannot replace the weekly signup")
+    url = url or TOPICS_FORM
+    if url in (WEEKLY_FORM, RISK_FORM, ANOMALY_FORM):
+        raise ValueError("Expected a multi-list signup form")
     parsed = urlsplit(url)
     if (parsed.scheme != "https" or not re.fullmatch(r"(?:[a-z0-9-]+\.)*sibforms\.com", parsed.netloc)
             or not parsed.path.startswith("/serve/") or len(parsed.path) <= 7):
         raise ValueError("Expected the public HTTPS Brevo sibforms.com/serve/ link")
-    alerts = ""
-    if dedicated:
-        heading = "Weekly production briefing"
-        lead = ("Every Monday, compare Airbus test flights, newly observed aircraft and "
-                "delivery forecasts across Toulouse, Mirabel and Mobile.")
-        label, scope = "Get the weekly briefing", "briefing"
-        alerts = f"""<p>Get alerts only when activity changes, at most once a day per topic.</p>
-<div style="display:flex;flex-wrap:wrap;gap:.5rem 1.25rem">
-<a data-brevo="risk" href="{RISK_FORM}">Delivery risk alerts</a>
-<a data-brevo="anomaly" href="{ANOMALY_FORM}">Production anomalies</a>
-</div>"""
-    else:
-        heading = "Follow Airframe Flow by email"
-        lead = ("Choose the Monday briefing, delivery risk alerts or unusual activity alerts. "
-                "Alerts arrive at most once daily per topic.")
-        label, scope = "Choose email updates", "topics"
     replacement = f"""<section class="section section-cta" aria-labelledby="cta-h">
 <div class="wrap"><div class="cta"><div class="cta-body">
-<h2 id="cta-h" class="cta-h">{heading}</h2>
-<p class="cta-lead">{lead}</p>
-{alerts}
-<p>Sign up through Brevo. Unsubscribe at any time.</p>
-</div><div><a class="cta-submit" style="display:inline-block;text-align:center" data-brevo="{scope}" href="{escape(url)}">{label}</a>
-<p><a href="/privacy/">Privacy notice</a></p></div></div></div></section>"""
+<h2 id="cta-h" class="cta-h">Airbus production briefings and alerts</h2>
+<p class="cta-lead">Follow production in Toulouse, Mobile and Mirabel.
+Choose the Monday briefing, delivery risk alerts or production anomalies, in any combination.</p>
+<a class="cta-submit" style="display:inline-block;text-align:center" data-brevo="topics" href="{escape(url)}">Choose email updates</a>
+<p>Unsubscribe at any time. <a href="/privacy/">Privacy notice</a></p>
+</div></div></div></section>"""
     count = 0
     for page in root.rglob("index.html"):
         html = page.read_text()

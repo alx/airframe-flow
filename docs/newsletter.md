@@ -28,13 +28,12 @@ database, key or subscriber-only archive goes into that feed.
 2. Run Brevo newsletter on main in check mode. This only reads the sender and
    list metadata. Verify the list names in Brevo as well. If the account uses
    IP restrictions, check the authorized runner policy before enabling delivery.
-3. Leave BREVO_FORM_URL unset for the three separate hosted forms. Verify
-   each one in Brevo with a fresh test address and double confirmation.
-   Check weekly briefing (5), delivery risk (6) and production anomalies (7)
-   each add only the intended list after confirmation. Test unsubscribe and
-   the sender. The workflow checks list and sender access after deployment
-   using GET requests, but cannot verify form settings.
-4. Only set BREVO_FORM_URL to override all three links with a single hosted
+3. Leave BREVO_FORM_URL unset for the hosted multi-list form. Test one
+   choice and a combination with fresh addresses. After double confirmation
+   verify only selected lists are added (5 weekly, 6 risk, 7 anomalies).
+   Check unsubscribe and the sender. The workflow verifies sender and list
+   access via GET but cannot verify form settings.
+4. Only set BREVO_FORM_URL to replace the default with another verified
    multi-list form offering those same choices. Redeploy after any change.
    The Pages build serves the current privacy notice at /privacy/ for Brevo
    footers. Use /briefing/, /delivery-risk/ and /production-anomalies/ after
@@ -45,7 +44,7 @@ database, key or subscriber-only archive goes into that feed.
    Preview and check modes cannot send campaigns.
 6. Only after approving live delivery, set Actions variable BREVO_LIVE to yes.
    This enables the weekly campaign only by default. Alerts also require
-   BREVO_ALERTS_LIVE=yes and both deployed alert links or the multi-list form.
+   BREVO_ALERTS_LIVE=yes and the deployed multi-list form.
    Remove BREVO_LIVE to disable future sends. Check pending runs and Brevo
    for already queued campaigns. No Stripe, private Radar service or VPS is used.
 
