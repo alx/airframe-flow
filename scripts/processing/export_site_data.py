@@ -320,6 +320,9 @@ def main() -> int:
     if cutoff is not None:
         daily = [r for r in daily if is_public_date(r.get("date"), cutoff)]
         events = [e for e in events if is_public_date(e.get("date"), cutoff)]
+        # Trade-press first-flight annotations carry dated observations too.
+        first_flights = {k: v for k, v in first_flights.items()
+                         if is_public_date(v.get("date"), cutoff)}
 
     meta = {"scope": "industrial_aircraft_days", "tier": args.tier, "cutoff": cutoff,
             "generated_at": datetime.now(UTC).replace(microsecond=0)

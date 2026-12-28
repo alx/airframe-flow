@@ -392,6 +392,10 @@ body { font-variant-numeric: tabular-nums; }
   padding: 9px 12px; color: var(--text); font: 600 14px var(--font); cursor: pointer; max-width: 100%;
 }
 .ap-nav a[aria-current], .ap-controls button:hover { color: white; background: var(--accent); }
+.ap-day { display: flex; gap: 4px; max-width: 100%; }
+.ap-day select { min-width: 0; }
+.ap-day button { flex: 0 0 44px; height: 44px; padding: 0; font-size: 21px; color: var(--accent); }
+.ap-controls .ap-day button:disabled { background: white; color: var(--text); opacity: .35; cursor: default; }
 .ap-controls[hidden], .ap-controls select[hidden] { display: none; }
 .ap-controls input[type=range] { flex: 1; min-width: 90px; accent-color: var(--accent); }
 .ap-controls output { font: 600 14px var(--mono); }
@@ -407,3 +411,11 @@ body { font-variant-numeric: tabular-nums; }
   .ap-nav a { font-size: 12px; padding: 8px 6px; }
   .map-box { height: 54vh; min-height: 340px; }
 }
+
+#dashboard-map .leaflet-tile-pane { filter: grayscale(1); opacity: .58; }
+.ap-key { display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 9rem; overflow: auto; }
+.ap-key > * { display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
+  padding: 3px; background: transparent; border: 0; color: var(--text); font: 600 13px var(--mono); }
+.ap-key > *::before { content: ""; width: 22px; height: 5px; background: var(--track); border-radius: 5px; }
+.ap-key button { cursor: pointer; }
+.ap-key button:hover { text-decoration: underline; }

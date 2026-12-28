@@ -7,6 +7,20 @@ dashboard: map
 
 ### Reading the ground tracks
 
+The map opens on the most recent of the last seven archive days with a ground
+track reaching 100 metres from its starting point. If none qualifies, it shows
+the latest available day. Use **←** and **→** beside the date to step
+through archive days, including days with only short tracks that look like dots
+at airport scale.
+
+Copy the address bar link to share the selected day, view, filters, facility
+labels, map position and aircraft. Replay opens paused at the shared fix.
+
+Each colour identifies one airframe for the selected day. Nearby parallel tracks
+share schematic lanes that adjust as you zoom. Rings mark the last displayed
+position per aircraft. Select an aircraft to see the original fixes and each
+segment end.
+
 Select a date and an aircraft, or tap a track. **Play fixes** advances one displayed
 position at a time. The clock shows archive time in UTC. Playback skips gaps and
 does not represent actual speed. The red marker shows the selected position.
@@ -19,8 +33,7 @@ A track can represent taxiing, towing or a stationary aircraft. Blank areas can
 reflect missing reception.
 
 **Flight overview** retains simplified daily trajectories and 5 km and 30 km
-rings. Blue indicates candidate tests, amber indicates Beluga logistics and grey
-indicates other industrial candidates.
+rings. Colours match the ground view. Filter by category or tap a line for flight details.
 
 ### Facility references
 

@@ -59,24 +59,41 @@ FAL_AIRPORTS = {
 }
 
 
-def fetch(url: str, cache_name: str) -> str:
+# Index pages (home + month archives) change as posts are published; post pages
+# do not. Refresh a cached index page after this many seconds, and fall back to
+# the stale copy if the network is unavailable.
+INDEX_TTL = 4 * 3600
+
+
+def fetch(url: str, cache_name: str, max_age: float | None = None) -> str:
+    """Cached GET. max_age=None keeps the cache forever (immutable post pages)."""
     CACHE.mkdir(parents=True, exist_ok=True)
     p = CACHE / cache_name
-    if p.is_file() and p.stat().st_size > 0:
+    have = p.is_file() and p.stat().st_size > 0
+    if have and (max_age is None or time.time() - p.stat().st_mtime < max_age):
         return p.read_text(encoding="utf-8", errors="replace")
-    time.sleep(0.2)  # Throttle network requests only.
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = r.read().decode("utf-8", errors="replace")
+    try:
+        time.sleep(0.2)  # Throttle network requests only.
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = r.read().decode("utf-8", errors="replace")
+    except (urllib.error.URLError, OSError):
+        if have:
+            return p.read_text(encoding="utf-8", errors="replace")
+        raise
     p.write_text(data, encoding="utf-8")
     return data
 
 
 def post_urls() -> list[str]:
     urls: set[str] = set()
-    for m in MONTHS:
+    # The home page carries the newest posts before the month archive catches up.
+    pages = [(f"{BASE}/", "home.html")] + [
+        (f"{BASE}/{m}/", f"archive-{m.replace('/', '-')}.html") for m in MONTHS
+    ]
+    for url, name in pages:
         try:
-            h = fetch(f"{BASE}/{m}/", f"archive-{m.replace('/', '-')}.html")
+            h = fetch(url, name, max_age=INDEX_TTL)
         except urllib.error.URLError:
             continue
         for u in re.findall(

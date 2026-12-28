@@ -123,7 +123,7 @@ export: aggregate trajectories $(if $(REFERENCES_READY),,shared-references)
 	-cp -f data/reference/airbus/fy-*.json $(SITE_STATIC_DATA)/reference/
 	-cp -f data/reference/airbus/sources.yaml $(SITE_STATIC_DATA)/reference/
 	@mkdir -p $(SITE_STATIC_DATA)/reference/phils
-	-cp -f data/reference/phils/deliveries.json $(SITE_STATIC_DATA)/reference/phils/
+	-$(PY) scripts/reference/publish_phils.py --tier $(TIER) --out $(SITE_STATIC_DATA)/reference/phils/deliveries.json
 	-cp -f data/reference/airbus/deliveries-annual.json $(SITE_STATIC_DATA)/reference/
 	-cp -f data/reference/claims.yaml $(SITE_STATIC_DATA)/reference/
 	$(PY) scripts/processing/generate_aircraft_pages.py
@@ -171,18 +171,28 @@ tier-public: shared-references
 	@for s in $(SITE_IDS); do \
 	  $(MAKE) export REFERENCES_READY=1 TIER=public SITE=$$s || exit 1; \
 	done
+	@$(PY) -m scripts.processing.prediction_view public
 	@rm -rf dist/public
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=public SITE=$$s || exit 1; done
-	@$(PY) scripts/processing/build_portal.py
+	@$(PY) scripts/processing/build_portal.py --tier public
 	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir portal-content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/public
 
-tier-subscriber: shared-references
+prepare-subscriber: shared-references
 	@for s in $(SITE_IDS); do \
 	  $(MAKE) export REFERENCES_READY=1 TIER=subscriber SITE=$$s || exit 1; \
 	done
+
+# The daily Radar run needs the prepared data before rendering the current edition.
+.PHONY: prepare-subscriber prepare-tiers render-subscriber
+.NOTPARALLEL: prepare-tiers tier-subscriber
+prepare-tiers: tier-public prepare-subscriber
+tier-subscriber: prepare-subscriber render-subscriber
+
+render-subscriber:
+	@$(PY) -m scripts.processing.prediction_view subscriber
 	@rm -rf dist/subscriber
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=subscriber SITE=$$s || exit 1; done
-	@$(PY) scripts/processing/build_portal.py
+	@$(PY) scripts/processing/build_portal.py --tier subscriber
 	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir portal-content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/subscriber
 
 .NOTPARALLEL: tiers

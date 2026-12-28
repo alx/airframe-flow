@@ -1,0 +1,115 @@
+"""Consolidate and verify the custom-domain Pages bundle before upload."""
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from pathlib import Path
+
+BASE = "https://airframe-flow.com/"
+NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+TAG = "{" + NS + "}"
+TITLE = "Airframe Flow | Airbus production, test flights and deliveries"
+DESCRIPTION = ("Track Airbus production activity in Toulouse, Mobile and Mirabel "
+               "with ADS-B aircraft maps, test flight histories and delivery forecasts.")
+
+
+class Head(HTMLParser):
+    def __init__(self, path):
+        super().__init__()
+        self.canonicals = []
+        self.noindex = False
+        self.feed(path.read_text(encoding="utf-8").split("</head>", 1)[0])
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "link" and values.get("rel") == "canonical":
+            self.canonicals.append(values.get("href"))
+        if tag == "meta" and values.get("name") in ("robots", "googlebot"):
+            if re.search(r"\b(noindex|none)\b", values.get("content", ""), re.I):
+                self.noindex = True
+
+
+def portal_metadata(path):
+    html = path.read_text(encoding="utf-8")
+    head, end, body = html.partition("</head>")
+    if not end:
+        raise ValueError("Missing portal head")
+    head = re.sub(r"<title>.*?</title>", f"<title>{TITLE}</title>", head, flags=re.S)
+    # Hugo minifies attribute quotes and uses both name and property.
+    for field, value in (("description", DESCRIPTION), ("og:description", DESCRIPTION),
+                         ("twitter:description", DESCRIPTION), ("og:title", TITLE),
+                         ("twitter:title", TITLE)):
+        pattern = rf'(<meta (?:name|property)="?{field}"? content=)"[^"]*"'
+        head = re.sub(pattern, rf'\1"{value}"', head)
+    schema = {"@context": "https://schema.org", "@type": "WebSite",
+              "name": "Airframe Flow", "url": BASE, "description": DESCRIPTION}
+    script = f'<script type="application/ld+json">{json.dumps(schema)}</script>'
+    if script not in head:
+        head += script
+    path.write_text(head + end + body, encoding="utf-8")
+
+
+def locations(path):
+    root = ET.parse(path).getroot()
+    if root.tag != TAG + "urlset" or not len(root):
+        raise ValueError(f"Expected nonempty sitemap in {path}")
+    for entry in root:
+        loc = entry.findall(TAG + "loc")
+        if entry.tag != TAG + "url" or len(loc) != 1 or not loc[0].text:
+            raise ValueError(f"Invalid sitemap entry in {path}")
+        yield loc[0].text, entry
+
+
+def prepare(root):
+    portal_metadata(root / "index.html")
+    expected = set()
+    for page in root.rglob("index.html"):
+        head = Head(page)
+        if head.noindex:
+            continue
+        # The optional weekly ZIP catalogue is not a Hugo landing page.
+        if page.parent.name == "weekly" and not head.canonicals:
+            continue
+        url = BASE + page.relative_to(root).as_posix().removesuffix("index.html")
+        if head.canonicals != [url]:
+            raise ValueError(f"{page}: expected canonical {url}, got {head.canonicals}")
+        expected.add(url)
+
+    target = root / "sitemap.xml"
+    entries = {}
+    for path in [target, *sorted(root.glob("*/sitemap.xml")),
+                 *sorted(root.glob("*/aircraft-sitemap.xml"))]:
+        for url, entry in locations(path):
+            if url not in expected:
+                raise ValueError(f"{path}: invalid or missing canonical page {url}")
+            if url in entries:
+                raise ValueError(f"{path}: duplicate URL {url}")
+            entries[url] = entry
+    missing = expected - entries.keys()
+    if missing:
+        raise ValueError(f"{len(missing)} pages missing from sitemaps, including {min(missing)}")
+    if len(entries) > 50000:
+        raise ValueError("Split the sitemap before exceeding 50,000 URLs")
+
+    ET.register_namespace("", NS)
+    combined = ET.Element(TAG + "urlset")
+    combined.extend(entries.values())
+    ET.ElementTree(combined).write(target, encoding="utf-8", xml_declaration=True)
+    if target.stat().st_size > 50 * 1024 * 1024 or [u for u, _ in locations(target)] != list(entries):
+        raise ValueError("Invalid combined sitemap")
+
+    robots = root / "robots.txt"
+    rules = robots.read_text(encoding="utf-8").splitlines()
+    # Remove the old explanatory comment about a separate root aircraft sitemap.
+    old_comments = ("# Hugo enumerates", "# (one per airframe)",
+                    "# scripts/processing/generate_aircraft_pages.py")
+    rules = [line for line in rules if not line.startswith(old_comments)]
+    rules = [line for line in rules if not re.match(r"\s*Sitemap\s*:", line, re.I)]
+    robots.write_text("\n".join(rules).rstrip() + f"\n\nSitemap: {BASE}sitemap.xml\n",
+                      encoding="utf-8")
+    print(f"Verified {len(entries)} canonical URLs in {BASE}sitemap.xml")
+
+
+if __name__ == "__main__":
+    prepare(Path(sys.argv[1]))
