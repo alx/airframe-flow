@@ -148,6 +148,9 @@ def scorecard(db, current):
             if (
                 not actual
                 or group(actual)[:3] != group(pred)[:3]
+                or actual.get("first") != pred.get("first")
+                or actual.get("msn") != pred.get("msn")
+                or actual.get("delivered", "9999") <= pred["through"]
                 or actual["coverage_start"] > pred["through"]
             ):
                 continue
