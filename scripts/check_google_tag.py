@@ -38,6 +38,9 @@ with sync_playwright() as pw:
     page.on("response", lambda r: print(urlsplit(r.url).path, r.status)
             if r.url in requests else None)
     page.goto(origin)
+    page.wait_for_timeout(500)
+    if requests or views:
+        raise RuntimeError("Tag fired before user choice")
     page.get_by_text("Decline", exact=True).click()
     page.reload()
     if requests or views:

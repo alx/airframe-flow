@@ -1,4 +1,4 @@
-"""Check rendered frame widths without contacting Brevo or submitting data."""
+"""Check rendered subscription frame widths without contacting Brevo or submitting data."""
 from pathlib import Path
 import shutil
 import subprocess

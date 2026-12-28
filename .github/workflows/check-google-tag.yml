@@ -1,8 +1,10 @@
-name: Check consent and Google tag
+name: Check Google tag and Brevo layout
 on:
   pull_request:
     paths:
       - scripts/pages_analytics.*
+      - scripts/brevo_embed.py
+      - scripts/check_signup_layout.py
       - scripts/check_google_tag.py
       - .github/workflows/check-google-tag.yml
   workflow_dispatch:
@@ -18,3 +20,4 @@ jobs:
           persist-credentials: false
       - run: python -m pip install 'playwright>=1.50,<2'
       - run: python scripts/check_google_tag.py
+      - run: python scripts/check_signup_layout.py
