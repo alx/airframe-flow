@@ -116,3 +116,35 @@ It reserves eight extra minutes before each fire and waits two minutes after
 to allow the publisher to start. Keep these times aligned with the timer.
 This is an estimate. A slow download or parse can still cause a skipped daily
 run. Check the publisher log after overruns. No active day is forcibly killed.
+
+## Diagnose sparse FAL coverage on lamai270
+
+Fleet receipts can reflect industrial selection. To measure what the parser saw
+before selection, run one historical weekday between publisher jobs. Use the
+publisher environment and release inventory described above.
+
+```bash
+.venv/bin/python3 scripts/processing/diagnose_fal.py --date 2026-12-09 --download
+```
+
+This downloads a global day once (several GB), holds the backfill lock and
+scans sequentially for KRNT, KPAE, KCHS, ZBTJ, ZSPD and the LFBO control.
+It includes disabled airports without changing refill policy. To avoid a
+download, replace `--download` with `--raw /path/to/extracted` for the same
+UTC date. The date of local input is caller supplied. Use e.g.
+`--airports KRNT LFBO` to shorten the scan. Temporary traces and Parquet
+outputs are cleaned up. Existing input files and production tiers are untouched.
+Each successful run replaces `data/assembly/diagnostics/YYYY-MM-DD.json`
+for that date, even with a different airport selection.
+
+- Compare 30 km fixes with fixes within 5 NM. If the control is also empty,
+  check extraction and parser inputs first. An empty circle alone cannot
+  distinguish absent reception from a parser or coordinate issue.
+- Local positions include ground within 2 NM and airborne fixes from -300 to
+  1,500 ft relative to field elevation within 5 NM. Inspect source mix, stale
+  fixes and missing types. Ground, low and departure counts are distinct
+  addresses using the fleet audit, which requires fresh direct ADS-B.
+- Compare programme departures before and after industrial selection. Inspect
+  excluded local programme addresses and their top callsign prefixes against
+  known test flights. Prefix counts can overlap. A matching model may be an
+  airline flight. Verify on several weekdays before changing rules or refill.
