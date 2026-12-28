@@ -10,6 +10,11 @@ from pypdf import PdfReader
 from reportlab.lib.colors import HexColor
 from reportlab.pdfgen.canvas import Canvas
 
+if __package__:
+    from .brevo_embed import embed
+else:
+    from brevo_embed import embed
+
 FORM = "https://5e92efa2.sibforms.com/serve/MUIFAAP0WBxe6b7p81OfNCn-sybb1-mL1hOEg2VKEpGnZ9JqLOIrA1VNo_I-1-7bEOF8N0DGKklI4ETrbLPR_9xGcmfZlo4RUKbU3ljqpdn3qg2eEQqvBGNQM3hvIQIS2-KqX8koKkwdL6l70o_iIzrPrhOhW8TYPRakmMhH4yIeOeD_scoUhESz26cg70uUbxjJShOgzt4CftT6eg=="
 SITES = ("Toulouse", "Mobile", "Mirabel")
 BASE = "https://airframe-flow.com/"
@@ -19,15 +24,7 @@ NAVY, BLUE, TEAL, MUTED = "#12233F", "#2049AC", "#037968", "#445873"
 def install(root):
     page = root / "index.html"
     source = page.read_text()
-    block = f"""<section id="sample" class="section section-cta" aria-labelledby="sample-heading">
-<div class="wrap"><div class="cta"><div class="cta-body">
-<p class="cta-kicker">For aviation professionals</p>
-<h2 class="cta-h" id="sample-heading">Request a free delivery report</h2>
-<p class="cta-lead">Compare Airbus first flights, deliveries and testing activity across
-Toulouse, Mobile and Mirabel. Get one PDF by email without subscribing to updates.</p>
-<a class="cta-submit" style="display:inline-block" data-sample="brevo" href="{FORM}">Request free PDF</a>
-<p class="cta-note"><a href="/privacy/">Privacy notice</a></p>
-</div></div></div></section>"""
+    block = embed(FORM, sample=True)
     source, n = re.subn(r"""<section\b[^>]*\sid=["']?sample(?=["'\s>])[^>]*>.*?</section>""",
                         block, source, flags=re.S)
     if n != 1 or "formspree.io" in source.lower():

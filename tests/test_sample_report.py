@@ -39,7 +39,11 @@ class Sample(unittest.TestCase):
     def test_build(self):
         self.report.build(self.root)
         html = (self.root / "index.html").read_text()
-        self.assertIn(self.report.FORM, html)
+        src = self.report.FORM.replace("/serve/", "/v2/serve/")
+        self.assertIn(f'data-sample="brevo" src="{src}"', html)
+        self.assertIn('<iframe title="Request a free aircraft delivery report"', html)
+        self.assertIn('id="sample"', html)
+        self.assertNotIn("formspree.io", html)
         self.assertIn('data-brevo="topics"', html)
         self.assertNotIn("Formspree", (self.root / "privacy/index.html").read_text())
         path = self.root / "sample/report.pdf"
