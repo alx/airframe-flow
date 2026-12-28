@@ -26,13 +26,32 @@ class Newsletter(unittest.TestCase):
                      "rows": {t: [["toulouse", "Data <test>"]] for t in mail.LISTS}}
 
     def test_form_only_replaces_subscriptions(self):
+        original = self.page.read_text()
         pages_signup.prepare(self.root, "")
-        self.assertIn("cta-email", self.page.read_text())
+        html = self.page.read_text()
+        self.assertIn(pages_signup.WEEKLY_FORM, html)
+        self.assertIn('data-brevo="briefing"', html)
+        self.assertIn("sample_only", html)
+        self.assertNotIn("alerts", html)
+        self.page.write_text(original)
         with self.assertRaises(ValueError):
             pages_signup.prepare(self.root, "https://sibforms.com.example.org/serve/bad")
         pages_signup.prepare(self.root, "https://abc.sibforms.com/serve/example")
         self.assertIn("sample_only", self.page.read_text())
         self.assertNotIn("cta-email", self.page.read_text())
+        self.assertIn('data-brevo="topics"', self.page.read_text())
+
+    @patch("scripts.newsletter.check")
+    @patch("scripts.newsletter.build_opener")
+    def test_weekly_signup_blocks_alerts(self, opener, check):
+        response = opener.return_value.open.return_value.__enter__.return_value
+        response.read.return_value = json.dumps(dict(self.data, signup=True, alerts_signup=False))
+        with patch("sys.argv", ["newsletter", "--send", "alerts"]), \
+                patch.dict("os.environ", {"BREVO_LIVE": "yes"}), \
+                patch("scripts.newsletter.Path", return_value=self.root):
+            with self.assertRaisesRegex(SystemExit, "multi-list"):
+                mail.main()
+        check.assert_not_called()
 
     def test_edition(self):
         for airport in mail.AIRPORTS:

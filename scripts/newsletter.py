@@ -70,7 +70,8 @@ def snapshot(root):
     return {"date": dates.pop().isoformat(), "rows": rows,
             "forecast": int(estimate[1]) if estimate else None,
             "delayed": tiers.pop() == "public",
-            "signup": "Choose email updates</a>" in portal}
+            "signup": 'data-brevo="topics"' in portal or 'data-brevo="briefing"' in portal,
+            "alerts_signup": 'data-brevo="topics"' in portal}
 
 
 def render(data, topic):
@@ -205,6 +206,8 @@ def main():
             raise SystemExit("Delivery disabled")
         if not data.get("signup"):
             raise SystemExit("Deploy the hosted subscription form before enabling sends")
+        if args.send == "alerts" and not data.get("alerts_signup"):
+            raise SystemExit("Alerts require a multi-list signup form")
         check()
         db = sqlite3.connect(out / "history.sqlite")
         today = datetime.now(ZoneInfo("Europe/Paris")).date()
