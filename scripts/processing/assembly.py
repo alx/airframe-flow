@@ -58,11 +58,24 @@ def selection(phase, airports):
 
 
 def audit(site, points, day=None):
-    """One UTC day. Count distinct addresses with a local ground-to-climb sequence."""
+    """One UTC day. Count distinct addresses with a local departure sequence.
+
+    Two evidence levels are reported separately and never merged:
+
+    * ``departures`` / ``type_matches`` - a ground fix within 2 NM followed by
+      a low climbing fix (ground-confirmed, confidence ``ground_confirmed``).
+    * ``airborne_departures`` / ``airborne_type_matches`` - a climbing low fix
+      followed by a fix above the low band within 10 minutes, with no ground
+      fix available (airborne-inferred, confidence ``airborne_inferred``).
+      Charleston (KCHS) has no usable ground coverage, so this weaker signal
+      is the only departure evidence there.
+    """
     import polars as pl
 
     types = programmes(site, day)
     grounded, low, climbs, matches = {}, set(), set(), set()
+    lows: dict[str, list[tuple]] = {}
+    highs: dict[str, list[int]] = {}
     rows = points.filter((pl.col("source") == "adsb_icao") & ~pl.col("stale")
                          & (pl.col("dist_km") <= 9.26)
                          & ~pl.col("actype").fill_null("").is_in(["TWR", "GRND"]))
@@ -77,14 +90,35 @@ def audit(site, points, day=None):
         height = p["alt_ft"] - site["elevation_ft"]
         if -300 <= height <= 1500:
             low.add(addr)
+            lows.setdefault(addr, []).append(
+                (t, height, p["gs_kt"] or 0, p["vrate_fpm"] or 0, p["actype"]))
             if (addr in grounded and 0 < t - grounded[addr] <= 120
                     and (p["gs_kt"] or 0) >= 70 and (p["vrate_fpm"] or 0) >= 300):
                 climbs.add(addr)
                 if p["actype"] in types:
                     matches.add((addr, *types[p["actype"]]))
+        elif height > 1500:
+            highs.setdefault(addr, []).append(t)
+
+    airborne: set[str] = set()
+    airborne_matches: set[tuple] = set()
+    for addr, fixes in lows.items():
+        if addr in climbs or not highs.get(addr):
+            continue
+        for t, _height, gs, vr, actype in fixes:
+            if gs >= 70 and vr >= 300 and any(0 < h - t <= 600 for h in highs[addr]):
+                airborne.add(addr)
+                if actype in types:
+                    airborne_matches.add((addr, *types[actype]))
+                break
     return dict(ground=len(grounded), low=len(low), departures=len(climbs),
-                type_matches=[dict(hex=h, manufacturer=m, programme=f)
-                              for h, m, f in sorted(matches)])
+                airborne_departures=len(airborne),
+                type_matches=[dict(hex=h, manufacturer=m, programme=f,
+                                   confidence="ground_confirmed")
+                              for h, m, f in sorted(matches)],
+                airborne_type_matches=[dict(hex=h, manufacturer=m, programme=f,
+                                            confidence="airborne_inferred")
+                                       for h, m, f in sorted(airborne_matches)])
 
 
 def archive(code, day):

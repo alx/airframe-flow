@@ -87,6 +87,8 @@ def evidence(day, event, points, kept):
     audit = assembly.audit(assembly.AIRPORTS[code], window, day)
     return dict(positions=window.height, ground=bool(audit["ground"]), low=bool(audit["low"]),
                 departure=bool(audit["departures"]), programme=bool(audit["type_matches"]),
+                airborne_departure=bool(audit.get("airborne_departures")),
+                airborne_programme=bool(audit.get("airborne_type_matches")),
                 retained_day=event["icao"] in kept)
 
 
@@ -159,15 +161,17 @@ def main():
         cli.error("--lol-raw requires one date and an existing directory")
     parser = args.parser or ingest_day._parser_path(fleet.ROOT, print)
     reports = [run(day, parser, args.offline, args.lol_raw) for day in dict.fromkeys(args.date)]
-    print("Source    ICAO  BOE takeoffs  low  ground  departures  programme  retained")
+    print("Source    ICAO  BOE takeoffs  low  ground  departures  programme  "
+          "airborne  air_prog  retained")
     for source in (["adsbx", "adsblol"] if args.lol_raw else ["adsbx"]):
         for code in CODES:
             rows = [event for report in reports
                     for event in report.get(source, {}).get(code, {}).get("events", [])]
             counts = [sum(e[key] for e in rows)
-                      for key in ("low", "ground", "departure", "programme", "retained_day")]
+                      for key in ("low", "ground", "departure", "programme",
+                                  "airborne_departure", "airborne_programme", "retained_day")]
             print(f"{source:9} {code} {len(rows):13} {counts[0]:4} {counts[1]:7} "
-                  f"{counts[2]:11} {counts[3]:10} {counts[4]:9}")
+                  f"{counts[2]:11} {counts[3]:10} {counts[4]:9} {counts[5]:9} {counts[6]:9}")
 
 
 if __name__ == "__main__":
