@@ -32,6 +32,20 @@ def rebase(match):
     return match[1] + origin + b"/"
 
 
+def place_sample(html):
+    """Support rolling bundles built before the portal CTA moved."""
+    monitor = re.search(rb"""<section\b[^>]*\sid=["']?monitor(?=["'\s>])""", html)
+    if not monitor:
+        return html
+    # The old sample is a standalone section after the portal wrapper.
+    sample = re.compile(rb"""<section\b[^>]*\sid=["']?sample(?=["'\s>])[^>]*>.*?</section>""", re.S)
+    match = sample.search(html, monitor.end())
+    if not match:
+        return html
+    return (html[:monitor.start()] + match[0] + html[monitor.start():match.start()]
+            + html[match.end():])
+
+
 def main(archive, domain=""):
     """Unpack the bundle into dist/pages/, refusing unsafe member paths."""
     if domain not in ("", DOMAIN):
@@ -61,6 +75,11 @@ def main(archive, domain=""):
     # The portal must be at the root; a bundle without it is not publishable.
     if not (DEST / "index.html").is_file():
         raise ValueError("bundle has no portal index.html at its root")
+    portal = DEST / "index.html"
+    html = portal.read_bytes()
+    updated = place_sample(html)
+    if updated != html:
+        portal.write_bytes(updated)
     pages = sum(1 for _ in DEST.rglob("*.html"))
     sites = sorted(p.name for p in DEST.iterdir() if p.is_dir())
     print(f"published bundle to {DEST}: {pages} html pages, dirs: {sites}")
