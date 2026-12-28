@@ -27,20 +27,25 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Test project and custom-domain paths
-        run: python -m unittest discover -s tests -p test_pages_domain.py
+      - name: Test Pages paths and sitemap validation
+        run: python -m unittest discover -s tests -p 'test_pages_*.py'
       - name: Fetch the rolling data release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download toulouse-build --repo alx/girard-davila.net \
             --pattern toulouse-airbus-monitoring.tar.gz --output "$RUNNER_TEMP/tracker.tar.gz"
-      - name: Publish the multi-site bundle
+      - name: Prepare the multi-site bundle
+        id: bundle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           domain=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.cname // ""')
           python scripts/build_pages.py "$RUNNER_TEMP/tracker.tar.gz" --domain "$domain"
+          echo "domain=$domain" >> "$GITHUB_OUTPUT"
+      - name: Consolidate and verify the production sitemap
+        if: steps.bundle.outputs.domain == 'airframe-flow.com'
+        run: python scripts/pages_seo.py dist/pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/pages
