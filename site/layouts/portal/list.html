@@ -23,6 +23,7 @@
   </nav>
   {{ partial "outlook.html" . }}
   {{ partial "prediction.html" . }}
+  {{ partial "sample-request.html" . }}
   {{ partial "scorecard.html" . }}
 
   {{ with hugo.Data.portal.sites }}
@@ -100,6 +101,5 @@
     </dl>
   </section>
 </div>
-{{ partial "sample-request.html" . }}
 {{ partial "cta-newsletter.html" . }}
 {{ end }}
