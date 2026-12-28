@@ -11,15 +11,17 @@ Output: data/sites/portal/hugo-data/portal.json
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
 if __package__:
-    from . import siteconfig as sc, outlook, scorecard
+    from . import siteconfig as sc, outlook, scorecard, tiering
 else:
     import siteconfig as sc
     import outlook
     import scorecard
+    import tiering
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "sites" / "portal" / "hugo-data" / "portal.json"
@@ -124,6 +126,10 @@ def landing_scorecard(report):
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    tiering.add_tier_args(ap)
+    args = ap.parse_args()
+    cutoff = tiering.resolve_cutoff(args)
     # Toulouse first (the original, most complete site), then the rest.
     ids = sorted(sc.site_ids(), key=lambda x: (x != "toulouse", x))
     sites = []
@@ -159,11 +165,14 @@ def main() -> int:
             "low": any(row["low"] for row in observations),
             "samples": len(observations), "phase": phases.get(code),
         })
-    current = outlook.vintage(ROOT / "data/reference/forecasts")
+    if cutoff:
+        current = outlook.build(cutoff=cutoff)
+    else:
+        current = outlook.vintage(ROOT / "data/reference/forecasts")
     forecast = dict(current, global_rows=landing_rows(current["global_rows"]),
                     sites=landing_rows(current["sites"]))
     portal = {"sites": sites, "assembly": assembly, "outlook": forecast,
-              "scorecard": landing_scorecard(scorecard.build(ROOT, current))}
+              "scorecard": landing_scorecard(scorecard.build(ROOT, current, cutoff))}
     OUT.write_text(json.dumps(portal, indent=2) + "\n")
 
     # Hugo params for the portal build: the same chrome as the sites, but a

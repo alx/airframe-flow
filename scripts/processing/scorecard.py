@@ -43,10 +43,12 @@ def compare(forecast, events, coverage, actuals, today):
     return dict(start=str(start), end=str(end), rows=rows)
 
 
-def benchmark(doc, today):
+def benchmark(doc, today, cutoff=None):
     """Two complete, adjacent 28-day periods. Exclude the latest seven UTC dates."""
     start, end = (date.fromisoformat(doc["coverage"][k]) for k in ("from", "to"))
     end = min(end, today - 8 * outlook.DAY)
+    if cutoff:
+        end = min(end, date.fromisoformat(cutoff) - outlook.DAY)
     if (end - start).days < 55 or doc["generated_at"][:10] > str(today):
         return None
     periods = []
@@ -65,7 +67,7 @@ def benchmark(doc, today):
                          change=deliveries[1][k] - deliveries[0][k]) for k in sorted(keys)])
 
 
-def build(root, current):
+def build(root, current, cutoff=None):
     today = date.fromisoformat(current["issued"])
     ref = root / "data/reference"
     path = ref / "phils/deliveries.json"
@@ -74,9 +76,11 @@ def build(root, current):
     if path.exists():
         doc = json.loads(path.read_text())
         if doc["generated_at"][:10] <= str(today):
-            comparison = benchmark(doc, today)
+            comparison = benchmark(doc, today, cutoff)
             begin, last = (date.fromisoformat(doc["coverage"][k]) for k in ("from", "to"))
             last = min(last, today - outlook.DAY)
+            if cutoff:
+                last = min(last, date.fromisoformat(cutoff) - outlook.DAY)
             coverage = begin, last
             events = outlook.series(doc)
             cutoff = last - 30 * outlook.DAY
