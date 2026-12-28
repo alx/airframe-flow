@@ -54,24 +54,30 @@ class Newsletter(unittest.TestCase):
     def test_form_only_replaces_subscriptions(self):
         pages_signup.prepare(self.root, "")
         html = self.page.read_text()
-        self.assertIn(pages_signup.WEEKLY_FORM, html)
-        self.assertIn('data-brevo="briefing"', html)
+        self.assertEqual(html.count('data-brevo='), 1)
+        src = pages_signup.TOPICS_FORM.replace("/serve/", "/v2/serve/")
+        self.assertIn(f'data-brevo="topics" src="{src}"', html)
+        self.assertEqual(html.count("<iframe "), 1)
+        self.assertIn('loading="lazy"', html)
+        self.assertNotIn('href="https://', html)
         self.assertIn("sample_only", html)
-        for topic, link in (("risk", pages_signup.RISK_FORM), ("anomaly", pages_signup.ANOMALY_FORM)):
-            self.assertEqual(html.count(f'data-brevo="{topic}" href="{link}"'), 1)
-        self.assertEqual(len({pages_signup.RISK_FORM, pages_signup.ANOMALY_FORM,
-                              pages_signup.WEEKLY_FORM}), 3)
-        with self.assertRaises(ValueError):
-            pages_signup.prepare(self.root, pages_signup.RISK_FORM)
+        self.assertIn('id="cta-h"', html)
+        for link in (pages_signup.RISK_FORM, pages_signup.ANOMALY_FORM, pages_signup.WEEKLY_FORM):
+            self.assertNotIn(link, html)
+            with self.assertRaises(ValueError):
+                pages_signup.prepare(self.root, link)
 
     def test_multi_list_override(self):
         with self.assertRaises(ValueError):
             pages_signup.prepare(self.root, "https://sibforms.com.example.org/serve/bad")
-        pages_signup.prepare(self.root, "https://abc.sibforms.com/serve/example")
+        with self.assertRaises(ValueError):
+            pages_signup.prepare(self.root, "https://abc.sibforms.com/serve/../other")
+        pages_signup.prepare(self.root, "https://abc.sibforms.com/v2/serve/example")
+        self.assertIn('src="https://abc.sibforms.com/v2/serve/example"', self.page.read_text())
         self.assertIn("sample_only", self.page.read_text())
         self.assertNotIn("cta-email", self.page.read_text())
         self.assertIn('data-brevo="topics"', self.page.read_text())
-        self.assertNotIn(pages_signup.ANOMALY_FORM, self.page.read_text())
+        self.assertNotIn(pages_signup.TOPICS_FORM, self.page.read_text())
 
     @patch("scripts.newsletter.check")
     @patch("scripts.newsletter.build_opener")
@@ -110,9 +116,8 @@ class Newsletter(unittest.TestCase):
         data = mail.snapshot(self.root)
         self.assertTrue(data["signup"] and data["alerts_signup"])
         html = self.page.read_text()
-        for topic in ("risk", "anomaly"):
-            self.page.write_text(html.replace(f'data-brevo="{topic}"', ""))
-            self.assertFalse(mail.snapshot(self.root)["alerts_signup"])
+        self.page.write_text(html.replace('data-brevo="topics"', 'data-brevo="briefing"'))
+        self.assertFalse(mail.snapshot(self.root)["alerts_signup"])
         for topic in mail.LISTS:
             self.assertEqual(len(data["rows"][topic]), 3)
         self.assertIn("42", mail.render(data, "briefing")[1])
