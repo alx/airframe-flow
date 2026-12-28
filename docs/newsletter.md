@@ -28,21 +28,24 @@ database, key or subscriber-only archive goes into that feed.
 2. Run Brevo newsletter on main in check mode. This only reads the sender and
    list metadata. Verify the list names in Brevo as well. If the account uses
    IP restrictions, check the authorized runner policy before enabling delivery.
-3. The default signup link is the hosted weekly production briefing.
-   Verify in Brevo that the form uses list 5 only, double confirmation and
-   the intended sender. Test confirmation and unsubscribe before going live.
-   After each successful deployment the newsletter workflow also checks the
-   sender and list access using GET requests. It cannot verify form settings.
-4. Optional alerts require a different hosted multi-list form with explicit
-   topic choices (5 weekly, 6 delivery risk, 7 unusual activity). For that form
-   set the public HTTPS quick share link in Actions variable BREVO_FORM_URL
-   and rerun pages.yml. Remove this variable and redeploy for weekly-only signup.
+3. Leave BREVO_FORM_URL unset for the three separate hosted forms. Verify
+   each one in Brevo with a fresh test address and double confirmation.
+   Check weekly briefing (5), delivery risk (6) and production anomalies (7)
+   each add only the intended list after confirmation. Test unsubscribe and
+   the sender. The workflow checks list and sender access after deployment
+   using GET requests, but cannot verify form settings.
+4. Only set BREVO_FORM_URL to override all three links with a single hosted
+   multi-list form offering those same choices. Redeploy after any change.
+   The Pages build serves the current privacy notice at /privacy/ for Brevo
+   footers. Use /briefing/, /delivery-risk/ and /production-anomalies/ after
+   confirmation. These redirect to the Toulouse briefing, pipeline and activity
+   pages respectively. The canonical sitemap keeps the original URLs.
 5. Run the newsletter workflow in preview mode. Download newsletter-preview
-   from the run, inspect all three HTML files, and verify the live form.
+   from the run, inspect all three HTML files, and verify the live links.
    Preview and check modes cannot send campaigns.
 6. Only after approving live delivery, set Actions variable BREVO_LIVE to yes.
    This enables the weekly campaign only by default. Alerts also require
-   BREVO_ALERTS_LIVE=yes and the deployed multi-list form.
+   BREVO_ALERTS_LIVE=yes and both deployed alert links or the multi-list form.
    Remove BREVO_LIVE to disable future sends. Check pending runs and Brevo
    for already queued campaigns. No Stripe, private Radar service or VPS is used.
 

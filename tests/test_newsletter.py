@@ -19,27 +19,59 @@ class Newsletter(unittest.TestCase):
         self.page = self.root / "index.html"
         self.page.write_text('<form>sample_only</form><section class="section section-cta" '
                              'aria-labelledby=cta-h><input id=cta-email></section>')
+        notice = self.root / "toulouse/privacy/index.html"
+        notice.parent.mkdir(parents=True)
+        notice.write_text("<p>If you subscribe to the briefing:</strong></p>"
+                          "<li>Briefing subscription</strong></li>"
+                          "The email address is sent to Formspree. Analytics data")
+        for section in ("briefing", "pipeline", "activity"):
+            directory = self.root / "toulouse" / section
+            directory.mkdir()
+            (directory / "index.html").write_text(section)
         self.db = sqlite3.connect(":memory:")
         self.addCleanup(self.db.close)
         self.today = date(2026, 12, 28)
         self.data = {"date": "2026-12-27", "delayed": False, "forecast": 60,
                      "rows": {t: [["toulouse", "Data <test>"]] for t in mail.LISTS}}
 
+    def test_public_routes(self):
+        pages_signup.prepare(self.root, "")
+        notice = (self.root / "privacy/index.html").read_text()
+        self.assertIn("Brevo processes", notice)
+        self.assertEqual(notice, (self.root / "toulouse/privacy/index.html").read_text())
+        for slug, section in (("briefing", "briefing"), ("delivery-risk", "pipeline"),
+                              ("production-anomalies", "activity")):
+            html = (self.root / slug / "index.html").read_text()
+            self.assertIn(f'0;url=/toulouse/{section}/"', html)
+            self.assertIn(f'href="/toulouse/{section}/"', html)
+            self.assertIn(f'https://airframe-flow.com/toulouse/{section}/', html)
+
+    def test_missing_redirect_target(self):
+        (self.root / "toulouse/activity/index.html").unlink()
+        with self.assertRaisesRegex(ValueError, "production-anomalies"):
+            pages_signup.install_routes(self.root)
+
     def test_form_only_replaces_subscriptions(self):
-        original = self.page.read_text()
         pages_signup.prepare(self.root, "")
         html = self.page.read_text()
         self.assertIn(pages_signup.WEEKLY_FORM, html)
         self.assertIn('data-brevo="briefing"', html)
         self.assertIn("sample_only", html)
-        self.assertNotIn("alerts", html)
-        self.page.write_text(original)
+        for topic, link in (("risk", pages_signup.RISK_FORM), ("anomaly", pages_signup.ANOMALY_FORM)):
+            self.assertEqual(html.count(f'data-brevo="{topic}" href="{link}"'), 1)
+        self.assertEqual(len({pages_signup.RISK_FORM, pages_signup.ANOMALY_FORM,
+                              pages_signup.WEEKLY_FORM}), 3)
+        with self.assertRaises(ValueError):
+            pages_signup.prepare(self.root, pages_signup.RISK_FORM)
+
+    def test_multi_list_override(self):
         with self.assertRaises(ValueError):
             pages_signup.prepare(self.root, "https://sibforms.com.example.org/serve/bad")
         pages_signup.prepare(self.root, "https://abc.sibforms.com/serve/example")
         self.assertIn("sample_only", self.page.read_text())
         self.assertNotIn("cta-email", self.page.read_text())
         self.assertIn('data-brevo="topics"', self.page.read_text())
+        self.assertNotIn(pages_signup.ANOMALY_FORM, self.page.read_text())
 
     @patch("scripts.newsletter.check")
     @patch("scripts.newsletter.build_opener")
@@ -47,8 +79,11 @@ class Newsletter(unittest.TestCase):
         response = opener.return_value.open.return_value.__enter__.return_value
         response.read.return_value = json.dumps(dict(self.data, signup=True, alerts_signup=False))
         with patch("sys.argv", ["newsletter", "--send", "alerts"]), \
-                patch.dict("os.environ", {"BREVO_LIVE": "yes"}), \
+                patch.dict("os.environ", {"BREVO_LIVE": "yes", "BREVO_ALERTS_LIVE": "yes"}), \
                 patch("scripts.newsletter.Path", return_value=self.root):
+            with patch.dict("os.environ", {"BREVO_ALERTS_LIVE": ""}):
+                with self.assertRaisesRegex(SystemExit, "Alerts disabled"):
+                    mail.main()
             with self.assertRaisesRegex(SystemExit, "multi-list"):
                 mail.main()
         check.assert_not_called()
@@ -71,7 +106,13 @@ class Newsletter(unittest.TestCase):
             }
             for name, body in files.items():
                 (folder / (name + ".json")).write_text(json.dumps(body))
+        pages_signup.prepare(self.root, "")
         data = mail.snapshot(self.root)
+        self.assertTrue(data["signup"] and data["alerts_signup"])
+        html = self.page.read_text()
+        for topic in ("risk", "anomaly"):
+            self.page.write_text(html.replace(f'data-brevo="{topic}"', ""))
+            self.assertFalse(mail.snapshot(self.root)["alerts_signup"])
         for topic in mail.LISTS:
             self.assertEqual(len(data["rows"][topic]), 3)
         self.assertIn("42", mail.render(data, "briefing")[1])
