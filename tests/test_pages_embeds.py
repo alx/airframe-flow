@@ -13,8 +13,7 @@ CHROME = shutil.which("google-chrome")
 class FormLayout(unittest.TestCase):
     @unittest.skipUnless(CHROME, "Uses preinstalled Google Chrome on GitHub runners")
     def test_mobile_and_desktop(self):
-        forms = "".join(embed("https://example.sibforms.com/serve/test", sample=sample)
-                        for sample in (False, True))
+        forms = embed("https://example.sibforms.com/serve/test")
         # Isolate each viewport and replace third-party frame sources before loading.
         forms = forms.replace("https://example.sibforms.com/v2/serve/test", "about:blank")
         with tempfile.TemporaryDirectory() as tmp:
@@ -24,8 +23,8 @@ class FormLayout(unittest.TestCase):
 const frames = [...document.querySelectorAll("iframe")];
 const width = Number(location.hash.slice(1));
 document.body.style.width = (width - 40) + "px";
-if (frames.length === 2 && frames.every(f =>
-    f.offsetWidth === Math.min(width - 40, 568) && f.offsetHeight >= 960 &&
+if (frames.length === 1 && frames.every(f =>
+    f.offsetWidth === Math.min(width - 40, 568) && f.offsetHeight >= (width < 400 ? 1400 : 1180) &&
     f.getBoundingClientRect().right <= width)) document.body.dataset.layout = "fits";
 </script>""")
             for width in (375, 1440):

@@ -17,7 +17,7 @@ class Sample(unittest.TestCase):
         root = self.root = Path(temp.name)
         day = "2026-12-27"
         (root / "newsletter.json").write_text(json.dumps({"date": day, "forecast": 64}))
-        (root / "index.html").write_text("""<section id=sample><form action="https://formspree.io/f/x"></form></section>
+        (root / "index.html").write_text("""<nav><a href=/#sample>Free sample</a></nav><section id=sample><form action="https://formspree.io/f/x"></form></section>
 <section id=outlook><p>Experimental 29 Dec 2026 to 27 Jan 2027 UTC</p></section>
 <h3>Reported activity · 2026-11-28 to 2026-12-27</h3>
 <div aria-label="Reported assembly site activity"><table><tbody>
@@ -39,10 +39,10 @@ class Sample(unittest.TestCase):
     def test_build(self):
         self.report.build(self.root)
         html = (self.root / "index.html").read_text()
-        src = self.report.FORM.replace("/serve/", "/v2/serve/")
-        self.assertIn(f'data-sample="brevo" src="{src}"', html)
-        self.assertIn('<iframe title="Request a free aircraft delivery report"', html)
-        self.assertIn('id="sample"', html)
+        self.assertIn(f'<a class="sample-primary" href="{self.report.FORM}">Free sample</a>', html)
+        self.assertNotIn("#sample", html)
+        self.assertNotIn("<section id=sample", html)
+        self.assertNotIn("<iframe", html)
         self.assertNotIn("formspree.io", html)
         self.assertIn('data-brevo="topics"', html)
         self.assertNotIn("Formspree", (self.root / "privacy/index.html").read_text())

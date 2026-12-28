@@ -23,7 +23,7 @@ class AnalyticsTests(unittest.TestCase):
             self.assertNotIn(ga.SHARED, html)
             self.assertNotIn("googletagmanager", html)
             self.assertEqual(html.count(ga.LOADER), 1)
-            self.assertTrue((self.root / "analytics-v1.js").exists())
+            self.assertTrue((self.root / "analytics-v2.js").exists())
 
     def test_unrecognized_tag_blocks_upload(self):
         self.page.write_text(f"<script>{ga.SHARED}</script><body></body>")
@@ -35,5 +35,7 @@ class AnalyticsTests(unittest.TestCase):
                             "<li><strong>Analytics</strong> old</li>"
                             "<p>The site sets no cookie of its own.</p>")
         self.assertIn(ga.ID, updated)
+        self.assertIn(ga.CONTAINER, updated)
+        self.assertIn('id="analytics-choice"', updated)
         self.assertIn("consent", updated)
         self.assertIn("180 days", updated)
