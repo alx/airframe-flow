@@ -173,15 +173,17 @@ Pages deploy by itself does not prove that new data arrived.
 
 ## GitHub Pages
 
-[The project site](https://alx.github.io/airframe-flow/) deploys from
+[The Pages site](https://alx.github.io/airframe-flow/) deploys from
 `.github/workflows/pages.yml` on pushes to main, daily at 05:37 UTC, and on
 manual dispatch. Keep the Pages source set to **GitHub Actions**.
 
 The workflow publishes the rolling multi-site bundle — the portal at the root
 plus one subfolder per site (toulouse/, mirabel/, mobile/) — from the
 `toulouse-build` release in `alx/girard-davila.net`. The bundle is pre-built by
-the pipeline (`make tier-public`); the Pages build only unpacks it, so its
-root-relative `/airframe-flow/...` links resolve under the project path.
+the pipeline (`make tier-public`). Each build reads the repository Pages
+custom domain. With no domain it preserves the project prefix. With
+`airframe-flow.com` it rebases web links and metadata in the extracted copy.
+The shared release, data downloads and girard-davila.net mirror stay unchanged.
 A deploy refreshes the UI immediately. New observations depend on the upstream
 ingest and release job. The pipeline view needs a release containing
 `data/industrial.json`.
@@ -194,8 +196,29 @@ gh release download toulouse-build --repo alx/girard-davila.net --pattern toulou
 python scripts/build_pages.py toulouse-airbus-monitoring.tar.gz
 ```
 
-The published site is in `dist/pages/`. Check that directory under the
-`/airframe-flow/` prefix when previewing locally.
+The default output in `dist/pages/` expects the `/airframe-flow/` prefix.
+To preview the domain root from the same release, run
+
+```sh
+python scripts/build_pages.py toulouse-airbus-monitoring.tar.gz --domain airframe-flow.com
+python -m http.server 8000 --directory dist/pages
+```
+
+### Switch GitHub Pages to airframe-flow.com
+
+1. Verify the domain under the owner account and keep GitHub Actions as the
+   repository Pages source. Preview the root build before switching.
+2. Save `airframe-flow.com` in repository Settings → Pages. Immediately run
+   [the Pages workflow](https://github.com/alx/airframe-flow/actions/workflows/pages.yml) on main. A settings
+   change alone does not guarantee a rebuild. No CNAME file is required.
+3. Point the apex A records at [GitHub Pages](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+   and the www CNAME at `alx.github.io`. Enable HTTPS enforcement once ready.
+4. Check the home page, `/toulouse/map/` (including a shared date), Mirabel
+   and Mobile. Verify CSS, scripts and data requests load from the root and
+   the mirror still works under `/airframe-flow/`.
+
+To roll back, remove or repoint the Pages DNS records before clearing the
+custom domain, then run the workflow again for the original project URL.
 
 ## Multi-manufacturer research preview
 

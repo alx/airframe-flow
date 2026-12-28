@@ -3,27 +3,39 @@
 The rolling release asset (``toulouse-airbus-monitoring.tar.gz``) is a
 pre-built multi-site bundle produced by ``make tier-public``: the portal at its
 root plus one subfolder per site (``toulouse/``, ``mirabel/``, ``mobile/``).
-Its internal links are root-relative (``/airframe-flow/...``), so they resolve
-correctly under the Pages project path ``https://alx.github.io/airframe-flow/``
--- the repo name *is* the subpath, exactly as on girard-davila.net.
+Keep the original project paths by default. For airframe-flow.com rebase only
+the extracted Pages copy, leaving the publisher and mirror unchanged.
 
-So this builder only unpacks the bundle into ``dist/pages/``; there is no Hugo
-rebuild. The bundle is already built by the pipeline, and rebuilding it here
-would duplicate that work and risk drifting from the published data.
-
-Usage: python scripts/build_pages.py <bundle.tar.gz>
+Usage: python scripts/build_pages.py <bundle.tar.gz> [--domain airframe-flow.com]
 """
+import argparse
+import re
 import shutil
-import sys
 import tarfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "dist/pages"
+DOMAIN = "airframe-flow.com"
+# Match complete local URL prefixes, including unquoted minified HTML attributes.
+# Do not rewrite links to other origins (including GitHub repository URLs).
+PREFIX = re.compile(
+    rb"""(^|[\s"'\x60=(:>,])"""
+    rb"((?:https?:)?//(?:(?:www\.)?girard-davila\.net|alx\.github\.io))?"
+    rb"""/airframe-flow(?:/|(?=[?#\s"'\x60<>)]|$))"""
+)
+WEB_FILES = {".html", ".xml", ".css", ".js", ".webmanifest", ".txt"}
 
 
-def main(archive):
+def rebase(match):
+    origin = f"https://{DOMAIN}".encode() if match[2] else b""
+    return match[1] + origin + b"/"
+
+
+def main(archive, domain=""):
     """Unpack the bundle into dist/pages/, refusing unsafe member paths."""
+    if domain not in ("", DOMAIN):
+        raise ValueError(f"Unexpected Pages domain: {domain}")
     if DEST.exists():
         shutil.rmtree(DEST)
     DEST.mkdir(parents=True)
@@ -41,7 +53,10 @@ def main(archive):
             if stream is None:
                 continue
             with stream, target.open("wb") as out:
-                shutil.copyfileobj(stream, out)
+                if domain and target.suffix.lower() in WEB_FILES:
+                    out.write(PREFIX.sub(rebase, stream.read()))
+                else:
+                    shutil.copyfileobj(stream, out)
 
     # The portal must be at the root; a bundle without it is not publishable.
     if not (DEST / "index.html").is_file():
@@ -52,4 +67,8 @@ def main(archive):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--domain", default="")
+    args = parser.parse_args()
+    main(args.archive, args.domain)
