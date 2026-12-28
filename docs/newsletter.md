@@ -40,9 +40,9 @@ database, key or subscriber-only archive goes into that feed.
    confirmation. These redirect to the Toulouse briefing, pipeline and activity
    pages respectively. The canonical sitemap keeps the original URLs.
 5. Run the newsletter workflow in preview mode. Download newsletter-preview
-   from the run, inspect all three HTML files, and verify both embedded forms.
+   from the run, inspect all three HTML files, and verify the newsletter and sample forms.
    The one-time sample uses a separate Brevo form for list 8. The Pages
-   build uses /v2/serve/ for both forms and preserves the #sample anchor.
+   build embeds the newsletter and links Free sample directly to the hosted form.
    Preview and check modes cannot send campaigns.
 6. Only after approving live delivery, set Actions variable BREVO_LIVE to yes.
    This enables the weekly campaign only by default. Alerts also require

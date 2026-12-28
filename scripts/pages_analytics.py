@@ -4,6 +4,7 @@ import shutil
 import sys
 from pathlib import Path
 
+CONTAINER = "GTM-N7Z9NVFD"
 ID = "G-JF7DRQGXV8"
 SHARED = "G-7D47B90KEJ"
 TAG = re.compile(
@@ -11,16 +12,16 @@ TAG = re.compile(
     + SHARED + r'"></script>\s*<script>\s*window\.dataLayer\s*=[^<]*?' + SHARED
     + r'[^<]*</script>'
 )
-LOADER = f'<script defer src="/analytics-v1.js" data-measurement="{ID}"></script>'
+LOADER = f'<script defer src="/analytics-v2.js" data-measurement="{ID}" data-container="{CONTAINER}"></script>'
 
 
 def notice(html):
     updates = [
         (r"<p><strong>Analytics:</strong>.*?</p>",
-         f"<p><strong>Analytics:</strong> If you accept, Google Analytics (<code>{ID}</code>) "
+         f"<p><strong>Analytics:</strong> If you accept, Google Analytics (<code>{ID}</code>) via Google Tag Manager (<code>{CONTAINER}</code>) "
          "uses cookies to measure visits and page use. Google processes connection data "
          "including approximate location derived from your IP address. You can decline "
-         "without losing access or withdraw using Analytics settings at the bottom of any page.</p>"),
+         "without losing access or change your choice here. <button type=\"button\" id=\"analytics-choice\">Change analytics choice</button></p>"),
         (r"<li><strong>Analytics</strong>.*?</li>",
          "<li><strong>Analytics</strong> — consent (Art. 6(1)(a)).</li>"),
         (r"<p>The site sets no cookie of its own.*?</p>",
@@ -35,8 +36,16 @@ def notice(html):
     return html
 
 
+STYLE = """<style>
+.site-footer{margin-top:0}
+.site-nav a.sample-primary{background:var(--accent,#2044ad);color:#fff;font-weight:700;
+padding:9px 16px;border-radius:6px;text-align:center;text-decoration:none}
+.site-nav a.sample-primary:hover,.site-nav a.sample-primary:focus-visible{background:#163488;color:white}
+</style>"""
+
+
 def prepare(root):
-    shutil.copyfile(Path(__file__).with_name("pages_analytics.js"), root / "analytics-v1.js")
+    shutil.copyfile(Path(__file__).with_name("pages_analytics.js"), root / "analytics-v2.js")
     pages = list(root.rglob("*.html"))
     for path in pages:
         html = path.read_text(encoding="utf-8")
@@ -44,10 +53,14 @@ def prepare(root):
             html = notice(html)
         html, count = TAG.subn("", html)
         if (count > 1 or SHARED in html or "googletagmanager.com" in html
-                or "analytics-v1.js" in html or html.count("</body>") != 1):
+                or "analytics-v2.js" in html or html.count("</body>") != 1):
             raise ValueError(f"Unexpected analytics markup in {path}")
+        html = html.replace("</head>", STYLE + "</head>")
         path.write_text(html.replace("</body>", LOADER + "</body>"), encoding="utf-8")
-    print(f"Installed opt-in {ID} on {len(pages)} pages")
+    for path in pages:
+        if path.read_text(encoding="utf-8").count(LOADER) != 1:
+            raise ValueError(f"Expected exactly one analytics loader on {path}")
+    print(f"Verified one opt-in loader for {CONTAINER} on all {len(pages)} HTML pages")
 
 
 if __name__ == "__main__":

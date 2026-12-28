@@ -10,11 +10,6 @@ from pypdf import PdfReader
 from reportlab.lib.colors import HexColor
 from reportlab.pdfgen.canvas import Canvas
 
-if __package__:
-    from .brevo_embed import embed
-else:
-    from brevo_embed import embed
-
 FORM = "https://5e92efa2.sibforms.com/serve/MUIFAAP0WBxe6b7p81OfNCn-sybb1-mL1hOEg2VKEpGnZ9JqLOIrA1VNo_I-1-7bEOF8N0DGKklI4ETrbLPR_9xGcmfZlo4RUKbU3ljqpdn3qg2eEQqvBGNQM3hvIQIS2-KqX8koKkwdL6l70o_iIzrPrhOhW8TYPRakmMhH4yIeOeD_scoUhESz26cg70uUbxjJShOgzt4CftT6eg=="
 SITES = ("Toulouse", "Mobile", "Mirabel")
 BASE = "https://airframe-flow.com/"
@@ -24,12 +19,21 @@ NAVY, BLUE, TEAL, MUTED = "#12233F", "#2049AC", "#037968", "#445873"
 def install(root):
     page = root / "index.html"
     source = page.read_text()
-    block = embed(FORM, sample=True)
     source, n = re.subn(r"""<section\b[^>]*\sid=["']?sample(?=["'\s>])[^>]*>.*?</section>""",
-                        block, source, flags=re.S)
+                        "", source, flags=re.S)
     if n != 1 or "formspree.io" in source.lower():
         raise ValueError("Check sample markup on the portal")
+    nav = re.compile(r"""<a\b[^>]*\bhref=["']?[^\s"'<>]*#sample["']?[^>]*>\s*Free sample\s*</a>""", re.I)
+    button = f'<a class="sample-primary" href="{FORM}">Free sample</a>'
+    source, links = nav.subn(button, source)
+    if not links:
+        raise ValueError("Missing Free sample navigation link")
     page.write_text(source)
+    for other in root.rglob("*.html"):
+        if other != page:
+            body = other.read_text()
+            if "#sample" in body:
+                other.write_text(nav.sub(button, body))
     for notice in root.glob("**/privacy/index.html"):
         body = re.sub(r"If you request a free sample.*?</p>",
                       "If you request a free sample</strong>, Brevo processes your work email "
