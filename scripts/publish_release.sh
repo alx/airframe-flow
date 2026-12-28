@@ -25,7 +25,7 @@
 #   TOULOUSE_RELEASE_TAG   rolling release tag (default toulouse-build)
 #   DEPLOY_WORKFLOW        workflow name to dispatch (default "Deploy to GitHub Pages")
 #   TRACKER_REPO           second consumer repo (default alx/airframe-flow)
-#   TRACKER_WORKFLOW       its workflow name (default "Deploy LFBO tracker")
+#   TRACKER_WORKFLOW       its workflow (default "pages.yml"; file name, stable across renames)
 #   NO_DEPLOY=1            upload only, skip the deploy dispatches
 #   DEPLOY_TIMEOUT         seconds to wait for each deploy (default 600)
 set -euo pipefail
@@ -37,7 +37,7 @@ TRACKER_REPO="${TRACKER_REPO:-alx/airframe-flow}"
 SRC="${SRC_BUILD:-$ROOT/dist/public}"
 TAG="${TOULOUSE_RELEASE_TAG:-toulouse-build}"
 WORKFLOW="${DEPLOY_WORKFLOW:-Deploy to GitHub Pages}"
-TRACKER_WORKFLOW="${TRACKER_WORKFLOW:-Deploy LFBO tracker}"
+TRACKER_WORKFLOW="${TRACKER_WORKFLOW:-pages.yml}"
 ASSET="toulouse-airbus-monitoring.tar.gz"
 STAGE="$(mktemp -d)"
 
