@@ -53,10 +53,11 @@ jobs:
           github.event_name != 'workflow_dispatch' &&
           vars.BREVO_LIVE == 'yes' &&
           (github.event_name == 'schedule' ||
-           (vars.BREVO_ALERTS_LIVE == 'yes' && vars.BREVO_FORM_URL != ''))
+           vars.BREVO_ALERTS_LIVE == 'yes')
         env:
           BREVO_KEY: ${{ secrets.BREVO_KEY }}
           BREVO_LIVE: ${{ vars.BREVO_LIVE }}
+          BREVO_ALERTS_LIVE: ${{ vars.BREVO_ALERTS_LIVE }}
           EDITION: ${{ github.event_name == 'schedule' && 'briefing' || 'alerts' }}
         run: python scripts/newsletter.py --send "$EDITION"
       - uses: actions/upload-artifact@v4
