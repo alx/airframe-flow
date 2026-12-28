@@ -392,6 +392,10 @@ body { font-variant-numeric: tabular-nums; }
   padding: 9px 12px; color: var(--text); font: 600 14px var(--font); cursor: pointer; max-width: 100%;
 }
 .ap-nav a[aria-current], .ap-controls button:hover { color: white; background: var(--accent); }
+.ap-day { display: flex; gap: 4px; max-width: 100%; }
+.ap-day select { min-width: 0; }
+.ap-day button { flex: 0 0 44px; height: 44px; padding: 0; font-size: 21px; color: var(--accent); }
+.ap-controls .ap-day button:disabled { background: white; color: var(--text); opacity: .35; cursor: default; }
 .ap-controls[hidden], .ap-controls select[hidden] { display: none; }
 .ap-controls input[type=range] { flex: 1; min-width: 90px; accent-color: var(--accent); }
 .ap-controls output { font: 600 14px var(--mono); }
