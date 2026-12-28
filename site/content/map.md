@@ -13,6 +13,9 @@ the latest available day. Use **←** and **→** beside the date to step
 through archive days, including days with only short tracks that look like dots
 at airport scale.
 
+Copy the address bar link to share the selected day, view, filters, facility
+labels, map position and aircraft. Replay opens paused at the shared fix.
+
 Each colour identifies one airframe for the selected day. Nearby parallel tracks
 share schematic lanes that adjust as you zoom. Rings mark the last displayed
 position per aircraft. Select an aircraft to see the original fixes and each
