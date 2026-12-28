@@ -10,6 +10,17 @@ from scripts import build_pages
 
 
 class PagesDomainTest(unittest.TestCase):
+    def test_move_legacy_sample_once(self):
+        for quote in (b'"', b"'", b""):
+            monitor = b'<section id=' + quote + b'monitor' + quote + b'>Data</section>'
+            sample = (b'<section class=section-cta id=' + quote + b'sample' + quote
+                      + b' aria-labelledby=sample-heading>\n<form></form></section>')
+            old = b'<div>' + monitor + b'</div>' + sample
+            new = b'<div>' + sample + monitor + b'</div>'
+            self.assertEqual(build_pages.place_sample(old), new)
+            for unchanged in (new, monitor, sample):
+                self.assertEqual(build_pages.place_sample(unchanged), unchanged)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
