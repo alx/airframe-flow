@@ -46,6 +46,9 @@ jobs:
       - name: Consolidate and verify the production sitemap
         if: steps.bundle.outputs.domain == 'airframe-flow.com'
         run: python scripts/pages_seo.py dist/pages
+      - name: Install consent-gated Airframe Flow analytics
+        if: steps.bundle.outputs.domain == 'airframe-flow.com'
+        run: python scripts/pages_analytics.py dist/pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/pages
