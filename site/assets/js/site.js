@@ -745,6 +745,24 @@
       return b;
     }
     var day = control("Archive day UTC", []);
+    function dayButton(step, arrow, label) {
+      var btn = button(arrow, function () {
+        day.selectedIndex += step;
+        day.onchange();
+      });
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+      btn.disabled = true;
+      return btn;
+    }
+    var previousDay = dayButton(-1, "←", "Previous archive day");
+    var nextDay = dayButton(1, "→", "Next archive day");
+    var dayPicker = el("div", { class: "ap-day", role: "group", "aria-label": "Archive navigation" },
+      [previousDay, day, nextDay]);
+    function updateDayButtons() {
+      previousDay.disabled = day.selectedIndex <= 0;
+      nextDay.disabled = day.selectedIndex < 0 || day.selectedIndex >= day.length - 1;
+    }
     var mode = control("View", [["ground", "Ground movements"], ["flight", "Flight overview"]]);
     var aircraft = control("Aircraft", []);
     var reset = button("Reset view", home);
@@ -760,7 +778,7 @@
       filters.appendChild(el("label", { class: "map-cat" }, [cb, category.replace(/_/g, " ")]));
       return cb;
     });
-    host.appendChild(el("div", { class: "ap-controls" }, [mode, day, aircraft, reset]));
+    host.appendChild(el("div", { class: "ap-controls" }, [mode, dayPicker, aircraft, reset]));
     host.appendChild(el("div", { class: "ap-controls" }, [filters, el("label", { class: "map-cat" }, [labels, "Facility labels"])]));
     var div = el("div", { id: "dashboard-map" });
     host.appendChild(el("div", { class: "map-box" }, [div]));
@@ -979,6 +997,7 @@
     }
     function displayDay(date, data) {
       day.value = date;
+      updateDayButtons();
       geo = data;
       home();
       colors = TrackLanes.colors((geo.ground || []).map(function (p) { return p.icao; })
@@ -986,6 +1005,7 @@
       populate();
     }
     day.onchange = function () {
+      updateDayButtons();
       var request = ++serial;
       geo = null;
       home();
@@ -1000,6 +1020,7 @@
       (index.days || []).forEach(function (d) { day.add(new Option(d.date + " UTC", d.date)); });
       if (!day.length) { status.textContent = "No archive days available."; return; }
       day.selectedIndex = day.length - 1;
+      updateDayButtons();
       if (mode.value !== "ground") { day.onchange(); return; }
       var request = ++serial;
       function cancelled() { return request !== serial; }
