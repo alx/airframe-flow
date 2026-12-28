@@ -92,6 +92,35 @@ var TrackLanes = (function () {
       });
     });
   }
-  return {colors: colors, layout: layout};
+  // Use displacement within a continuous segment. Summing jitter or joining
+  // fixes across reception gaps can turn parked aircraft into apparent routes.
+  function hasMovement(aircraft) {
+    return aircraft.paths.some(function (path) {
+      if (path.length < 2) return false;
+      var start = path[0], scale = Math.cos(start[1] * Math.PI / 180);
+      return path.some(function (fix) {
+        return Math.hypot((fix[0] - start[0]) * scale, fix[1] - start[1]) * 111195 >= 100;
+      });
+    });
+  }
+
+  // Bound initial downloads on sparse sites. Keep the latest available day
+  // if none of the last seven archive entries contains a visible track.
+  async function openingDay(days, load, cancelled) {
+    var latest = null;
+    for (var i = days.length - 1; i >= Math.max(0, days.length - 7); i--) {
+      if (cancelled()) return null;
+      var entry = days[i];
+      var data;
+      try { data = await load(entry.date); }
+      catch (error) { continue; }
+      var result = {date: entry.date, data: data};
+      if (!latest) latest = result;
+      if ((data.ground || []).some(hasMovement)) return result;
+    }
+    return latest;
+  }
+
+  return {colors: colors, layout: layout, hasMovement: hasMovement, openingDay: openingDay};
 })();
 if (typeof module !== "undefined") module.exports = TrackLanes;

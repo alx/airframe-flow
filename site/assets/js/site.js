@@ -929,9 +929,11 @@
         return;
       }
       if (!geo.ground) { status.textContent = "No timed ground layer in this archive. Flight overview is available."; return; }
+      var moving = 0;
       geo.ground.forEach(function (p) {
         if (!allowed(p) || (aircraft.value && aircraft.value !== p.icao)) return;
         count++;
+        if (TrackLanes.hasMovement(p)) moving++;
         p.paths.forEach(function (path, i) {
           var line = addRoute(p, path);
           var route = routes[routes.length - 1];
@@ -950,7 +952,11 @@
         });
       });
       showKey();
-      status.textContent = count ? count + " aircraft · schematic lanes · select a track for recorded fixes. Rings mark final positions." : "No matching ground tracks with at least two fixes.";
+      status.textContent = day.value + " UTC · " + (count
+        ? count + " aircraft · " + (moving
+          ? moving + " with ground tracks spanning at least 100 m. Select a line for recorded fixes."
+          : "Short or stationary tracks can appear as dots. No segment reaches 100 m from its start.")
+        : "No matching ground tracks with at least two fixes.");
       if (fixes.length) {
         replay.hidden = false;
         slider.max = fixes.length - 1;
@@ -963,30 +969,46 @@
     }
     aircraft.onchange = function () { if (!aircraft.value) home(); draw(); };
     mode.onchange = function () {
+      if (!geo && day.length) day.onchange();
       checks.forEach(function (cb) { cb.checked = mode.value === "ground" || cb.value === "test_candidate" || cb.value === "beluga"; });
       home();
       populate();
     };
+    function loadDay(date) {
+      return fetchJSON("maps/" + date + ".geojson");
+    }
+    function displayDay(date, data) {
+      day.value = date;
+      geo = data;
+      home();
+      colors = TrackLanes.colors((geo.ground || []).map(function (p) { return p.icao; })
+        .concat(geo.features.map(function (f) { return f.properties.icao; })));
+      populate();
+    }
     day.onchange = function () {
       var request = ++serial;
       geo = null;
       home();
       populate();
-      status.textContent = "Loading " + day.value + "…";
-      fetchJSON("maps/" + day.value + ".geojson").then(function (data) {
-        if (request !== serial) return;
-        geo = data;
-        home();
-        colors = TrackLanes.colors((geo.ground || []).map(function (p) { return p.icao; })
-          .concat(geo.features.map(function (f) { return f.properties.icao; })));
-        populate();
-      }).catch(function () { if (request === serial) status.textContent = "No tracks available for " + day.value; });
+      var date = day.value;
+      status.textContent = "Loading " + date + "…";
+      loadDay(date).then(function (data) {
+        if (request === serial) displayDay(date, data);
+      }).catch(function () { if (request === serial) status.textContent = "No tracks available for " + date; });
     };
     fetchJSON("maps/index.json").then(function (index) {
       (index.days || []).forEach(function (d) { day.add(new Option(d.date + " UTC", d.date)); });
       if (!day.length) { status.textContent = "No archive days available."; return; }
       day.selectedIndex = day.length - 1;
-      day.onchange();
+      if (mode.value !== "ground") { day.onchange(); return; }
+      var request = ++serial;
+      function cancelled() { return request !== serial; }
+      status.textContent = "Looking for recent ground movement…";
+      return TrackLanes.openingDay(index.days, loadDay, cancelled).then(function (result) {
+        if (cancelled()) return;
+        if (result) displayDay(result.date, result.data);
+        else status.textContent = "Recent archive days unavailable.";
+      });
     }).catch(function () { status.textContent = "Archive unavailable. Facility locations are still shown."; });
   }
 

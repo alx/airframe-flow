@@ -7,6 +7,11 @@ dashboard: map
 
 ### Reading the ground tracks
 
+The map opens on the most recent of the last seven archive days with a ground
+track reaching 100 metres from its starting point. If none qualifies, it shows
+the latest available day. Choose any date to inspect shorter tracks, which
+can look like dots at airport scale.
+
 Each colour identifies one airframe for the selected day. Nearby parallel tracks
 share schematic lanes that adjust as you zoom. Rings mark the last displayed
 position per aircraft. Select an aircraft to see the original fixes and each
