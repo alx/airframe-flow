@@ -30,6 +30,14 @@ def fake_parse(parser, raw, stage, code, radius, ds):
     return daily, points
 
 
+def fake_fleet(parser, raw, stage, radii, ds, workers):
+    pairs = {}
+    for code, radius in radii.items():
+        (stage / code).mkdir()
+        pairs[code] = fake_parse(parser, raw, stage / code, code, radius, ds)
+    return pairs
+
+
 class Sync(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -51,7 +59,7 @@ class Sync(unittest.TestCase):
         self.assertEqual(sorted(fleet.disabled()),
                          ["UHKD", "UIIR", "UWKG", "ZBTJ", "ZSPD"])
         with patch.object(fleet, "download", return_value=self.root) as get, \
-                patch.object(fleet, "parse", side_effect=fake_parse):
+                patch.object(fleet, "parse_fleet", side_effect=fake_fleet):
             fleet.process(DS, RELEASE, self.sites, self.sites, None)
             self.assertEqual(get.call_count, 1)
             self.assertFalse(fleet.pending(DS, RELEASE, self.sites))
@@ -62,29 +70,27 @@ class Sync(unittest.TestCase):
             newer = dict(RELEASE, pods={"prod": {"total_bytes": 105}})
             self.assertEqual(len(fleet.pending(DS, newer, self.sites)), len(self.sites))
 
-    def test_parallel_resume_after_one_failure(self):
-        from threading import Barrier
-        barrier = Barrier(2, timeout=5)
+    def test_single_scan_resume_after_one_invalid_output(self):
         sites = {code: self.sites[code] for code in ("EDHI", "KRNT", "KCHS")}
 
-        def concurrent(parser, raw, stage, code, radius, ds):
-            self.assertEqual(stage.name, code)
-            barrier.wait()
-            if code == "KRNT":
-                raise ValueError("truncated")
-            return fake_parse(parser, raw, stage, code, radius, ds)
+        def broken(*args):
+            pairs = fake_fleet(*args)
+            pairs["KRNT"][0].write_bytes(b"truncated")
+            return pairs
 
         with patch.object(fleet, "download", return_value=self.root) as get, \
-                patch.object(fleet, "parse", side_effect=concurrent):
-            with self.assertRaisesRegex(ValueError, "truncated"):
+                patch.object(fleet, "parse_fleet", side_effect=broken) as scan:
+            with self.assertRaises(pl.exceptions.PolarsError):
                 fleet.process(DS, RELEASE, sites, sites, None, workers=2)
             get.assert_called_once()
+            scan.assert_called_once()
         gaps = fleet.pending(DS, RELEASE, sites)
-        self.assertEqual(gaps, ["KRNT", "KCHS"])
+        self.assertEqual(gaps, ["KRNT"])
         self.assertFalse(list(fleet.STORE.glob("stage-*")))
         with patch.object(fleet, "download", return_value=self.root), \
-                patch.object(fleet, "parse", side_effect=fake_parse):
+                patch.object(fleet, "parse_fleet", side_effect=fake_fleet) as scan:
             fleet.process(DS, RELEASE, gaps, sites, None, workers=2)
+            self.assertEqual(list(scan.call_args.args[3]), gaps)
         self.assertFalse(fleet.pending(DS, RELEASE, sites))
 
     def test_timer_windows(self):
@@ -120,7 +126,7 @@ class Sync(unittest.TestCase):
                 patch.object(fleet, "inventory", return_value=releases), \
                 patch.object(fleet.ingest_day, "_parser_path"), \
                 patch.object(fleet, "download", return_value=self.root) as get, \
-                patch.object(fleet, "parse", side_effect=fake_parse), \
+                patch.object(fleet, "parse_fleet", side_effect=fake_fleet), \
                 patch.object(sys, "argv", ["fleet_sync.py", "--apply", "--loop"]):
             probe.return_value.returncode = 1
             fleet.main()
@@ -166,7 +172,7 @@ class Sync(unittest.TestCase):
 
     def test_parser_error_is_not_complete(self):
         with patch.object(fleet, "download", return_value=self.root), \
-                patch.object(fleet, "parse", side_effect=ValueError("truncated")):
+                patch.object(fleet, "parse_fleet", side_effect=ValueError("truncated")):
             with self.assertRaises(ValueError):
                 fleet.process(DS, RELEASE, ["EDHI"], self.sites, None)
         self.assertFalse(fleet.marker("EDHI", DS).exists())
@@ -225,6 +231,36 @@ class Sync(unittest.TestCase):
                                         "A320 family", "F-WZLL", "13440"), "39951b")
         self.assertIsNone(model.evidence(self.root, fleet.STORE, "LFBO", "2026-12-05",
                                          "A320 family", "F-WWZZ", "99999"))
+
+    @unittest.skipUnless(os.getenv("FLEET_TEST_PARSER"), "Rust integration job")
+    def test_overlapping_circles_and_remote_boundaries(self):
+        from polars.testing import assert_frame_equal
+        parser = Path(os.environ["FLEET_TEST_PARSER"]).resolve()
+        raw = self.root / "raw"
+        raw.mkdir()
+        reference = self.root / "reference"
+        reference.mkdir()
+        (reference / "airports.json").write_text(json.dumps([
+            dict(icao=code, cc="US", lat=site["lat"], lon=site["lon"])
+            for code, site in fleet.assembly.AIRPORTS.items() if code in ("KRNT", "KPAE")]))
+        trace = dict(icao="abcdef", r="N123", t="B38M", timestamp=1796795800,
+                     trace=[[t, lat, -122.24, alt, 100, 90, 0, 500, None, "adsb_icao"]
+                            for t, lat, alt in [(0, 47.49, "ground"), (60, 47.68, 1200),
+                                                (300, 47.91, "ground")]])
+        (raw / "trace_full_abcdef.json").write_bytes(gzip.compress(json.dumps(trace).encode()))
+        radii = {"KRNT": 30, "KPAE": 30, "KCHS": 15}
+        with patch.object(fleet.subprocess, "run", wraps=fleet.subprocess.run) as invoke:
+            pairs = fleet.parse_fleet(parser, raw, self.root, radii, DS, 2)
+            invoke.assert_called_once()
+        for code, pair in pairs.items():
+            single = fleet.parse(parser, raw, self.root / "single", code, radii[code], DS)
+            for old, new in zip(single, pair):
+                assert_frame_equal(pl.read_parquet(old), pl.read_parquet(new), check_exact=True)
+            self.assertEqual(pl.read_parquet(pair[1]).height, 0 if code == "KCHS" else 2)
+            if code != "KCHS":
+                row = pl.read_parquet(pair[0]).row(0, named=True)
+                self.assertEqual((row["dep_in_region"], row["arr_in_region"]),
+                                 (code == "KRNT", code == "KPAE"))
 
     @unittest.skipUnless(os.getenv("FLEET_TEST_PARSER"), "Rust integration job")
     def test_real_parser(self):

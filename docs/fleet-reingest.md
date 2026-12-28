@@ -28,7 +28,8 @@ guarantee remote downloads or cumulative free space. ALREADY_COMPLETE means
 verify without downloading. A nonzero exit means report the blocker.
 
 A full year can transfer roughly 1.2 TB. Each missing date is downloaded
-once per attempt and parsed separately for each missing airport. First run
+once per attempt. A single Rust process decodes each trace once for all missing
+airports. Each point goes to every matching circle, including overlaps. First run
 one day and measure elapsed time and retained disk growth before continuing.
 
 ```bash
@@ -92,12 +93,16 @@ scores or treat type matches as proof of production.
 
 After preflight, let the old external loop finish its current batch and retire it
 before starting this replacement. Benchmark one representative date first.
-Historical Make targets default to two simultaneous parser processes sharing
-one extraction. Use WORKERS=1 for serial operation or try up to 4 after checking
-peak memory. The daily script still defaults to one worker.
+WORKERS now selects Rust decoding threads within one scan (default two for
+historical Make targets, one for daily sync). The parser merges sorted chunks
+of 1,024 files and holds matching positions for all requested airports until
+export. Check peak RSS on a real day before leaving the loop running. Look
+for `single pass for N airports` in the log. Input counts are global and kept
+counts include a row for each overlapping circle. Existing valid checkpoints
+remain usable without a full refill.
 
 ```bash
-time make fleet-backfill LIMIT=1 WORKERS=2
+/usr/bin/time -v make fleet-backfill LIMIT=1 WORKERS=2
 make fleet-loop WORKERS=2 >>data/assembly/backfill-loop.log 2>&1
 make fleet-verify
 ```
@@ -107,7 +112,8 @@ pgrep and releases backfill.lock after each date, including the sync and model
 refresh. Busy locks retry after 30 seconds. Other failures stop the loop.
 Restart the same command after resolving the error. A partial date downloads
 again but only missing or stale airports are parsed. Each validated airport
-gets a separate checkpoint, including successful siblings of a failed parse.
+gets a separate checkpoint, including successful siblings of a failed validation.
+A shared parser failure leaves every newly requested pair pending.
 
 The loop checks the 05:00 and 13:00 UTC schedule every minute while waiting.
 It budgets the 90th percentile of the last 20 successful runs in this process

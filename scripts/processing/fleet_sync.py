@@ -10,7 +10,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import ExitStack
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -141,13 +140,30 @@ def parse(parser, raw, stage, code, radius, ds):
     daily, points = paths(stage, ds)
     cmd = [parser, "--in", raw, "--out", points, "--daily-out", daily, "--date", ds,
            "--lat", str(spec["lat"]), "--lon", str(spec["lon"]), "--radius-km", str(radius)]
+    run_parser(cmd, ds, code)
+    return daily, points
+
+
+def parse_fleet(parser, raw, stage, radii, ds, workers):
+    """One decode per trace, including when a point belongs to several circles."""
+    cmd = [parser, "--in", raw, "--out", stage, "--date", ds, "--threads", str(workers)]
+    for code, radius in radii.items():
+        spec = assembly.AIRPORTS[code]
+        cmd.extend(["--site", f"{code},{spec['lat']},{spec['lon']},{radius}"])
+    stats = run_parser(cmd, ds, ",".join(radii))
+    print(f"{ds} single pass for {len(radii)} airports: {stats}", flush=True)
+    return {code: paths(stage / code, ds) for code in radii}
+
+
+def run_parser(cmd, ds, code):
     airports = DATA / "reference/airports.json"
     if airports.exists():
         cmd.extend(["--airports", airports, "--airport-match-km", "8"])
     proc = subprocess.run(cmd, check=True, capture_output=True, text=True)
-    if not json.loads(proc.stdout)["points_total"] or "warning: cannot read" in proc.stderr:
+    stats = json.loads(proc.stdout)
+    if not stats["points_total"] or "warning: cannot read" in proc.stderr:
         raise RuntimeError(f"{ds} {code}: invalid source traces")
-    return daily, points
+    return stats
 
 
 def validate(pair, code, ds):
@@ -209,35 +225,26 @@ def process(ds, row, codes, sites, parser, workers=1):
         tmp = Path(work)
         raw = download(tmp, ds, row)
 
-        def parse_airport(code):
-            stage = tmp / code
-            stage.mkdir()
-            return parse(parser, raw, stage, code, sites[code][1], ds)
-
-        # Only parser subprocesses overlap. Keep Polars validation and commits
-        # serial to bound peak memory. Drain successful siblings on failure.
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for i in range(0, len(missing), workers):
-                batch = {pool.submit(parse_airport, c): c for c in missing[i:i + workers]}
-                error = None
-                for future in as_completed(batch):
-                    code = batch[future]
-                    folder, _ = sites[code]
-                    try:
-                        staged = future.result()
-                        # Reduce both temporary files before promoting either.
-                        industrial_scope.filter_pair(staged, staged, code)
-                        stats = validate(staged, code, ds)
-                        stats["scope"] = industrial_scope.SCOPE
-                    except Exception as exc:
-                        error = exc
-                        continue
-                    folder.mkdir(parents=True, exist_ok=True)
-                    for src, dst in zip(reversed(staged), reversed(paths(folder, ds))):
-                        src.replace(dst)
-                    checkpoint(code, stats, False)
-                if error is not None:
-                    raise error
+        radii = {code: sites[code][1] for code in missing}
+        pairs = parse_fleet(parser, raw, tmp, radii, ds, workers)
+        # No promotion until the shared parser succeeds. Validate one pair at
+        # a time and checkpoint healthy siblings even if another pair fails.
+        error = None
+        for code, staged in pairs.items():
+            folder, _ = sites[code]
+            try:
+                industrial_scope.filter_pair(staged, staged, code)
+                stats = validate(staged, code, ds)
+                stats["scope"] = industrial_scope.SCOPE
+            except Exception as exc:
+                error = exc
+                continue
+            folder.mkdir(parents=True, exist_ok=True)
+            for src, dst in zip(reversed(staged), reversed(paths(folder, ds))):
+                src.replace(dst)
+            checkpoint(code, stats, False)
+        if error is not None:
+            raise error
 
 
 def window_open(now, samples):
@@ -284,7 +291,7 @@ def main():
     ap.add_argument("--to", dest="end", type=date.fromisoformat, default=today-timedelta(days=1))
     ap.add_argument("--limit", type=int)
     ap.add_argument("--daily", action="store_true")
-    ap.add_argument("--workers", type=int, choices=range(1, 5), default=1)
+    ap.add_argument("--workers", type=int, choices=range(1, 5), default=1, help="Rust trace decoding threads")
     ap.add_argument("--loop", action="store_true", help="run one date per lock between daily updates")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true")
