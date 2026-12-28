@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[2]
 from siteconfig import active_site  # site-scoped derived paths
 _SITE = active_site()
 
-CATEGORIES = ("test_candidate", "beluga", "airbus_type", "other")
+CATEGORIES = ("test_candidate", "beluga", "airbus_type", "boeing_type", "other")
 CONFIDENCES = ("CONFIRMED", "HIGH", "PROBABLE", "POSSIBLE", "UNKNOWN")
 
 # Columns produced by the aggregation query, in order.
@@ -145,6 +145,15 @@ def classify(reg: dict, rules: dict) -> dict:
     is_airbus_type = family is not None
     if is_airbus_type and family:
         evidence.append(f"aircraft type {actype} is an Airbus {family}")
+    # Boeing is the second manufacturer (Renton 737 MAX, Everett 767F/777).
+    # The same evidence rules apply; only the manufacturer label differs.
+    boeing_types = {str(t.get("code", "")): str(t.get("family", ""))
+                    for t in (rules.get("boeing_types") or []) if t.get("code")}
+    bfamily = boeing_types.get(actype)
+    is_boeing_type = bfamily is not None
+    if is_boeing_type and bfamily:
+        evidence.append(f"aircraft type {actype} is a Boeing {bfamily}")
+    is_manufacturer_type = is_airbus_type or is_boeing_type
 
     # --- Beluga ----------------------------------------------------------
     beluga_cfg = rules.get("beluga") or {}
@@ -186,18 +195,18 @@ def classify(reg: dict, rules: dict) -> dict:
     # --- confidence ------------------------------------------------------
     if strong >= 2:
         confidence = "CONFIRMED"
-    elif strong == 1 and (is_airbus_type or local):
+    elif strong == 1 and (is_manufacturer_type or local):
         confidence = "HIGH"
     elif strong == 1:
         confidence = "PROBABLE"
-    elif is_airbus_type and local:
+    elif is_manufacturer_type and local:
         confidence = "POSSIBLE"
     else:
         confidence = "UNKNOWN"
 
     if is_beluga:
         category = "beluga"
-    elif strong >= 1 and is_airbus_type:
+    elif strong >= 1 and is_manufacturer_type:
         # A manufacturer/test registration or callsign is necessary but NOT
         # sufficient: the airframe must also be an Airbus type. Without the
         # second condition a Daher TBM9 or an ATR with an F-WW- registration was
@@ -205,9 +214,11 @@ def classify(reg: dict, rules: dict) -> dict:
         # registration says nothing about who BUILT the aircraft.
         category = "test_candidate"
     elif strong >= 1:
-        # Test-registered, but not an Airbus airframe. Keep it visible and
-        # clearly labelled rather than silently discarding the signal.
+        # Test-registered, but not an Airbus/Boeing airframe. Keep it visible
+        # and clearly labelled rather than silently discarding the signal.
         category = "test_registration_non_airbus"
+    elif is_boeing_type:
+        category = "boeing_type"
     elif is_airbus_type:
         category = "airbus_type"
     else:
@@ -228,11 +239,15 @@ def classify(reg: dict, rules: dict) -> dict:
     # --- identity: what the aircraft IS -------------------------------
     if is_beluga:
         identity = "beluga_transport"
+    elif strong >= 1 and is_boeing_type:
+        identity = "boeing_test_experimental"
     elif strong >= 1 and is_airbus_type:
         # A test/experimental AIRBUS airframe. The type check is required: a
         # test registration alone does not make an ATR or a Daher a test
         # airframe (org-fbw3.31).
         identity = "airbus_test_experimental"
+    elif is_boeing_type:
+        identity = "boeing_manufactured"
     elif is_airbus_type:
         identity = "airbus_manufactured"
     else:
@@ -250,7 +265,7 @@ def classify(reg: dict, rules: dict) -> dict:
         activity = "local_presence"
     elif local:
         # Ordinary traffic that happens to come close: clearly NOT industrial.
-        activity = "ordinary_commercial_operation" if not is_airbus_type \
+        activity = "ordinary_commercial_operation" if not is_manufacturer_type \
             else "repeated_local_activity"
     elif points > 0:
         activity = "local_presence"
@@ -265,6 +280,7 @@ def classify(reg: dict, rules: dict) -> dict:
         "evidence": "; ".join(evidence),
         "strong_signals": strong,
         "is_airbus_type": is_airbus_type,
+        "is_boeing_type": is_boeing_type,
         "local_pattern": local,
     }
 

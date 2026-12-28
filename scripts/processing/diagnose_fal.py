@@ -20,8 +20,10 @@ DEFAULTS = [*PHASES["3"], *PHASES["5"], "LFBO"]
 def summarize(site, points, day):
     audit = assembly.audit(site, points, day)
     matches = audit.pop("type_matches")
+    airborne = audit.pop("airborne_type_matches", [])  # pyright: ignore[reportGeneralTypeIssues]
     return dict(audit, positions=points.height, addresses=points["icao"].n_unique(),
-                programme_departures=len({m["hex"] for m in matches}))
+                programme_departures=len({m["hex"] for m in matches}),
+                airborne_programme_departures=len({m["hex"] for m in airborne}))
 
 
 def diagnose(code, day, daily, points):
@@ -52,7 +54,12 @@ def diagnose(code, day, daily, points):
         findings.append("Local fixes fail source or freshness checks.")
     else:
         if not before["ground"]:
-            findings.append("No fresh ground fixes within 2 NM. Departures need ground.")
+            if before.get("airborne_departures"):
+                findings.append(
+                    "No fresh ground fixes within 2 NM; airborne-inferred departures only "
+                    "(confidence airborne_inferred).")
+            else:
+                findings.append("No fresh ground fixes within 2 NM. Departures need ground.")
         elif not before["departures"]:
             findings.append("Check ground-to-climb timing, speed and vertical rate.")
         if not programme.height:

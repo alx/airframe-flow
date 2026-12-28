@@ -512,6 +512,8 @@ impl.Bind(ref.component("industrial")) {
         impl.glob("scripts/processing/audit_lfbo_ground.py"),
         impl.glob("scripts/processing/outlook.py"),
         impl.glob("scripts/processing/scorecard.py"),
+        impl.glob("scripts/processing/adsbx_boeing.py"),
+        impl.glob("scripts/processing/diagnose_fal.py"),
     ]
 }
 
@@ -536,6 +538,13 @@ impl.Bind(ref.component("site_build")) {
         impl.glob("site/assets/**"),
         impl.glob("site/static/**"),
         impl.glob("scripts/build_pages.py"),
+        impl.glob("scripts/sample_report.py"),
+        impl.glob("scripts/newsletter.py"),
+        impl.glob("scripts/brevo_embed.py"),
+        impl.glob("scripts/check_google_tag.py"),
+        impl.glob("scripts/check_signup_layout.py"),
+        impl.glob("scripts/pages_*.py"),
+        impl.glob("scripts/pages_analytics.js"),
     ]
 }
 

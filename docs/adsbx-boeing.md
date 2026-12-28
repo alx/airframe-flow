@@ -48,3 +48,28 @@ BOE callsigns can include support aircraft. Missing type metadata, visiting
 aircraft and local operations all complicate attribution. Never equate these
 counts with production, first flights or deliveries. Check independent serial
 number and registration evidence before promoting any event.
+
+## Airborne departure inference (2026-12-28)
+
+Charleston (KCHS) has no usable ground coverage in adsb.lol, so the strict
+ground-to-climb rule finds no departures there. `assembly.audit` now reports a
+second, weaker evidence level separately:
+
+* `departures` / `type_matches` - ground-confirmed (confidence `ground_confirmed`).
+* `airborne_departures` / `airborne_type_matches` - a climbing low fix
+  (ground speed >= 70 kt, vertical rate >= 300 fpm, height -300..1500 ft)
+  followed by a fix above the low band within 10 minutes, with no ground fix
+  (confidence `airborne_inferred`).
+
+First-of-month ADS-B Exchange samples, 12 dates in 2026, BOE takeoffs:
+
+| airport | BOE takeoffs | strict | airborne-only | either | programme match | retained |
+|---|---|---|---|---|---|---|
+| KRNT | 16 | 15 | 0 | 15 | 3 | 16 |
+| KPAE | 14 | 10 | 3 | 13 | 5 | 14 |
+| KCHS | 7 | 0 | 7 | 7 | 1 | 7 |
+
+The airborne rule recovers all seven Charleston takeoffs that the strict rule
+misses; at Everett it adds three. This is a selected sample of BOE takeoffs, not
+a fleet-wide recall measure. Evaluation data stays under the ignored
+`data/assembly/adsbx` directory and is never published.

@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Any, cast
 import unittest
 
 import polars as pl
@@ -52,3 +53,46 @@ class AssemblyTest(unittest.TestCase):
         for phase in phases:
             for code, maker in phase.items():
                 self.assertIn(maker, AIRPORTS[code]["lines"])
+
+
+class AirborneDepartureTest(unittest.TestCase):
+    """Charleston has low climbing fixes but no ground coverage."""
+
+    def _fix(self, **kw):
+        base = dict(icao="a", ts_utc=1, actype="B788", dist_km=2,
+                    on_ground=False, source="adsb_icao", stale=False,
+                    alt_ft=800, gs_kt=150, vrate_fpm=900)
+        base.update(kw)
+        return base
+
+    def test_airborne_departure_is_inferred_and_labelled(self):
+        rows = [
+            self._fix(ts_utc=10, alt_ft=46 + 300),      # low climbing fix
+            self._fix(ts_utc=60, alt_ft=46 + 3000),     # above the low band
+            self._fix(icao="b", ts_utc=10, alt_ft=46 + 300, vrate_fpm=0),
+            self._fix(icao="b", ts_utc=60, alt_ft=46 + 3000, vrate_fpm=0),
+        ]
+        result = cast(dict[str, Any], audit(AIRPORTS["KCHS"], pl.DataFrame(rows)))
+        self.assertEqual(result["departures"], 0)             # no ground fix
+        self.assertEqual(result["airborne_departures"], 1)    # only "a" climbs
+        self.assertEqual([m["hex"] for m in result["airborne_type_matches"]], ["a"])
+        self.assertEqual(result["airborne_type_matches"][0]["confidence"],
+                         "airborne_inferred")
+        self.assertEqual(result["type_matches"], [])
+
+    def test_ground_confirmed_departure_is_not_double_counted(self):
+        rows = [
+            self._fix(icao="g", ts_utc=1, alt_ft=None, on_ground=True, dist_km=1, gs_kt=20),
+            self._fix(icao="g", ts_utc=30, alt_ft=46 + 900, gs_kt=140, vrate_fpm=700),
+            self._fix(icao="g", ts_utc=90, alt_ft=46 + 3000),
+        ]
+        result = cast(dict[str, Any], audit(AIRPORTS["KCHS"], pl.DataFrame(rows)))
+        self.assertEqual(result["departures"], 1)
+        self.assertEqual(result["airborne_departures"], 0)
+        self.assertEqual(result["type_matches"][0]["confidence"], "ground_confirmed")
+
+    def test_airborne_requires_climb_above_the_low_band(self):
+        rows = [self._fix(ts_utc=10, alt_ft=46 + 300),
+                self._fix(ts_utc=60, alt_ft=46 + 900)]
+        result = cast(dict[str, Any], audit(AIRPORTS["KCHS"], pl.DataFrame(rows)))
+        self.assertEqual(result["airborne_departures"], 0)

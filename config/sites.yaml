@@ -89,3 +89,41 @@ sites:
     # Onboarded 2026-12-20: full-year archive backfilled and verified
     # (350/350 days, O/D present; trk-duo).
     active: true
+
+  # Boeing final assembly sites. Boeing is the second manufacturer monitored
+  # by Airframe Flow: Renton builds the 737 MAX, Everett the 767F and the
+  # 777/777X. The assembly registry (config/assembly.json) already carries
+  # their geofences, programmes and type codes; these entries make them
+  # monitored sites with their own data tree and dashboard. Callsign BOE is
+  # the Boeing flight-test signal (industrial_scope adds it for phase 3).
+  renton:
+    name: "Renton Municipal"
+    short_name: "Renton"
+    icao: KRNT
+    lat: 47.4931
+    lon: -122.2158
+    radius_km: 30
+    timezone: America/Los_Angeles
+    utc_offset_standard: "-08:00"
+    utc_offset_dst: "-07:00"
+    programmes: [737 MAX]
+    data_dir: data/sites/renton
+    base_path: /airframe-flow/renton/
+    beluga: false
+    active: true
+
+  everett:
+    name: "Everett Paine Field"
+    short_name: "Everett"
+    icao: KPAE
+    lat: 47.9063
+    lon: -122.2816
+    radius_km: 30
+    timezone: America/Los_Angeles
+    utc_offset_standard: "-08:00"
+    utc_offset_dst: "-07:00"
+    programmes: [737 MAX, 767F, 777 / 777X]
+    data_dir: data/sites/everett
+    base_path: /airframe-flow/everett/
+    beluga: false
+    active: true

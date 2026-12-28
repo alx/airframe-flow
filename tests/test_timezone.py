@@ -41,10 +41,21 @@ class TestSiteTimezones(unittest.TestCase):
                                  f"{sid} {key} is missing or malformed")
 
     def test_zones_differ_between_sites(self):
-        """The point of registering a zone per site: they are not all the same."""
+        """Every site registers its own zone; distinct regions differ.
+
+        Renton and Everett are both in the Seattle area and share
+        America/Los_Angeles, so the invariant is that the monitored sites
+        span several zones, not that every site has a unique one.
+        """
         zones = [s["timezone"] for s in self.sites.values()]
-        self.assertEqual(len(zones), len(set(zones)),
-                         "two sites share a timezone")
+        self.assertGreaterEqual(len(set(zones)), 3,
+                                "the sites should span distinct timezones")
+        by_id = {sid: s["timezone"] for sid, s in self.sites.items()}
+        self.assertEqual(by_id["toulouse"], "Europe/Paris")
+        self.assertEqual(by_id["mirabel"], "America/Toronto")
+        self.assertEqual(by_id["mobile"], "America/Chicago")
+        self.assertEqual(by_id["renton"], "America/Los_Angeles")
+        self.assertEqual(by_id["everett"], "America/Los_Angeles")
 
 
 @unittest.skipUnless(shutil.which("hugo"), "hugo not installed")

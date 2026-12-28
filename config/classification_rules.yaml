@@ -64,6 +64,12 @@ callsigns:
   - pattern: ABK
     meaning: Airbus Canada flight-test callsign (Mirabel A220)
     signal: strong
+  # BOE = Boeing flight-test callsign (Renton 737 MAX, Everett 767F/777,
+  # Charleston 787). Added for the Boeing monitoring sites (phase 3) so a
+  # Boeing test airframe is not filed as ordinary traffic.
+  - pattern: BOE
+    meaning: Boeing flight-test callsign
+    signal: strong
 
 # --- Type evidence ---------------------------------------------------------
 # Type alone never establishes industrial activity, only that the airframe is
@@ -98,6 +104,28 @@ airbus_types:
   - { code: A3ST, family: A300 }
   # A400M military transport (final assembly in Seville)
   - { code: A400, family: A400 }
+
+# --- Boeing types (second manufacturer) ------------------------------------
+# Type corroboration only, like airbus_types. Used by the Boeing monitoring
+# sites (Renton KRNT, Everett KPAE); Charleston KCHS is not a monitored site
+# but shares the same type set for diagnostics.
+boeing_types:
+  # 737 MAX (Renton)
+  - { code: B37M, family: 737 MAX }
+  - { code: B38M, family: 737 MAX }
+  - { code: B39M, family: 737 MAX }
+  - { code: B3XM, family: 737 MAX }
+  # 767F (Everett)
+  - { code: B763, family: 767F }
+  # 777 / 777X (Everett)
+  - { code: B77L, family: 777 / 777X }
+  - { code: B77W, family: 777 / 777X }
+  - { code: B778, family: 777 / 777X }
+  - { code: B779, family: 777 / 777X }
+  # 787 (Charleston)
+  - { code: B788, family: 787 }
+  - { code: B789, family: 787 }
+  - { code: B78X, family: 787 }
 
 # --- Beluga freighters -----------------------------------------------------
 # A Beluga is identified by type AND at least one corroborating signal. Type

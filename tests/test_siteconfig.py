@@ -45,6 +45,15 @@ class TestSiteConfig(unittest.TestCase):
         for expected in ("toulouse", "mirabel", "mobile"):
             self.assertIn(expected, ids)
 
+    def test_boeing_sites_are_monitored(self):
+        """Boeing is the second manufacturer: Renton and Everett are sites."""
+        renton, everett = sc.load_site("renton"), sc.load_site("everett")
+        self.assertEqual((renton.icao, everett.icao), ("KRNT", "KPAE"))
+        self.assertIn("737 MAX", renton.programmes)
+        self.assertIn("767F", everett.programmes)
+        self.assertEqual(renton.data_dir, _ROOT / "data" / "sites" / "renton")
+        self.assertEqual(everett.data_dir, _ROOT / "data" / "sites" / "everett")
+
     def test_toulouse_paths_are_unchanged(self):
         """The refactor must be a no-op for Toulouse: same data tree as before."""
         t = sc.load_site("toulouse")
