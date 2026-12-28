@@ -1,0 +1,66 @@
+# Airframe Flow email operations
+
+[Newsletter workflow](https://github.com/alx/airframe-flow/actions/workflows/newsletter.yml)
+runs on GitHub-hosted runners. The publisher needs no new service. The production
+Pages build validates the public bundle, generates newsletter.json from its
+published aggregates and keeps the original sample request separate. No contact
+database, key or subscriber-only archive goes into that feed.
+
+## Setup
+
+1. Set the repository Actions secret BREVO_KEY from a trusted terminal. Keep
+   the existing key out of workflow inputs, variables, logs and git. From
+   lamai270 with authenticated gh and repository administration access run
+
+   ```bash
+   python3 - <<'PY'
+   from pathlib import Path
+   import subprocess
+   lines = (Path.home()/".config/airframe-flow/brevo.env").read_text().splitlines()
+   key = next(x.partition("=")[2].strip() for x in lines if x.startswith("BREVO_KEY="))
+   if not key:
+       raise SystemExit("Empty BREVO_KEY")
+   subprocess.run(["gh", "secret", "set", "BREVO_KEY", "-R", "alx/airframe-flow"],
+                  input=key, text=True, check=True)
+   PY
+   ```
+
+2. Run Brevo newsletter on main in check mode. This only reads the sender and
+   list metadata. Verify the list names in Brevo as well. If the account uses
+   IP restrictions, check the authorized runner policy before enabling delivery.
+3. In Brevo create a hosted sign-up form with required multi-list selection,
+   no preselected topics, explicit consent and double confirmation. Use list 5
+   for the weekly briefing, 6 for delivery risk and 7 for unusual activity.
+   If a common destination list is required use a separate administrative list.
+   Never add all contacts to a topic by default. Check the confirmation, sender
+   details, footer and unsubscribe experience with your own test address.
+   Keep the existing Formspree sample inbox separate. Do not import old leads.
+4. Save the public HTTPS Quick Share link as Actions **variable** BREVO_FORM_URL
+   (sibforms.com/serve/ or a subdomain). Rerun pages.yml on main. Until configured,
+   existing forms stay in place and do not enroll contacts in Brevo.
+5. Run the newsletter workflow in preview mode. Download newsletter-preview
+   from the run, inspect all three HTML files, and verify the live form.
+   Preview and check modes cannot send campaigns.
+6. Only after approving live delivery, set Actions variable BREVO_LIVE to yes.
+   Remove that variable to disable future sends. Check pending runs and Brevo
+   for already queued campaigns. No Stripe, private Radar service or VPS is used.
+
+## Schedule and safeguards
+
+- Monday 08:00 Europe/Paris targets the latest seven published days. GitHub may
+  delay scheduled workflows. A missing forecast is omitted.
+- Successful production Pages runs check daily signals. A rise in aged inventory
+  between consecutive full, undisrupted days is a site-wide risk proxy. Unusual
+  activity uses the published statistical flags on the cutoff date. Empty alerts
+  are suppressed. These are aggregate signals, not individual watchlists.
+- Delivery rejects future dates and data older than two days (nine in delayed
+  mode). Check the public cutoff if delivery stops.
+- The verified sender is Airframe Flow - Briefing <briefing@airframe-flow.com>.
+  Each issue uses a Brevo marketing campaign with one list and a managed
+  unsubscribe link. Requests are serialized. SQLite records reservations in
+  the run artifact for 30 days. Across runners, Brevo campaign names are the
+  durable duplicate check, including drafts. Do not rename or delete campaigns.
+  An ambiguous send or abandoned draft requires manual review in Brevo before
+  retrying. Check the campaign report for actual delivery.
+- A manual check does not verify campaign write permissions or quotas. Never
+  run another delivery scheduler against the same lists.

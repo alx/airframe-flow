@@ -49,6 +49,14 @@ jobs:
       - name: Install consent-gated Airframe Flow analytics
         if: steps.bundle.outputs.domain == 'airframe-flow.com'
         run: python scripts/pages_analytics.py dist/pages
+      - name: Validate newsletter editions and configure signup
+        if: steps.bundle.outputs.domain == 'airframe-flow.com'
+        env:
+          BREVO_FORM_URL: ${{ vars.BREVO_FORM_URL }}
+        run: |
+          python -m unittest discover -s tests -p test_newsletter.py
+          python scripts/pages_signup.py dist/pages
+          python scripts/newsletter.py --root dist/pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/pages
