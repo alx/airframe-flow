@@ -36,7 +36,10 @@ database, key or subscriber-only archive goes into that feed.
    using GET requests, but cannot verify form settings.
 4. Only set BREVO_FORM_URL to override all three links with a single hosted
    multi-list form offering those same choices. Redeploy after any change.
-   The Pages build redirects /privacy to /toulouse/privacy/ for Brevo footers.
+   The Pages build serves the current privacy notice at /privacy/ for Brevo
+   footers. Use /briefing/, /delivery-risk/ and /production-anomalies/ after
+   confirmation. These redirect to the Toulouse briefing, pipeline and activity
+   pages respectively. The canonical sitemap keeps the original URLs.
 5. Run the newsletter workflow in preview mode. Download newsletter-preview
    from the run, inspect all three HTML files, and verify the live links.
    Preview and check modes cannot send campaigns.

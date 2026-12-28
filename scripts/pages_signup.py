@@ -45,7 +45,7 @@ def prepare(root, url):
 {alerts}
 <p>Sign up through Brevo. Unsubscribe at any time.</p>
 </div><div><a class="cta-submit" style="display:inline-block;text-align:center" data-brevo="{scope}" href="{escape(url)}">{label}</a>
-<p><a href="/toulouse/privacy/">Privacy notice</a></p></div></div></div></section>"""
+<p><a href="/privacy/">Privacy notice</a></p></div></div></div></section>"""
     count = 0
     for page in root.rglob("index.html"):
         html = page.read_text()
@@ -72,17 +72,36 @@ def prepare(root, url):
                 if changed != 1:
                     raise ValueError(f"Review privacy copy in {page}")
         page.write_text(html)
-    # Hosted Brevo forms link to /privacy. Keep the existing notice canonical.
-    notice = root / "toulouse/privacy/index.html"
-    alias = root / "privacy/index.html"
-    if notice.exists() and not alias.exists():
-        alias.parent.mkdir(exist_ok=True)
-        alias.write_text("""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<title>Privacy notice | Airframe Flow</title>
-<link rel="canonical" href="https://airframe-flow.com/toulouse/privacy/">
-<meta http-equiv="refresh" content="0;url=/toulouse/privacy/"></head>
-<body><a href="/toulouse/privacy/">Privacy notice</a></body></html>""")
+    install_routes(root)
     print(f"Installed hosted signup on {count} pages")
+
+
+def install_routes(root):
+    """Provide stable Brevo URLs after the canonical pages have been validated."""
+    # Serve the updated notice directly, keeping the original canonical URL.
+    notice = root / "toulouse/privacy/index.html"
+    public = root / "privacy/index.html"
+    if not public.exists():
+        public.parent.mkdir(exist_ok=True)
+        public.write_bytes(notice.read_bytes())
+
+    for slug, section, label in [
+        ("briefing", "briefing", "Weekly production briefing"),
+        ("delivery-risk", "pipeline", "Industrial pipeline"),
+        ("production-anomalies", "activity", "Production activity"),
+    ]:
+        page = root / slug / "index.html"
+        if page.exists():
+            continue
+        target = f"/toulouse/{section}/"
+        if not (root / target.lstrip("/") / "index.html").is_file():
+            raise ValueError(f"Missing destination for /{slug}/: {target}")
+        page.parent.mkdir(exist_ok=True)
+        page.write_text(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>{label} | Airframe Flow</title>
+<link rel="canonical" href="https://airframe-flow.com{target}">
+<meta http-equiv="refresh" content="0;url={target}"></head>
+<body><a href="{target}">{label}</a></body></html>""")
 
 
 if __name__ == "__main__":
