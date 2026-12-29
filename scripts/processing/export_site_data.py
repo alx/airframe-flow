@@ -155,6 +155,21 @@ def build_indicators(daily: list[dict], monthly: list[dict],
     }
 
 
+def observation_status(daily, coverage_payload, coverage_pct):
+    """Distinguish a processed zero from an observation or a missing release."""
+    processed = {r["date"] for r in daily}
+    available = set(coverage_payload.get("prod_dates", []))
+    return {
+        "last_observed": max((r["date"] for r in daily if (r.get("unique_aircraft") or 0) > 0),
+                             default=None),
+        "last_processed": max(processed, default=None),
+        "last_available": max(available, default=None),
+        "coverage_pct": coverage_pct,
+        "missing_archive_days": sorted(available - processed) if available else None,
+        "receiver_gap": "unknown",  # No independent receiver telemetry in the archive.
+    }
+
+
 def build_series(daily: list[dict]) -> dict:
     """Daily time series for the charts, plus a 7-day rolling mean."""
     dates = [d["date"] for d in daily]
@@ -340,17 +355,7 @@ def main() -> int:
     coverage_payload = build_coverage(inventory, cutoff)
 
     indicators = build_indicators(daily, monthly, registry, quality, coverage_payload)
-    processed = {r["date"] for r in daily}
-    available = set(coverage_payload.get("prod_dates", []))
-    freshness = {
-        "last_observed": max((r["date"] for r in daily if (r.get("unique_aircraft") or 0) > 0),
-                             default=None),
-        "last_processed": max(processed, default=None),
-        "last_available": max(available, default=None),
-        "coverage_pct": indicators["reporting_period"]["coverage_pct"],
-        "missing_archive_days": sorted(available - processed) if available else None,
-        "receiver_gap": "unknown",  # No independent receiver telemetry in the archive.
-    }
+    freshness = observation_status(daily, coverage_payload, indicators["reporting_period"]["coverage_pct"])
     coverage_payload["freshness"] = freshness
     write_json(static / "indicators.json", stamped(indicators))
     write_json(static / "daily.json", stamped(build_series(daily)))

@@ -64,6 +64,11 @@ if [[ "${WEEKLY_ARCHIVES:-0}" == "1" ]]; then
             --repo "$TRACKER_REPO" --target main --title "Airframe Flow · public data v1" \
             --notes "Rolling delayed bundle. Contains adsb.lol historical data under ODbL 1.0. See LICENSE-DATA.md and each site's api/v1/latest.json."
     fi
+    # Track the last native upload, never a dry run or subscriber snapshot.
+    previous="$ROOT/data/manifests/last-public-events.json"
+    mkdir -p "$(dirname "$previous")"
+    cp -f "$SRC/toulouse/api/v1/events.json" "$previous.tmp"
+    mv -f "$previous.tmp" "$previous"
 fi
 
 # Rolling release: create once (tag anchored at main), then replace the asset.

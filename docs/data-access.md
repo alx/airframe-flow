@@ -59,7 +59,10 @@ for downstream changes. The legacy full build does not publish these new feeds.
   capability and the daily map for simplified geometry.
 - **Toulouse events.json** is keyed by first observation date and address for
   F-WW/F-WZ registrations or by departure leg ID for candidate exits. An exit
-  remains an event after a return. Compare any two verified vintages with
+  remains an event after a return. Poll event-diff.json for changes since
+  the publisher's previous native upload. Apply only if base_sha256 matches
+  your cached events.json. On first run, publisher reset, rollback or missed
+  update, refresh the snapshot. Compare any two verified vintages with
   `python scripts/event_diff.py previous.json events.json` for JSON Lines
   additions, revisions and removals. A corrected ID produces removal and addition.
 - **Site data/quality.json and data/coverage.json** share freshness. The latest

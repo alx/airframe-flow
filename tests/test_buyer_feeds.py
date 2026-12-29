@@ -1,4 +1,3 @@
-import json
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -55,6 +54,19 @@ class BuyerFeeds(unittest.TestCase):
         self.assertFalse(list(changes(events, events)))
         self.assertEqual([x["action"] for x in changes({"a": 1, "b": 2}, {"b": 3, "c": 1})],
                          ["remove", "revise", "add"])
+
+    def test_event_delta_and_rollback(self):
+        previous = self.root / "previous.json"
+        feeds.save(self.api / "events.json", {})
+        feeds.save(previous, {"old": self.leg})
+        feeds.event_delta(self.api, previous, "2026-01-01")
+        delta = feeds.load(self.api / "event-diff.json")
+        self.assertEqual(delta["base_sha256"], feeds.digest(previous))
+        self.assertEqual(delta["changes"][0]["action"], "remove")
+        feeds.event_delta(self.api, previous, self.day)
+        delta = feeds.load(self.api / "event-diff.json")
+        self.assertIsNone(delta["base_sha256"])
+        self.assertEqual(delta["changes"], [])
 
     def test_overnight(self):
         row = dict(self.leg, arr_ts=1767225600)

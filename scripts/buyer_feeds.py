@@ -13,6 +13,11 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+if __package__:
+    from .event_diff import changes
+else:
+    from event_diff import changes
+
 SOURCE = "https://www.aerotime.aero/articles/airbus-aircraft-deliveries-orders-october-2026"
 GLOBAL = {f"2026-{i:02}": n for i, n in enumerate(
     [19, 35, 60, 67, 81, 89, 67, 57, 72, 74], 1)}
@@ -115,6 +120,19 @@ def write_legs(api, allowed, cutoff):
             writer.write_table(table)
 
 
+def event_delta(api, previous, cutoff):
+    current = load(api / "events.json")
+    old = load(previous) if previous.is_file() else {}
+    # Never reintroduce a withdrawn or embargoed vintage on rollback.
+    baseline = previous.is_file() and all(
+        date.fromisoformat(row["date"]).isoformat() < cutoff for row in old.values())
+    save(api / "event-diff.json", {
+        "base_sha256": digest(previous) if baseline else None,
+        "current_sha256": digest(api / "events.json"),
+        "changes": list(changes(old, current)) if baseline else [],
+    })
+
+
 def downloads(site, daily, industrial, result):
     data, api = site / "data", site / "api/v1"
     meta = daily["meta"]
@@ -132,7 +150,9 @@ def downloads(site, daily, industrial, result):
     if result:
         save(api / "backtest.json", result)
         save(api / "events.json", events(data, industrial, allowed))
-        names.extend(["backtest.json", "events.json"])
+        previous = site.parents[2] / "data/manifests/last-public-events.json"
+        event_delta(api, previous, cutoff)
+        names.extend(["backtest.json", "events.json", "event-diff.json"])
     hashes = {name: digest(api / name) for name in names}
     save(api / "latest.json", dict(schema_version=1, site=site.name, tier="public",
          cutoff=cutoff, freshness=load(data / "coverage.json")["freshness"],
@@ -168,6 +188,11 @@ def build(root):
         observed = escape(status["last_observed"] or "unknown")
         label = (f'<strong>{escape(site.name.title())}</strong> · Last observed {observed} UTC'
                  f' · Archive coverage {coverage} · Receiver gaps {escape(status["receiver_gap"])}')
+        missing = status.get("missing_archive_days")
+        if missing:
+            label += f" · {len(missing)} unprocessed archive days"
+        if root.name == "public":
+            label += " · 7-day delay"
         summaries.append(f'<div><a href="{escape(site.name)}/">{label}</a></div>')
         industrial = load(data / "industrial.json")
         result = comparison(daily, industrial) if site.name == "toulouse" else None

@@ -7,7 +7,7 @@ and [Mobile](https://airframe-flow.com/mobile/). Compare sites in the
 investigates Airbus, ATR, Boeing, COMAC and Embraer. A test candidate or cohort
 exit is an inference from adsb.lol observations. Only independent records can confirm a delivery.
 
-**[Download two synthetic CSV rows](https://raw.githubusercontent.com/alx/airframe-flow/main/docs/samples/legs.csv)**
+**[Download two synthetic CSV rows](docs/samples/legs.csv?raw=true)**
 · One observed leg per row · `leg_id, date, icao, registration, actype, dep_airport, arr_airport, quality, dep_ts, arr_ts`.
 Follow a tail across UTC days, keeping partial legs and unknown destinations visible.
 
