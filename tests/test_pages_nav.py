@@ -31,7 +31,7 @@ for (const name of ['home','blog','plane']) {
       if (!doc.querySelector('.teams a').offsetWidth) return;
       doc.querySelector('.feeds summary').click();
       const feeds = doc.querySelectorAll('.feeds a');
-      if (doc.querySelector('.teams').open || feeds.length !== 5 ||
+      if (doc.querySelector('.teams').open || feeds.length !== 6 ||
           !feeds[0].offsetWidth || feeds[0].getBoundingClientRect().right > width ||
           feeds[0].getBoundingClientRect().left < 0) return;
       frame.id = name + '-' + width;
