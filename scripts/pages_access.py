@@ -1,5 +1,12 @@
 """Add public access pages to the rolling release before sitemap validation."""
 import re
+from pathlib import Path
+
+if __package__:
+    from .customer_pages import pages, team_links
+else:
+    from customer_pages import pages, team_links
+
 from xml.etree import ElementTree as ET
 
 EMAIL = "alex@girard-davila.net"
@@ -16,11 +23,12 @@ def navigation(portal):
     if match:
         for slug, label in re.findall(r'<a href="?/([\w-]+)/"?>([^<]+)</a>', match[1]):
             code = AIRPORT_CODES.get(slug)
-            badge = f'<small>{code}</small>' if code else ''
+            badge = f' <small>{code}</small>' if code else ''
             airports.append(f'<a href="/{slug}/">{label}{badge}</a>')
     group = ('<span class="airport-links" role="group" aria-label="Airports">'
-             + ''.join(airports) + '</span>') if airports else ''
-    return group + '<span class="business-links">' + LINKS + '</span>' + SAMPLE
+             + ' '.join(airports) + '</span>') if airports else ''
+    teams = '<details class="teams"><summary>For teams</summary><div>' + team_links() + '</div></details>'
+    return group + '<div class="business-links">' + teams + LINKS + '</div>' + SAMPLE
 
 
 PAGES = {
@@ -40,6 +48,16 @@ PAGES = {
 <a href="mailto:{EMAIL}?subject=Airframe%20Flow%20correction">Report an issue →</a></section>
 <p>Email <a href="mailto:{EMAIL}">{EMAIL}</a></p>"""),
 }
+PAGES.update(pages())
+NAV_STYLE = '<style>' + Path(__file__).with_name("portal_nav.css").read_text() + '</style>'
+TOGGLE = """<script>
+const toggle = document.querySelector('.access-toggle');
+const menu = document.getElementById('access-menu');
+menu.classList.add('enhanced');
+toggle.addEventListener('click', () => {
+  toggle.setAttribute('aria-expanded', menu.classList.toggle('is-open'));
+});
+</script>"""
 STYLE = """
 *{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#12233f;font:17px/1.55 system-ui}
 header,footer{background:white}main,footer div{width:min(94%,960px);margin:auto}
@@ -53,6 +71,17 @@ article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px
 section{display:flex;flex-direction:column;background:white;border:1px solid #d5deed;border-radius:12px;padding:clamp(18px,3vw,34px)}
 h2{font-size:1.25rem;margin:0}strong{font-size:1.8rem;color:#2044ad}ul{padding-left:20px}
 section>a{margin-top:auto;padding-top:1rem}article>p{grid-column:1/-1;overflow-wrap:anywhere}
+.decision h2{font-size:1.55rem;line-height:1.22}.decision p{margin:16px 0 0}
+.scenario{background:#102e50;color:white;border:none}
+.scenario h2{color:#92e3ed;font-size:14px;text-transform:uppercase;letter-spacing:.08em}
+.scenario label{margin-top:20px;display:grid;grid-template-columns:1fr auto;font-size:15px;gap:5px}
+.scenario input{grid-row:2;grid-column:1/-1;width:100%;margin:0;accent-color:#7cdeef;height:28px}
+.scenario span{font-weight:700;font-variant-numeric:tabular-nums}
+.scenario p{margin:20px 0 0;padding-top:15px;border-top:1px solid #476180}
+.scenario output{font-size:2rem;font-weight:700}.scenario small{color:#cee1ef}
+.next-step{margin:0;font-size:15px}main h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.12}
+@media(max-width:550px){main{width:90%}article{gap:14px;margin-top:18px}}
+
 """
 
 
@@ -68,8 +97,9 @@ def install(root, base, tag):
         (folder / "index.html").write_text(f"""<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} | Airframe Flow</title><link rel="canonical" href="{url}">
-<meta name="description" content="{intro}"><style>{STYLE}</style><link rel="stylesheet" href="/reports-v1.css"></head>
-<body><header><div><a href="/">Airframe Flow</a><nav class="site-nav" aria-label="Primary">{nav}</nav></div></header>
+<meta name="description" content="{intro}"><style>{STYLE}</style>{NAV_STYLE}</head>
+<body><header><div><a href="/">Airframe Flow</a><button type="button" class="access-toggle" aria-expanded="false" aria-controls="access-menu">Menu</button>
+<nav id="access-menu" class="site-nav portal-menu access-nav" aria-label="Primary">{nav}</nav></div></header>{TOGGLE}
 <main><h1>{title}</h1><p>{intro}</p><article>{cards}</article></main>
 <footer><div><a href="/toulouse/methodology/">Methodology</a>
 <a href="/privacy/">Privacy</a></div></footer></body></html>""")
@@ -79,9 +109,15 @@ def install(root, base, tag):
     for page in root.rglob("index.html"):
         source = page.read_text()
         if page.parent in (root, root / "radar-demo"):
-            source = PRIMARY.sub(lambda m: m[0].split(">", 1)[0] + ">" + menu + "</nav>", source)
+            def replace_menu(match):
+                opening = match[0].split(">", 1)[0]
+                opening = re.sub(r'class="?site-nav"?', 'class="site-nav portal-menu"', opening)
+                return opening + ">" + menu + "</nav>"
+
+            source = PRIMARY.sub(replace_menu, source)
+            source = source.replace("</head>", NAV_STYLE + "</head>")
             if page.parent == root and not PRIMARY.search(source):
                 source = source.replace("</nav>", LINKS + "</nav>", 1)
         if 'site-footer' in source:
-            source = source.replace('</footer>', f'<div class="wrap" style="padding-block:1rem">{LINKS}</div></footer>')
+            source = source.replace('</footer>', f'<div class="wrap" style="padding-block:1rem;display:flex;flex-wrap:wrap;gap:16px">{team_links()} {LINKS}</div></footer>')
         page.write_text(source)

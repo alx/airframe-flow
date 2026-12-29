@@ -8,11 +8,22 @@ class AccessTest(unittest.TestCase):
     def test_routes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "index.html").write_text('<nav></nav><footer class="site-footer"></footer>')
+            (root / "index.html").write_text('<head></head><nav class=site-nav id=site-nav><a href=/toulouse/>Toulouse</a></nav><footer class="site-footer"></footer>')
             (root / "sitemap.xml").write_text(f'<urlset xmlns="{pages_seo.NS}"/>')
             pages_access.install(root, pages_seo.BASE, pages_seo.TAG)
             urls = dict(pages_seo.locations(root / "sitemap.xml"))
-            for slug in ("pricing", "contact"):
+            portal = (root / "index.html").read_text()
+            self.assertIn('Toulouse <small>LFBO</small>', portal)
+            self.assertIn('.site-nav .airport-links', portal)
+            self.assertNotIn('reports-v1.css', portal)
+            customers = ("lessors", "banks", "airlines", "suppliers")
+            for slug in ("pricing", "contact", *customers):
+                page = (root / slug / "index.html").read_text()
+                self.assertIn('aria-controls="access-menu"', page)
+                if slug in customers:
+                    self.assertIn("Illustrative scenario", page)
+                    self.assertEqual(page.count('type="range"'), 2)
+                    self.assertIn('href="/contact/"', page)
                 url = pages_seo.BASE + slug + "/"
                 self.assertIn(url, urls)
                 self.assertEqual(pages_seo.Head(root / slug / "index.html").canonicals, [url])
