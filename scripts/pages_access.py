@@ -4,10 +4,10 @@ import re
 from pathlib import Path
 
 if __package__:
-    from . import pages_blog
+    from . import pages_blog, pages_rss
     from .customer_pages import pages, team_links
 else:
-    import pages_blog
+    import pages_blog, pages_rss
     from customer_pages import pages, team_links
 
 from xml.etree import ElementTree as ET
@@ -53,7 +53,7 @@ def navigation(portal):
     group = ('<span class="airport-links" role="group" aria-label="Airports">'
              + ' '.join(airports) + '</span>') if airports else ''
     teams = '<details class="teams"><summary>For teams</summary><div>' + team_links() + '</div></details>'
-    return group + '<div class="business-links">' + teams + LINKS + '</div>' + SAMPLE
+    return group + '<div class="business-links">' + teams + LINKS + pages_rss.menu() + '</div>' + SAMPLE
 
 
 PAGES = {
@@ -78,23 +78,24 @@ TOGGLE = """<script>
 (() => {
   const button = document.querySelector('#af-header button');
   const menu = document.getElementById('access-menu');
-  const teams = menu.querySelector('.teams');
+  const dropdowns = [...menu.querySelectorAll('details')];
   menu.classList.add('enhanced');
   function openMenu(open) {
     menu.classList.toggle('is-open', open);
     button.setAttribute('aria-expanded', String(open));
-    if (!open) teams.open = false;
+    if (!open) dropdowns.forEach(d => d.open = false);
   }
   button.addEventListener('click', () => openMenu(!menu.classList.contains('is-open')));
   document.addEventListener('click', e => {
-    if (!teams.contains(e.target)) teams.open = false;
+    dropdowns.forEach(d => { if (!d.contains(e.target)) d.open = false; });
     if (!e.target.closest('#af-header')) openMenu(false);
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (teams.open) {
-      teams.open = false;
-      teams.querySelector('summary').focus();
+    const expanded = dropdowns.find(d => d.open);
+    if (expanded) {
+      expanded.open = false;
+      expanded.querySelector('summary').focus();
     } else if (menu.classList.contains('is-open')) {
       openMenu(false);
       button.focus();
@@ -138,7 +139,7 @@ def apply_header(source, parts, menu, labels):
         source = PRIMARY.sub(lambda _: replacement, source, count=1)
     else:
         source = re.sub(r'<body\b[^>]*>', lambda m: m[0] + replacement, source, count=1)
-    return source.replace("</head>", NAV_STYLE + "</head>", 1)
+    return source.replace("</head>", NAV_STYLE + pages_rss.discovery() + "</head>", 1)
 
 
 STYLE = """
