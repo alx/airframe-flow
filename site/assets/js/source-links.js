@@ -4,6 +4,7 @@
   const internal = new Set([clean(location.hostname), "airframe-flow.com"]);
   function decorate(link) {
     if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("data-source-link") ||
+        link.matches(".site-nav a.sample-primary") ||
         !["http:", "https:"].includes(link.protocol) || !link.hostname ||
         !link.textContent.trim()) return;
     const host = clean(link.hostname);

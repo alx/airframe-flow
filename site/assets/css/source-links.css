@@ -12,4 +12,3 @@ body a[data-source-link] .source-domain {
   color:inherit;
   overflow-wrap:anywhere;
 }
-body a.sample-primary[data-source-link] .source-domain {display:block;font-size:11px}
