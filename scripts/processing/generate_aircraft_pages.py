@@ -36,14 +36,14 @@ SHELL = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>__TITLE__ · Toulouse Airbus Flow Tracker</title>
+<title>__TITLE__ · __AIRPORT__ | Airframe Flow</title>
 <meta name="description" content="__DESC__">
 <link rel="canonical" href="__CANONICAL__">
 <meta property="og:type" content="article">
 <meta property="og:title" content="__TITLE__">
 <meta property="og:description" content="__DESC__">
 <meta property="og:url" content="__CANONICAL__">
-<meta property="og:site_name" content="Toulouse Airbus Industrial Flow Tracker">
+<meta property="og:site_name" content="Airframe Flow">
 <meta property="og:image" content="__OGIMAGE__">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -65,7 +65,7 @@ SHELL = """<!doctype html>
 </head>
 <body class="is-detail">
 <header class="site-header"><div class="wrap header-inner">
-<a class="brand" href="../../"><strong>Toulouse Airbus</strong> <em>Industrial Flow Tracker</em></a>
+<a class="brand" href="../../"><strong>Airframe Flow</strong> · __AIRPORT__</a>
 <a class="back-link" href="../../aircraft/">&larr; All aircraft</a>
 </div></header>
 <main class="site-main"><div class="wrap">
@@ -73,14 +73,14 @@ SHELL = """<!doctype html>
 </div></main>
 <section class="detail-cta"><div class="wrap">
 <div class="cta">
-<h2 class="cta-h">Get the daily Toulouse Airbus digest</h2>
-<p class="cta-lead">One email a day with the previous day's observed activity around Toulouse-Blagnac &mdash; new airframes, test flights, Beluga movements and the fleet roll-up.</p>
+<h2 class="cta-h">Get the daily __AIRPORT__ digest</h2>
+<p class="cta-lead">One email a day with the previous day's observed activity around __AIRPORT__ &mdash; new airframes, test flights, Beluga movements and the fleet roll-up.</p>
 <form class="cta-form" action="https://formspree.io/f/xjyrwwdg" method="POST">
 <label class="cta-label" for="cta-email">Email address</label>
 <div class="cta-field">
 <input class="cta-input" id="cta-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
 <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" class="cta-hp">
-<input type="hidden" name="_subject" value="Toulouse Airbus daily digest — subscribe">
+<input type="hidden" name="_subject" value="__AIRPORT__ daily digest — subscribe">
 <input type="hidden" name="source" value="/aircraft/__HEX__/">
 <button class="cta-submit" type="submit">Subscribe</button>
 </div>
@@ -186,10 +186,11 @@ def main():
         canonical = f"{SITE_URL}/aircraft/{icao}/"
         desc = (f"Observed activity for {reg}"
                 + (f" ({actype})" if actype else "")
-                + " around Toulouse-Blagnac: identity evidence, observations "
+                + " around __AIRPORT__: identity evidence, observations "
                   "and detected industrial events.")
         html = (SHELL.replace("__TITLE__", title)
                       .replace("__DESC__", esc(desc))
+                      .replace("__AIRPORT__", esc(_SITE.short_name))
                       .replace("__CANONICAL__", canonical)
                       .replace("__OGIMAGE__", f"{SITE_URL}/img/social-preview.svg")
                       .replace("__HEX__", icao)
