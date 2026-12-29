@@ -17,10 +17,16 @@ def layout(source, portal=False):
     source = re.sub(r'(<div class="?page-content"?>)\s*(<p>.*?</p>)(?=\s*</div>\s*</div>\s*</article>)',
                     lambda m: m[1] + fold(m) if '<h' not in m[2] and m[2].count('<p>') == 1 else m[0],
                     source, flags=re.S)
-    source = re.sub(r'<p class="?prediction-note"?>.*?</p>',
+    source = re.sub(r'<p class="?prediction-note"?>Estimates sum delivery probabilities.*?</p>',
                     lambda m: '<p class="prediction-note">Windows overlap. Coverage varies by horizon.</p>'
                     '<details><summary>How estimates are calculated</summary>' + m[0] + '</details>',
                     source, flags=re.S)
+    if 'compare-two-aircraft' in source:
+        source = source.replace(
+            'Searchable directory of industrial airframes, with classification and evidence.',
+            'Select a registration for activity and routes. '
+            '<a href="#compare-two-aircraft">Compare two aircraft ↓</a>')
+        source = re.sub(r'<p>Each aircraft record shows.*?</p>', '', source, flags=re.S)
     if not portal:
         return source
     source = re.sub(r'<p class="?hero-sub"?>We’ll add other manufacturers.*?</p>', '', source)
