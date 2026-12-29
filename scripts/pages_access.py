@@ -3,8 +3,10 @@ import re
 from pathlib import Path
 
 if __package__:
+    from . import pages_blog
     from .customer_pages import pages, team_links
 else:
+    import pages_blog
     from customer_pages import pages, team_links
 
 from xml.etree import ElementTree as ET
@@ -29,7 +31,7 @@ def contact_cards():
 
 
 
-LINKS = '<a href="/pricing/">Pricing</a> <a href="/contact/">Contact</a>'
+LINKS = '<a href="/blog/">Blog</a> <a href="/pricing/">Pricing</a> <a href="/contact/">Contact</a>'
 AIRPORT_CODES = {"toulouse": "LFBO", "mirabel": "CYMX", "mobile": "KBFM"}
 PRIMARY = re.compile(r'<nav\b[^>]*\bid="?site-nav"?[^>]*>(.*?)</nav>', re.S)
 SAMPLE = '<a href="/#sample">Free sample</a>'
@@ -63,6 +65,7 @@ PAGES = {
                 "Choose the topic that best matches your question.", contact_cards()),
 }
 PAGES.update(pages())
+PAGES.update(pages_blog.pages())
 NAV_STYLE = '<style>' + Path(__file__).with_name("portal_nav.css").read_text() + '</style>'
 TOGGLE = """<script>
 const toggle = document.querySelector('.access-toggle');
@@ -84,6 +87,8 @@ main{padding:clamp(2rem,6vw,5rem) 0}h1{font-size:clamp(2.4rem,6vw,4rem);line-hei
 article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:2rem}
 article>section{display:flex;flex-direction:column;background:white;border:1px solid #d5deed;border-radius:12px;padding:clamp(18px,3vw,34px)}
 h2{font-size:1.25rem;margin:0}article strong{font-size:1.8rem;color:#2044ad}ul{padding-left:20px}
+.byline{font-size:.875rem;font-weight:600;color:#126471;margin:0 0 1rem}
+.story{line-height:1.7}.story p{max-width:70ch;margin:0 0 1em}
 article>section>a{overflow-wrap:anywhere;margin-top:auto;padding-top:1rem}article>p{grid-column:1/-1;overflow-wrap:anywhere}
 .decision h2{font-size:1.55rem;line-height:1.22}.decision p{margin:16px 0 0}
 .scenario{background:#102e50;color:white;border:none}

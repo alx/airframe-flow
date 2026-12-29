@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "boeing-november-2026",
+    "date": "2026-12-08",
+    "publisher": "Reuters",
+    "source": "https://www.reuters.com/business/aerospace-defense/boeing-jetliner-deliveries-dip-november-2026-12-08/",
+    "title": "Boeing deliveries slowed in November",
+    "summary": "Boeing delivered 569 commercial aircraft in the first eleven months of 2026. November handovers fell from October, according to Reuters.",
+    "paragraphs": [
+      "The November slowdown leaves a question for fleet planners. Did expected handovers slip into December, or will airlines have to cover a longer gap? The monthly total alone cannot distinguish the two.",
+      "For an airline expecting a jet, the useful comparison is between the promised handover date and the last day it can accept the aircraft in time for scheduled service. Crew training and entry into service can leave little room for a late arrival."
+    ]
+  },
+  {
+    "slug": "airbus-december-2026-delivery-target",
+    "date": "2026-12-07",
+    "publisher": "Reuters",
+    "source": "https://www.reuters.com/business/aerospace-defense/airbus-delivers-88-aircraft-november-facing-record-year-end-sprint-2026-12-07/",
+    "title": "Airbus needed 161 December deliveries to reach 870",
+    "summary": "Airbus delivered 88 aircraft in November, bringing its 2026 total to 709. Reaching the annual target would require 73 more handovers in December than in November.",
+    "paragraphs": [
+      "That works out to just over five handovers per calendar day across the Airbus network. The figure describes the pace required to hit the target. Actual deliveries can cluster in the final days of the month.",
+      "For a lessor, the timing matters because a handover that slips into January can move the first rent payment into the next financial year. A test flight at Toulouse can help flag an aircraft for follow-up, but only a confirmed handover closes the gap to 870."
+    ]
+  }
+]
