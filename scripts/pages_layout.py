@@ -50,12 +50,31 @@ def layout(source, portal=False):
     return source
 
 
+def source_assets(root):
+    """The rolling archive may predate the Hugo link hook and its assets."""
+    assets = Path(__file__).resolve().parents[1] / "site/assets"
+    tags = {}
+    for ext, marker, template in (
+        ("css", "data-source-styles", '<link rel="stylesheet" data-source-styles href="/{}">'),
+        ("js", "data-source-script", '<script defer data-source-script src="/{}"></script>'),
+    ):
+        data = (assets / ext / f"source-links.{ext}").read_bytes()
+        name = f"source-links-{hashlib.sha256(data).hexdigest()[:12]}.{ext}"
+        (root / name).write_bytes(data)
+        tags[marker] = template.format(name)
+    return tags
+
+
 def install(root):
+    tags = source_assets(root)
     (root / REPORTS).write_bytes(CSS)
     for page in root.rglob('index.html'):
         if page.parent.parent.name == 'aircraft':
             continue
         source = page.read_text()
         updated = layout(source, page == root / 'index.html')
+        for marker, tag in tags.items():
+            if marker not in updated:
+                updated = updated.replace('</head>', tag + '</head>', 1)
         if updated != source:
             page.write_text(updated)

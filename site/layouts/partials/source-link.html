@@ -1,0 +1,6 @@
+{{- /* Text may be rendered Markdown or a plain string. Let Hugo escape plain text. */ -}}
+{{- $url := urls.Parse (.href | default "") -}}
+{{- $host := strings.TrimPrefix "www." (lower $url.Hostname) -}}
+{{- $local := strings.TrimPrefix "www." (lower (urls.Parse site.BaseURL).Hostname) -}}
+{{- $external := and $host (in (slice "" "https" "http") (lower $url.Scheme)) (ne $host $local) (ne $host "airframe-flow.com") -}}
+<a href="{{ .href }}"{{ with .title }} title="{{ . }}"{{ end }}{{ if $external }} data-source-link="true"{{ end }}>{{ .text }}{{ if $external }} <span class="source-domain">[{{ $host }}]</span>{{ end }}</a>{{- "" -}}

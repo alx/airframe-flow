@@ -1,0 +1,15 @@
+body a[data-source-link],body a[data-source-link]:hover {
+  text-decoration-line:underline;
+  text-decoration-style:dotted;
+  text-decoration-thickness:1px;
+  text-underline-offset:.2em;
+  overflow-wrap:anywhere;
+}
+body a[data-source-link] .source-domain {
+  font:500 .84em/1.35 system-ui,sans-serif;
+  letter-spacing:normal;
+  text-transform:none;
+  color:inherit;
+  overflow-wrap:anywhere;
+}
+body a.sample-primary[data-source-link] .source-domain {display:block;font-size:11px}
