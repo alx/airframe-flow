@@ -446,7 +446,10 @@ def main() -> int:
     save_json(manifest_path, manifest)
     if not args.keep_parts:
         for p in parts:
-            p.unlink(missing_ok=True)
+            # A single-part release's asset name IS the tar name: never
+            # unlink the assembled tar before extracting it.
+            if p != tar_path:
+                p.unlink(missing_ok=True)
 
     if args.extract:
         dest = raw_dir / "extracted"
