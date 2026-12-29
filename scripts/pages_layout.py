@@ -1,6 +1,6 @@
 """Condense the published reports without changing their data or chart markup."""
 import re
-import shutil
+import hashlib
 from pathlib import Path
 
 
@@ -8,10 +8,14 @@ def fold(match):
     return '<details class="reading"><summary>Data sources and limitations</summary>' + match[0] + '</details>'
 
 
+CSS = Path(__file__).with_name('reports.css').read_bytes()
+REPORTS = 'reports-' + hashlib.sha256(CSS).hexdigest()[:12] + '.css'
+
+
 def layout(source, portal=False):
     if 'site-footer' not in source or 'is-detail' in source:
         return source
-    source = source.replace('</head>', '<link rel="stylesheet" href="/reports-v1.css"></head>')
+    source = source.replace('</head>', f'<link rel="stylesheet" href="/{REPORTS}"></head>')
     source = re.sub(r'<div class="?footer-grid"?>.*?</div>\s*</div>(?=\s*<p class="?footer-meta)',
                     fold, source, flags=re.S)
     source = re.sub(r'(<div class="?page-content"?>)\s*(<p>.*?</p>)(?=\s*</div>\s*</div>\s*</article>)',
@@ -47,7 +51,7 @@ def layout(source, portal=False):
 
 
 def install(root):
-    shutil.copyfile(Path(__file__).with_name('reports.css'), root / 'reports-v1.css')
+    (root / REPORTS).write_bytes(CSS)
     for page in root.rglob('index.html'):
         if page.parent.parent.name == 'aircraft':
             continue
