@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import shutil
 if __package__:
     from .brevo_embed import embed
 else:
@@ -17,16 +18,31 @@ ANOMALY_FORM = "https://5e92efa2.sibforms.com/serve/MUIFAEpkEz2ktdcz3LicS5zeEHBB
 CTA = re.compile(r'<section class=(?:"section section-cta" aria-labelledby="?cta-h"?|"detail-cta")>.*?</section>', re.S)
 
 
+def aircraft_signup(html, replacement):
+    """Also support rolling bundles built before the form moved below main."""
+    html, count = CTA.subn("", html)
+    if count != 1 or html.count("</main>") != 1:
+        raise ValueError("Check aircraft signup placement")
+    return html.replace("</main>", "</main>" + replacement)
+
+
 def prepare(root, url):
     url = url or TOPICS_FORM
     if url.replace("/v2/serve/", "/serve/") in (WEEKLY_FORM, RISK_FORM, ANOMALY_FORM):
         raise ValueError("Expected a multi-list signup form")
     replacement = embed(url)
+    static = Path(__file__).resolve().parents[1] / "site/static"
+    for asset in ("js/detail.js", "css/detail.css"):
+        for target in root.glob("*/" + asset):
+            shutil.copyfile(static / asset, target)
     count = 0
     for page in root.rglob("index.html"):
         html = page.read_text()
         if 'id=cta-email' in html or 'id="cta-email"' in html:
-            html, changed = CTA.subn(lambda m: replacement if "cta-email" in m[0] else m[0], html)
+            if 'class="detail-cta"' in html:
+                html, changed = aircraft_signup(html, replacement), 1
+            else:
+                html, changed = CTA.subn(lambda m: replacement if "cta-email" in m[0] else m[0], html)
             if changed != 1 or "cta-email" in html:
                 raise ValueError(f"Check signup markup in {page}")
             count += 1

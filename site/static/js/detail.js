@@ -70,7 +70,7 @@
     ]));
     header.appendChild(el("div", { class: "ad-badges" }, [
       el("span", { class: "badge badge-cat" }, [(a.category || "other").replace(/_/g, " ")]),
-      el("span", { class: "badge badge-conf-" + (a.confidence || "UNKNOWN") }, [a.confidence || "UNKNOWN"])
+      el("span", { class: "badge badge-conf-" + (a.confidence || "UNKNOWN") }, ["Classification · " + (a.confidence || "UNKNOWN")])
     ]));
     var calls = (a.callsigns || "").split("|").filter(Boolean).slice(0, 6).join(", ");
     header.appendChild(el("div", { class: "ad-hex" }, [
@@ -87,19 +87,36 @@
     }
     host.appendChild(header);
 
-    // --- evidence ---
-    if (a.evidence) {
-      host.appendChild(el("div", { class: "evidence" }, [
-        el("strong", {}, ["Classification evidence: "]),
-        document.createTextNode(a.evidence)
+    var itin = data.itinerary;
+    var ordered = events.slice().sort(function (x, y) {
+      return (y.date || "").localeCompare(x.date || "");
+    });
+    var tests = new Set(events.filter(function (e) {
+      return e.type === "test_flight_candidate" && e.date;
+    }).map(function (e) { return e.date; }));
+    var latest = ordered[0];
+    host.appendChild(el("div", { class: "stats snapshot" }, [
+      stat("Last seen · UTC", dt(a.last_ts)),
+      stat("First seen · UTC", dt(a.first_ts)),
+      stat("Days observed", fmt(a.days_observed)),
+      a.category === "beluga" ? stat("Departures", fmt(itin && itin.n_departures))
+        : stat("Candidate test days", fmt(tests.size))
+    ]));
+    if (latest) {
+      host.appendChild(el("p", { class: "recent" }, [
+        el("strong", {}, ["Latest recorded event · "]),
+        latest.date || "Undated", " · ", TYPE_LABEL[latest.type] || latest.type || "Activity",
+        latest.callsign ? " · " + latest.callsign : ""
       ]));
     }
-
-    // --- activity stats ---
-    host.appendChild(el("div", { class: "stats" }, [
-      stat("First seen", dt(a.first_ts)),
-      stat("Last seen", dt(a.last_ts)),
-      stat("Days observed", fmt(a.days_observed)),
+    host.appendChild(el("p", { class: "itin-note" }, [
+      "ADS-B coverage is incomplete. Observations alone cannot confirm a delivery or a delay."
+    ]));
+    var evidence = el("details", {}, [el("summary", {}, ["Classification and signal quality"])]);
+    if (a.evidence) {
+      evidence.appendChild(el("p", { class: "evidence" }, [a.evidence]));
+    }
+    evidence.appendChild(el("div", { class: "stats" }, [
       stat("Total points", fmt(a.points)),
       stat("Local points", fmt(a.local_points)),
       stat("Min distance", a.min_dist_km != null ? a.min_dist_km.toFixed(2) + " km" : "—"),
@@ -109,12 +126,14 @@
     // --- lifecycle ---
     // Built from the per-aircraft itinerary (computed from full-trace O/D, so
     // destinations outside Toulouse are real observations, not guesses).
-    var itin = data.itinerary;
+    host.appendChild(evidence);
     if (itin) {
-      host.appendChild(el("h2", { class: "section-title" },
-        ["Lifecycle and routes"]));
+      var routesPanel = el("details", {}, [
+        el("summary", {}, ["Activity periods and routes"])
+      ]);
+      host.appendChild(routesPanel);
 
-      host.appendChild(el("div", { class: "stats" }, [
+      routesPanel.appendChild(el("div", { class: "stats" }, [
         stat("First observed", itin.first_seen || "—"),
         stat("Last observed", itin.last_seen || "—"),
         stat("Active days", fmt(itin.active_days)),
@@ -134,7 +153,7 @@
             el("div", { class: "t-meta" }, [per.days + " active day" + (per.days === 1 ? "" : "s")])
           ]));
         });
-        host.appendChild(el("div", { class: "itinerary-block" }, [
+        routesPanel.appendChild(el("div", { class: "itinerary-block" }, [
           el("h3", { class: "section-sub" }, ["Activity periods"]),
           pul
         ]));
@@ -162,15 +181,15 @@
       var arrs = airportList("Arrived at", itin.arrival_airports);
       if (deps) routes.appendChild(deps);
       if (arrs) routes.appendChild(arrs);
-      if (deps || arrs) host.appendChild(routes);
+      if (deps || arrs) routesPanel.appendChild(routes);
 
-      // Observations outside Toulouse: the lifecycle element ordinary trackers
+      // Observations outside the local airport: the lifecycle element ordinary trackers
       // cannot provide. A missing airport means "not observed", not "never went".
       if (itin.observed_elsewhere && itin.observed_elsewhere.length) {
-        host.appendChild(el("div", { class: "itinerary-block" }, [
+        routesPanel.appendChild(el("div", { class: "itinerary-block" }, [
           el("h3", { class: "section-sub" }, ["Observed elsewhere"]),
           el("p", { class: "itin-note" }, [
-            "Airports this aircraft was seen at outside Toulouse. ADS-B coverage " +
+            "Airports this aircraft was seen at outside the local airport. ADS-B coverage " +
             "is incomplete, so an absent airport means it was not observed, not that it never went there."
           ]),
           el("div", { class: "chip-row" }, itin.observed_elsewhere.map(function (code) {
@@ -180,7 +199,7 @@
       }
 
       if (itin.callsigns && itin.callsigns.length) {
-        host.appendChild(el("div", { class: "itinerary-block" }, [
+        routesPanel.appendChild(el("div", { class: "itinerary-block" }, [
           el("h3", { class: "section-sub" }, ["Callsigns observed"]),
           el("div", { class: "chip-row" }, itin.callsigns.map(function (cs) {
             return el("span", { class: "ap-chip" }, [cs]);
@@ -198,10 +217,9 @@
       ]));
     } else {
       var ul = el("ul", { class: "timeline" });
-      events.slice().sort(function (x, y) {
-        return (y.date || "").localeCompare(x.date || "");
-      }).forEach(function (ev) {
-        ul.appendChild(el("li", {}, [
+      var archive = el("ul", { class: "timeline" });
+      ordered.forEach(function (ev, i) {
+        (i < 5 ? ul : archive).appendChild(el("li", {}, [
           el("div", { class: "t-date" }, [ev.date || ""]),
           el("div", { class: "t-type t-type-" + (ev.type || "") },
             [TYPE_LABEL[ev.type] || ev.type || "event"]),
@@ -212,6 +230,11 @@
         ]));
       });
       host.appendChild(ul);
+      if (ordered.length > 5) {
+        host.appendChild(el("details", {}, [
+          el("summary", {}, ["Earlier events (" + (ordered.length - 5) + ")"]), archive
+        ]));
+      }
     }
   }
 
