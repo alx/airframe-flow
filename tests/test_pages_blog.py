@@ -43,3 +43,13 @@ class BlogTest(unittest.TestCase):
                 path.write_text(json.dumps(batch))
                 with self.assertRaises(ValueError):
                     pages_blog.pages(path)
+
+    def test_briefing_evidence(self):
+        block = dict(heading="A & B", text="<text>", rows=[["<name>", "4", "5", "6"]],
+                     links=[["<source>", "https://example.org/"]])
+        story = pages_blog.paragraph(block)
+        self.assertIn("<h2>A &amp; B</h2>", story)
+        self.assertIn("&lt;name&gt;", story)
+        self.assertIn("&lt;source&gt;", story)
+        with self.assertRaises(ValueError):
+            pages_blog.paragraph(dict(block, links=[["bad", "javascript:bad"]]))
