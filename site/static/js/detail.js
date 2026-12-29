@@ -48,6 +48,160 @@
     first_observation: "First observation"
   };
 
+  // UTC days, Monday first. Keep quarter boundaries explicit so the same
+  // calendar can wrap to one column on a phone without horizontal scrolling.
+  function calendarDays(year, events) {
+    const byDate = new Map();
+    for (const event of events) {
+      if (!byDate.has(event.date)) byDate.set(event.date, []);
+      byDate.get(event.date).push(event);
+    }
+    const days = [];
+    let week;
+    for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += 86400000) {
+      const date = new Date(t);
+      const key = date.toISOString().slice(0, 10);
+      const month = date.getUTCMonth();
+      const weekday = (date.getUTCDay() + 6) % 7;
+      if (month % 3 === 0 && date.getUTCDate() === 1) week = 0;
+      else if (weekday === 0) week++;
+      days.push({ key, month, weekday, week, events: byDate.get(key) || [] });
+    }
+    return days;
+  }
+
+  function eventList(rows) {
+    const list = el("ul", { class: "timeline" });
+    for (const ev of rows) {
+      list.appendChild(el("li", {}, [
+        el("div", { class: "t-date" }, [ev.date || ""]),
+        el("div", { class: "t-type t-type-" + (ev.type || "") },
+          [TYPE_LABEL[ev.type] || ev.type || "event"]),
+        el("div", { class: "t-meta" }, [
+          (ev.callsign ? ev.callsign + " · " : "") + fmt(ev.points) + " pts" +
+          (ev.min_dist_km != null ? " · " + ev.min_dist_km.toFixed(2) + " km" : "")
+        ])
+      ]));
+    }
+    return list;
+  }
+
+  function eventCalendar(host, ordered) {
+    const results = el("div", { class: "day-results" });
+    const status = el("span", { role: "status" });
+    const reset = el("button", { type: "button" }, ["All dates"]);
+    const heading = el("div", { class: "day-heading" }, [status, reset]);
+    let selected;
+    function show(day) {
+      if (selected) selected.setAttribute("aria-pressed", "false");
+      reset.hidden = !day;
+      if (day) {
+        status.textContent = day.key + " · " + countLabel(day.events.length);
+        results.replaceChildren(eventList(day.events));
+      } else {
+        status.textContent = "Latest events";
+        results.replaceChildren(eventList(ordered.slice(0, 5)));
+        if (ordered.length > 5) {
+          results.appendChild(el("details", {}, [
+            el("summary", {}, ["Earlier events (" + (ordered.length - 5) + ")"]),
+            eventList(ordered.slice(5))
+          ]));
+        }
+      }
+    }
+    function countLabel(n) {
+      return n + (n === 1 ? " event" : " events");
+    }
+    reset.onclick = function () {
+      show(null);
+      selected.focus();
+      selected.scrollIntoView({ block: "nearest" });
+    };
+    const years = [...new Set(ordered.map(e => e.date)
+      .filter(d => /^[1-9]\d{3}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d)) &&
+        new Date(d).toISOString().slice(0, 10) === d)
+      .map(d => d.slice(0, 4)))].sort().reverse();
+    if (years.length) {
+      const year = el("select", { "aria-label": "Event year" },
+        years.map(y => el("option", { value: y }, [y])));
+      const total = el("strong");
+      const grid = el("div", { class: "heat-grid" });
+      const legend = el("div", { class: "heat-key" }, ["Events/day"]);
+      ["No record", "1", "2", "3+"].forEach((label, i) => {
+        legend.appendChild(el("span", {}, [el("i", { "data-level": i }), label]));
+      });
+      const panel = el("section", { class: "event-calendar", "aria-label": "Event calendar" }, [
+        el("div", { class: "heat-summary" }, [total, years.length > 1 ? year : null]),
+        grid, legend,
+        el("p", { class: "itin-note" }, [
+          "Select a coloured day to see its events (UTC). A blank day may reflect missing coverage."
+        ])
+      ]);
+      host.appendChild(panel);
+      function draw() {
+        const days = calendarDays(Number(year.value), ordered);
+        const active = days.filter(d => d.events.length);
+        total.textContent = year.value + " · " + active.length + (active.length === 1 ? " day" : " days") + " with events";
+        grid.replaceChildren();
+        const buttons = [];
+        let quarter;
+        for (const day of days) {
+          if (day.week === 0 && day.key.endsWith("-01")) {
+            quarter = el("div", { class: "heat-quarter" });
+            grid.appendChild(quarter);
+            ["Mon", "Wed", "Fri", "Sun"].forEach((name, i) => {
+              quarter.appendChild(el("span", { style: "grid-area:" + (2 + i * 2) + "/1" }, [name]));
+            });
+          }
+          const column = day.week + 2;
+          if (day.key.endsWith("-01")) {
+            const month = new Date(day.key).toLocaleString("en-GB", { month: "short", timeZone: "UTC" });
+            quarter.appendChild(el("b", { style: "grid-area:1/" + column + "/2/span 2" }, [month]));
+          }
+          const n = day.events.length;
+          const attrs = {
+            style: "grid-area:" + (day.weekday + 2) + "/" + column,
+            "data-level": Math.min(n, 3),
+            title: day.key + " · " + (n ? countLabel(n) : "No recorded events")
+          };
+          if (!n) {
+            quarter.appendChild(el("i", attrs));
+            continue;
+          }
+          const cell = el("button", { ...attrs, type: "button", "aria-label": attrs.title,
+            "aria-pressed": "false", tabindex: "-1" });
+          cell.onclick = function () {
+            show(day);
+            selected = cell;
+            cell.setAttribute("aria-pressed", "true");
+            if (results.getBoundingClientRect().bottom > window.innerHeight) {
+              heading.scrollIntoView({ block: "center" });
+            }
+          };
+          const index = buttons.length;
+          cell.onfocus = function () {
+            buttons.forEach(b => { b.tabIndex = b === cell ? 0 : -1; });
+          };
+          cell.onkeydown = function (e) {
+            const next = { ArrowLeft: index - 1, ArrowRight: index + 1,
+              Home: 0, End: buttons.length - 1 }[e.key];
+            if (next !== undefined) {
+              e.preventDefault();
+              if (buttons[next]) buttons[next].focus();
+            }
+          };
+          buttons.push(cell);
+          quarter.appendChild(cell);
+        }
+        buttons[buttons.length - 1].tabIndex = 0;
+      }
+      year.onchange = function () { show(null); draw(); };
+      draw();
+    }
+    host.append(heading, results);
+    show(null);
+  }
+
   function render() {
     var host = document.getElementById("detail");
     var dataEl = document.getElementById("ac-data");
@@ -216,28 +370,14 @@
         "No events recorded for this aircraft in the processed window."
       ]));
     } else {
-      var ul = el("ul", { class: "timeline" });
-      var archive = el("ul", { class: "timeline" });
-      ordered.forEach(function (ev, i) {
-        (i < 5 ? ul : archive).appendChild(el("li", {}, [
-          el("div", { class: "t-date" }, [ev.date || ""]),
-          el("div", { class: "t-type t-type-" + (ev.type || "") },
-            [TYPE_LABEL[ev.type] || ev.type || "event"]),
-          el("div", { class: "t-meta" }, [
-            (ev.callsign ? ev.callsign + " · " : "") + fmt(ev.points) + " pts" +
-            (ev.min_dist_km != null ? " · " + ev.min_dist_km.toFixed(2) + " km" : "")
-          ])
-        ]));
-      });
-      host.appendChild(ul);
-      if (ordered.length > 5) {
-        host.appendChild(el("details", {}, [
-          el("summary", {}, ["Earlier events (" + (ordered.length - 5) + ")"]), archive
-        ]));
-      }
+      eventCalendar(host, ordered);
     }
   }
 
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { calendarDays };
+    return;
+  }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", render);
   } else {
