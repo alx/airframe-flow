@@ -36,6 +36,15 @@ class AccessTest(unittest.TestCase):
                 self.assertEqual(pages_seo.Head(root / slug / "index.html").canonicals, [url])
                 self.assertIn(f'/{slug}/', (root / "index.html").read_text())
 
+    def test_team_contact_links(self):
+        title, intro, cards = pages_access.PAGES["contact"]
+        self.assertIn("Airframe Flow team", title)
+        self.assertNotIn("Alexandre Girard", title + intro + cards)
+        self.assertNotIn("girard-davila.net", cards)
+        for topic in ("sales", "research", "corrections", "press", "contact"):
+            address = f"{topic}@airframe-flow.com"
+            self.assertIn(f'href="mailto:{address}">{address}</a>', cards)
+
     def test_nav_uses_published_airports_in_order(self):
         portal = ('<nav class=site-nav id=site-nav><a href=/#sample>Free sample</a>'
                   '<a href=/mirabel/>Mirabel</a><a href="/mobile/">Mobile</a></nav>')
