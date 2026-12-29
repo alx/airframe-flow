@@ -68,8 +68,8 @@ def pages():
 <p>{metric}</p><output aria-live="polite"></output><small>{note}</small>
 <noscript>Enable JavaScript to calculate this example.</noscript></section>
 <p class="next-step">Observations cannot confirm a handover date. <a href="/contact/">Discuss your coverage needs →</a></p>{CALCULATOR}"""
-        yield slug, (f"Airframe Flow for {team.lower()}", intro, cards)
+        yield f"customers/{slug}", (f"Airframe Flow for {team.lower()}", intro, cards)
 
 
 def team_links():
-    return ' '.join(f'<a href="/{slug}/">{case[0]}</a>' for slug, case in CASES.items())
+    return ' '.join(f'<a href="/customers/{slug}/">{case[0]}</a>' for slug, case in CASES.items())

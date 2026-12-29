@@ -18,9 +18,16 @@ class AccessTest(unittest.TestCase):
             self.assertNotIn('reports-v1.css', portal)
             customers = ("lessors", "banks", "airlines", "suppliers")
             for slug in ("pricing", "contact", *customers):
+                if slug in customers:
+                    legacy = root / slug / "index.html"
+                    self.assertTrue(pages_seo.Head(legacy).noindex)
+                    self.assertNotIn(pages_seo.BASE + slug + "/", urls)
+                    slug = "customers/" + slug
+                    self.assertIn(f'content="0;url=/{slug}/"', legacy.read_text())
+                    self.assertNotIn(f'href="/{legacy.parent.name}/"', portal)
                 page = (root / slug / "index.html").read_text()
                 self.assertIn('aria-controls="access-menu"', page)
-                if slug in customers:
+                if slug.startswith("customers/"):
                     self.assertIn("Illustrative scenario", page)
                     self.assertEqual(page.count('type="range"'), 2)
                     self.assertIn('href="/contact/"', page)

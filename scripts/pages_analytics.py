@@ -1,6 +1,6 @@
 """Replace the publisher's shared tag in the production Pages copy only."""
 import re
-import shutil
+import hashlib
 import sys
 from pathlib import Path
 
@@ -12,7 +12,9 @@ TAG = re.compile(
     + SHARED + r'"></script>\s*<script>\s*window\.dataLayer\s*=[^<]*?' + SHARED
     + r'[^<]*</script>'
 )
-LOADER = f'<script defer src="/analytics-v2.js" data-measurement="{ID}" data-container="{CONTAINER}"></script>'
+SCRIPT = Path(__file__).with_name("pages_analytics.js").read_bytes()
+ASSET = f"analytics-{hashlib.sha256(SCRIPT).hexdigest()[:12]}.js"
+LOADER = f'<script defer src="/{ASSET}" data-measurement="{ID}" data-container="{CONTAINER}"></script>'
 
 
 def notice(html):
@@ -45,7 +47,9 @@ padding:9px 16px;border-radius:6px;text-align:center;text-decoration:none}
 
 
 def prepare(root):
-    shutil.copyfile(Path(__file__).with_name("pages_analytics.js"), root / "analytics-v2.js")
+    (root / ASSET).write_bytes(SCRIPT)
+    # Older cached HTML still references this path.
+    (root / "analytics-v2.js").write_bytes(SCRIPT)
     pages = list(root.rglob("*.html"))
     for path in pages:
         html = path.read_text(encoding="utf-8")
@@ -53,7 +57,7 @@ def prepare(root):
             html = notice(html)
         html, count = TAG.subn("", html)
         if (count > 1 or SHARED in html or "googletagmanager.com" in html
-                or "analytics-v2.js" in html or html.count("</body>") != 1):
+                or ASSET in html or "analytics-v2.js" in html or html.count("</body>") != 1):
             raise ValueError(f"Unexpected analytics markup in {path}")
         html = html.replace("</head>", STYLE + "</head>")
         path.write_text(html.replace("</body>", LOADER + "</body>"), encoding="utf-8")
