@@ -23,7 +23,9 @@ class AnalyticsTests(unittest.TestCase):
             self.assertNotIn(ga.SHARED, html)
             self.assertNotIn("googletagmanager", html)
             self.assertEqual(html.count(ga.LOADER), 1)
-            self.assertTrue((self.root / "analytics-v2.js").exists())
+            self.assertIn(ga.ASSET, html)
+            self.assertEqual((self.root / ga.ASSET).read_bytes(), ga.SCRIPT)
+            self.assertEqual((self.root / "analytics-v2.js").read_bytes(), ga.SCRIPT)
 
     def test_unrecognized_tag_blocks_upload(self):
         self.page.write_text(f"<script>{ga.SHARED}</script><body></body>")

@@ -68,9 +68,9 @@ header .site-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-siz
 header>div>a{margin-right:auto;text-decoration:none;font-size:1.2rem;color:#12233f}a:hover,[aria-current]{text-decoration:underline}
 main{padding:clamp(2rem,6vw,5rem) 0}h1{font-size:clamp(2.4rem,6vw,4rem);line-height:1;margin:0}
 article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:2rem}
-section{display:flex;flex-direction:column;background:white;border:1px solid #d5deed;border-radius:12px;padding:clamp(18px,3vw,34px)}
-h2{font-size:1.25rem;margin:0}strong{font-size:1.8rem;color:#2044ad}ul{padding-left:20px}
-section>a{margin-top:auto;padding-top:1rem}article>p{grid-column:1/-1;overflow-wrap:anywhere}
+article>section{display:flex;flex-direction:column;background:white;border:1px solid #d5deed;border-radius:12px;padding:clamp(18px,3vw,34px)}
+h2{font-size:1.25rem;margin:0}article strong{font-size:1.8rem;color:#2044ad}ul{padding-left:20px}
+article>section>a{margin-top:auto;padding-top:1rem}article>p{grid-column:1/-1;overflow-wrap:anywhere}
 .decision h2{font-size:1.55rem;line-height:1.22}.decision p{margin:16px 0 0}
 .scenario{background:#102e50;color:white;border:none}
 .scenario h2{color:#92e3ed;font-size:14px;text-transform:uppercase;letter-spacing:.08em}
@@ -92,7 +92,15 @@ def install(root, base, tag):
     for slug, (title, intro, cards) in PAGES.items():
         url = base + slug + "/"
         folder = root / slug
-        folder.mkdir(exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
+        if slug.startswith("customers/"):
+            legacy = root / folder.name
+            legacy.mkdir(exist_ok=True)
+            (legacy / "index.html").write_text(f"""<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><title>{title} | Airframe Flow</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="{url}">
+<meta http-equiv="refresh" content="0;url=/{slug}/"></head>
+<body><a href="/{slug}/">Continue to {title}</a></body></html>""")
         nav = menu.replace(f'href="/{slug}/"', f'aria-current="page" href="/{slug}/"')
         (folder / "index.html").write_text(f"""<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
