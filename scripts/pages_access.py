@@ -1,4 +1,5 @@
 """Add public access pages to the rolling release before sitemap validation."""
+import hashlib
 import re
 from pathlib import Path
 
@@ -37,15 +38,18 @@ PRIMARY = re.compile(r'<nav\b[^>]*\bid="?site-nav"?[^>]*>(.*?)</nav>', re.S)
 SAMPLE = '<a href="/#sample">Free sample</a>'
 
 
-def navigation(portal):
+def airport_labels(portal):
     """Use only the airports actually linked by the published portal."""
     match = PRIMARY.search(portal)
+    return dict(re.findall(r'<a href="?/([\w-]+)/"?>([^<]+)</a>', match[1])) if match else {}
+
+
+def navigation(portal):
     airports = []
-    if match:
-        for slug, label in re.findall(r'<a href="?/([\w-]+)/"?>([^<]+)</a>', match[1]):
-            code = AIRPORT_CODES.get(slug)
-            badge = f' <small>{code}</small>' if code else ''
-            airports.append(f'<a href="/{slug}/">{label}{badge}</a>')
+    for slug, label in airport_labels(portal).items():
+        code = AIRPORT_CODES.get(slug)
+        badge = f' <small>{code}</small>' if code else ''
+        airports.append(f'<a href="/{slug}/">{label}{badge}</a>')
     group = ('<span class="airport-links" role="group" aria-label="Airports">'
              + ' '.join(airports) + '</span>') if airports else ''
     teams = '<details class="teams"><summary>For teams</summary><div>' + team_links() + '</div></details>'
@@ -66,23 +70,82 @@ PAGES = {
 }
 PAGES.update(pages())
 PAGES.update(pages_blog.pages())
-NAV_STYLE = '<style>' + Path(__file__).with_name("portal_nav.css").read_text() + '</style>'
+NAV_CSS = Path(__file__).with_name("portal_nav.css").read_bytes()
+NAV_FILE = "navigation-" + hashlib.sha256(NAV_CSS).hexdigest()[:12] + ".css"
+NAV_STYLE = f'<link rel="stylesheet" href="/{NAV_FILE}">'
+HEADER = re.compile(r'<header\b[^>]*>.*?</header>', re.S)
 TOGGLE = """<script>
-const toggle = document.querySelector('.access-toggle');
-const menu = document.getElementById('access-menu');
-menu.classList.add('enhanced');
-toggle.addEventListener('click', () => {
-  toggle.setAttribute('aria-expanded', menu.classList.toggle('is-open'));
-});
+(() => {
+  const button = document.querySelector('#af-header button');
+  const menu = document.getElementById('access-menu');
+  const teams = menu.querySelector('.teams');
+  menu.classList.add('enhanced');
+  function openMenu(open) {
+    menu.classList.toggle('is-open', open);
+    button.setAttribute('aria-expanded', String(open));
+    if (!open) teams.open = false;
+  }
+  button.addEventListener('click', () => openMenu(!menu.classList.contains('is-open')));
+  document.addEventListener('click', e => {
+    if (!teams.contains(e.target)) teams.open = false;
+    if (!e.target.closest('#af-header')) openMenu(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (teams.open) {
+      teams.open = false;
+      teams.querySelector('summary').focus();
+    } else if (menu.classList.contains('is-open')) {
+      openMenu(false);
+      button.focus();
+    }
+  });
+})();
 </script>"""
+
+
+def header(menu, active):
+    if active:
+        menu = menu.replace(f'href="/{active}/"', f'aria-current="true" href="/{active}/"', 1)
+    return f"""<header id="af-header"><div><a href="/">Airframe Flow</a>
+<button type="button" class="access-toggle" aria-expanded="false" aria-controls="access-menu">Menu</button>
+<nav id="access-menu" class="site-nav portal-menu access-nav" aria-label="Primary">{menu}</nav></div></header>{TOGGLE}"""
+
+
+def apply_header(source, parts, menu, labels):
+    airport = parts[0] if parts and parts[0] in labels else None
+    detail = len(parts) == 3 and parts[1] == "aircraft"
+    active = "blog" if parts[:1] == ("blog",) else "/".join(parts)
+    replacement = header(menu, airport or active)
+    old = HEADER.search(source)
+    if detail:
+        slug = parts[0]
+        label = labels.get(slug, slug.replace("-", " ").title())
+        replacement += (f'<nav class="af-local" aria-label="Aircraft directory">'
+                        f'<a href="/{slug}/aircraft/">← All aircraft at {label}</a></nav>')
+        # Fix metadata in rolling archives produced before the template update.
+        head, boundary, body = source.partition("</head>")
+        head = (head.replace("Toulouse Airbus Industrial Flow Tracker", "Airframe Flow")
+                .replace("Toulouse Airbus Flow Tracker", label + " | Airframe Flow")
+                .replace("around Toulouse-Blagnac:", f"around {label}:"))
+        source = head + boundary + body
+    elif airport and old and (local := PRIMARY.search(old[0])):
+        replacement += (f'<nav class="af-local" aria-label="{labels[airport]} sections">'
+                        f'<strong>{labels[airport]}</strong>{local[1]}</nav>')
+    if old and ("site-header" in old[0] or PRIMARY.search(old[0])):
+        source = HEADER.sub(lambda _: replacement, source, count=1)
+    elif PRIMARY.search(source):
+        source = PRIMARY.sub(lambda _: replacement, source, count=1)
+    else:
+        source = re.sub(r'<body\b[^>]*>', lambda m: m[0] + replacement, source, count=1)
+    return source.replace("</head>", NAV_STYLE + "</head>", 1)
+
+
 STYLE = """
 *{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#12233f;font:17px/1.55 system-ui}
 header,footer{background:white}main,footer div{width:min(94%,960px);margin:auto}
 footer div{display:flex;align-items:center;gap:1rem;padding:1.2rem 0;flex-wrap:wrap}
 a{color:#2044ad;font-weight:650;text-underline-offset:4px}nav a{text-decoration:none}
-header>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:min(94%,1180px);margin:auto;padding:12px 0}
-header .site-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
-header>div>a{margin-right:auto;text-decoration:none;font-size:1.2rem;color:#12233f}a:hover,[aria-current]{text-decoration:underline}
 main{padding:clamp(2rem,6vw,5rem) 0}h1{font-size:clamp(2.4rem,6vw,4rem);line-height:1;margin:0}
 article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:2rem}
 article>section{display:flex;flex-direction:column;background:white;border:1px solid #d5deed;border-radius:12px;padding:clamp(18px,3vw,34px)}
@@ -107,7 +170,10 @@ article>section>a{overflow-wrap:anywhere;margin-top:auto;padding-top:1rem}articl
 def install(root, base, tag):
     sitemap = root / "sitemap.xml"
     tree = ET.parse(sitemap)
-    menu = navigation((root / "index.html").read_text())
+    portal = (root / "index.html").read_text()
+    menu = navigation(portal)
+    labels = airport_labels(portal)
+    (root / NAV_FILE).write_bytes(NAV_CSS)
     for slug, (title, intro, cards) in PAGES.items():
         url = base + slug + "/"
         folder = root / slug
@@ -120,14 +186,11 @@ def install(root, base, tag):
 <meta name="robots" content="noindex"><link rel="canonical" href="{url}">
 <meta http-equiv="refresh" content="0;url=/{slug}/"></head>
 <body><a href="/{slug}/">Continue to {title}</a></body></html>""")
-        nav = menu.replace(f'href="/{slug}/"', f'aria-current="page" href="/{slug}/"')
         (folder / "index.html").write_text(f"""<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} | Airframe Flow</title><link rel="canonical" href="{url}">
-<meta name="description" content="{intro}"><style>{STYLE}</style>{NAV_STYLE}</head>
-<body><header><div><a href="/">Airframe Flow</a><button type="button" class="access-toggle" aria-expanded="false" aria-controls="access-menu">Menu</button>
-<nav id="access-menu" class="site-nav portal-menu access-nav" aria-label="Primary">{nav}</nav></div></header>{TOGGLE}
-<main><h1>{title}</h1><p>{intro}</p><article>{cards}</article></main>
+<meta name="description" content="{intro}"><style>{STYLE}</style></head>
+<body><main><h1>{title}</h1><p>{intro}</p><article>{cards}</article></main>
 <footer><div><a href="/toulouse/methodology/">Methodology</a>
 <a href="/privacy/">Privacy</a></div></footer></body></html>""")
         entry = ET.SubElement(tree.getroot(), tag + "url")
@@ -135,16 +198,8 @@ def install(root, base, tag):
     tree.write(sitemap, encoding="utf-8", xml_declaration=True)
     for page in root.rglob("index.html"):
         source = page.read_text()
-        if page.parent in (root, root / "radar-demo"):
-            def replace_menu(match):
-                opening = match[0].split(">", 1)[0]
-                opening = re.sub(r'class="?site-nav"?', 'class="site-nav portal-menu"', opening)
-                return opening + ">" + menu + "</nav>"
-
-            source = PRIMARY.sub(replace_menu, source)
-            source = source.replace("</head>", NAV_STYLE + "</head>")
-            if page.parent == root and not PRIMARY.search(source):
-                source = source.replace("</nav>", LINKS + "</nav>", 1)
+        if 'http-equiv="refresh"' not in source.lower():
+            source = apply_header(source, page.parent.relative_to(root).parts, menu, labels)
         if 'site-footer' in source:
             source = source.replace('</footer>', f'<div class="wrap" style="padding-block:1rem;display:flex;flex-wrap:wrap;gap:16px">{team_links()} {LINKS}</div></footer>')
         page.write_text(source)
