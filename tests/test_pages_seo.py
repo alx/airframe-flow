@@ -38,6 +38,20 @@ class PagesSEOTest(unittest.TestCase):
         for value in (seo.TITLE, seo.DESCRIPTION, "application/ld+json", "<body>Monitor</body>"):
             self.assertIn(value, html)
 
+    def test_llms_uses_published_links(self):
+        data = self.root / "toulouse/data"
+        data.mkdir()
+        (data / "release.json").write_text("{}")
+        seo.prepare(self.root)
+        guide = (self.root / "llms.txt").read_text(encoding="utf-8")
+        self.assertTrue(guide.startswith("# Airframe Flow\n\n> "))
+        self.assertIn(f"({seo.BASE}sitemap.xml)", guide)
+        self.assertIn(f"({seo.BASE}toulouse/data/release.json)", guide)
+        self.assertNotIn("aircraft.json", guide)
+        self.assertNotIn("/customers/", guide)
+        self.assertNotIn("/aircraft/abc/", guide)
+        self.assertNotIn("llms.txt", (self.root / "sitemap.xml").read_text())
+
     def test_missing_sitemap(self):
         self.aircraft.unlink()
         with self.assertRaisesRegex(ValueError, "pages missing"):
