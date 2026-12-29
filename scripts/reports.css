@@ -27,3 +27,7 @@ body #landing details > summary,.prediction details > summary,.reading > summary
   body #landing .paths {flex-direction:row;gap:6px 14px}
   body #landing .paths a {font-size:14px}
 }
+#compare-two-aircraft {scroll-margin-top:90px}
+[data-dashboard="aircraft"] .data-table {display:block;max-width:100%;overflow-x:auto}
+[data-dashboard="aircraft"] .data-table td:nth-child(4) {min-width:10rem;max-width:15rem;white-space:normal;overflow-wrap:anywhere}
+[data-dashboard="aircraft"] .data-table td:first-child {position:sticky;left:0;background:white;box-shadow:1px 0 #dce5ef}
