@@ -83,6 +83,7 @@ def write_llms(root, canonical):
             lines.extend(["", "## " + title, "", *links])
 
     section("Start here", [
+        ("blog/", "Industry blog", "Selected aircraft delivery news and analysis."),
         ("", "Production overview", "Delivery monitor, outlook and forecast coverage."),
         ("toulouse/methodology/", "Methodology", "Classification rules, evidence and limitations."),
         ("toulouse/reference/", "Published figures", "Compare reported figures with observed activity."),
