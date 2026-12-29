@@ -39,7 +39,7 @@ class Sample(unittest.TestCase):
     def test_build(self):
         self.report.build(self.root)
         html = (self.root / "index.html").read_text()
-        self.assertIn(f'<a class="sample-primary" href="{self.report.FORM}">Free sample</a>', html)
+        self.assertIn(f'<a class="sample-primary" href="{self.report.FORM}">Get a free sample report</a>', html)
         self.assertNotIn("#sample", html)
         self.assertNotIn("<section id=sample", html)
         self.assertNotIn("<iframe", html)
