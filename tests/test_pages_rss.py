@@ -64,13 +64,13 @@ class FeedTest(unittest.TestCase):
                        prior: dict(coverage="full", tests=2)}
                  for n, key in enumerate(rss.AIRPORTS)}
         summary = rss.digest(sites, day)[2]
-        self.assertIn("3 local test flights", summary)
+        self.assertIn("3 possible local test flights", summary)
         self.assertIn("Toulouse 0, Mirabel 1, Mobile 2", summary)
         self.assertIn("week earlier", summary)
         sites["mobile"][prior]["disrupted"] = True
         self.assertNotIn("week earlier", rss.digest(sites, day)[2])
         sites["mobile"][day]["coverage"] = "missing"
         partial = rss.digest(sites, day)[2]
-        self.assertIn("1 local test flight (", partial)
+        self.assertIn("1 possible local test flight in", partial)
         self.assertIn("excludes Mobile", partial)
         self.assertNotIn("week earlier", partial)
