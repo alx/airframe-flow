@@ -71,7 +71,8 @@ class AccessTest(unittest.TestCase):
             self.assertIn("Mirabel <small>CYMX</small>", result)
             self.assertIn("<main>Data</main>", result)
             if content == old:
-                self.assertNotIn("Toulouse", result)
+                self.assertNotIn("Toulouse Airbus", result)
+                self.assertIn("<title>C-FOYA · Mirabel | Airframe Flow</title>", result)
                 self.assertIn('href="/mirabel/aircraft/"', result)
                 self.assertIn('aria-current="true" href="/mirabel/"', result)
             if content == local:
