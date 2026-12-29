@@ -9,7 +9,26 @@ else:
 
 from xml.etree import ElementTree as ET
 
-EMAIL = "alex@girard-davila.net"
+CONTACT_TOPICS = (
+    ("sales", "Pricing and quotes", "Tell us which aircraft, programmes or sites you want to monitor and how often you need updates."),
+    ("research", "Research enquiries", "Ask about our methods, historical coverage or a specific aircraft movement."),
+    ("corrections", "Data corrections", "Send the page link, observation date and a supporting source so we can check the record."),
+    ("press", "Press enquiries", "Share your publication, the question you’re covering and your deadline."),
+)
+
+
+def contact_cards():
+    cards = []
+    for topic, title, description in CONTACT_TOPICS:
+        address = f"{topic}@airframe-flow.com"
+        cards.append(f'<section><h2>{title}</h2><p>{description}</p>'
+                     f'<a href="mailto:{address}">{address}</a></section>')
+    cards.append('<p>For anything else, email us at '
+                 '<a href="mailto:contact@airframe-flow.com">contact@airframe-flow.com</a>.</p>')
+    return "".join(cards)
+
+
+
 LINKS = '<a href="/pricing/">Pricing</a> <a href="/contact/">Contact</a>'
 AIRPORT_CODES = {"toulouse": "LFBO", "mirabel": "CYMX", "mobile": "KBFM"}
 PRIMARY = re.compile(r'<nav\b[^>]*\bid="?site-nav"?[^>]*>(.*?)</nav>', re.S)
@@ -40,13 +59,8 @@ PAGES = {
 <ul><li>Aircraft or portfolio watchlists</li><li>Programme and site comparisons</li>
 <li>Reporting frequency agreed with you</li></ul>
 <a href="/contact/">Request a quote →</a></section>"""),
-    "contact": ("Contact", "Reach Alexandre Girard directly about Airframe Flow.",
-                f"""<section><h2>Research enquiries</h2>
-<p>Include the aircraft registrations or programmes, sites and reporting frequency you need.</p>
-<a href="mailto:{EMAIL}?subject=Airframe%20Flow%20research">Discuss coverage →</a></section>
-<section><h2>Data corrections</h2><p>Send the page URL, observation date and a supporting source.</p>
-<a href="mailto:{EMAIL}?subject=Airframe%20Flow%20correction">Report an issue →</a></section>
-<p>Email <a href="mailto:{EMAIL}">{EMAIL}</a></p>"""),
+    "contact": ("Contact the Airframe Flow team",
+                "Choose the topic that best matches your question.", contact_cards()),
 }
 PAGES.update(pages())
 NAV_STYLE = '<style>' + Path(__file__).with_name("portal_nav.css").read_text() + '</style>'
@@ -70,7 +84,7 @@ main{padding:clamp(2rem,6vw,5rem) 0}h1{font-size:clamp(2.4rem,6vw,4rem);line-hei
 article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:2rem}
 article>section{display:flex;flex-direction:column;background:white;border:1px solid #d5deed;border-radius:12px;padding:clamp(18px,3vw,34px)}
 h2{font-size:1.25rem;margin:0}article strong{font-size:1.8rem;color:#2044ad}ul{padding-left:20px}
-article>section>a{margin-top:auto;padding-top:1rem}article>p{grid-column:1/-1;overflow-wrap:anywhere}
+article>section>a{overflow-wrap:anywhere;margin-top:auto;padding-top:1rem}article>p{grid-column:1/-1;overflow-wrap:anywhere}
 .decision h2{font-size:1.55rem;line-height:1.22}.decision p{margin:16px 0 0}
 .scenario{background:#102e50;color:white;border:none}
 .scenario h2{color:#92e3ed;font-size:14px;text-transform:uppercase;letter-spacing:.08em}
