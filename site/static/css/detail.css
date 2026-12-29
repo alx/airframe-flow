@@ -124,3 +124,26 @@ a:hover { text-decoration: underline; }
   border-radius: 999px; padding: 3px 9px; color: var(--text-dim);
 }
 .itin-note { color: var(--text-faint); font-size: 12.5px; margin: 4px 0 0; line-height: 1.5; }
+
+/* Aircraft record */
+.header-inner { padding-inline:20px; flex-wrap:wrap }
+#detail { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.ad-header { border-bottom:2px solid #142e51; padding-bottom:16px }
+.snapshot { grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0 }
+.snapshot .stat { background:#f2f6fc; border:0 }
+.snapshot .stat:first-child { background:#102e50; color:white }
+.snapshot .stat:first-child .k { color:#bfe7ff }
+.snapshot .v { font:600 18px/1.35 var(--font) }
+.recent { margin-bottom:4px }
+#detail details { border-bottom:1px solid var(--border) }
+#detail summary { padding:15px 0; cursor:pointer; font-weight:600; color:var(--accent) }
+#detail .section-title { font-size:19px }
+.is-detail .section-cta { padding:20px 0; background:var(--bg-alt); border-top:1px solid var(--border) }
+@media(min-width:700px){
+  .timeline li { display:grid; grid-template-columns:1fr 1.4fr 2fr; gap:10px; align-items:baseline }
+}
+@media(max-width:760px){
+  .snapshot { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .snapshot .stat { padding:12px }
+  .snapshot .v { font-size:16px }
+}
