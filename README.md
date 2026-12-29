@@ -1,16 +1,25 @@
 # Airframe Flow
 
-A static website and data pipeline that observes aircraft activity around
-**Toulouse-Blagnac (LFBO / TLS)** — Airbus's final-assembly and delivery hub —
-and surfaces signals of the industrial flow: test flights, Airbus-type traffic,
-and Beluga (A300-600ST) freighter logistics.
+Track Airbus test activity, inventory ageing and possible handovers across
+[Toulouse](https://airframe-flow.com/toulouse/), [Mirabel](https://airframe-flow.com/mirabel/)
+and [Mobile](https://airframe-flow.com/mobile/). Compare sites in the
+[portal](https://airframe-flow.com/). Separate [research coverage](docs/assembly.md)
+investigates Airbus, ATR, Boeing, COMAC and Embraer. A test candidate or cohort
+exit is an inference from adsb.lol observations. Only independent records can confirm a delivery.
 
-> **Honest boundary.** Everything here is derived from public ADS-B archives
-> (adsb.lol `globe_history_2026`, ODbL-licensed). This is **not** official
-> Airbus data. "Test candidates" are *inferred* from ADS-B patterns, not
-> confirmed flight-test rosters. Beluga movements are a logistics indicator, not
-> direct evidence of production output. Where the data does not support a
-> claim, no claim is made.
+**[Download two synthetic CSV rows](https://raw.githubusercontent.com/alx/airframe-flow/main/docs/samples/legs.csv)**
+· One observed leg per row · `leg_id, date, icao, registration, actype, dep_airport, arr_airport, quality, dep_ts, arr_ts`.
+Follow a tail across UTC days, keeping partial legs and unknown destinations visible.
+
+| Daily refresh target | Public in delayed mode | Subscriber pilot |
+|---|---|---|
+| Weekly ZIP | Seven days after week close | From week close |
+| Analysis | Dashboard, coverage, historical Parquet and change data | Earlier comparisons and analyst support |
+
+Publication depends on archive arrivals and successful builds. The delay and
+subscriber delivery are staged. No guaranteed uptime or exclusive data rights.
+[Read the ODbL buyer guide, API contract and historical comparison](docs/data-access.md)
+or [discuss a watchlist](https://airframe-flow.com/contact/).
 
 ## What the site shows
 
@@ -25,7 +34,7 @@ and Beluga (A300-600ST) freighter logistics.
 | **Map** (`/map/`) | Simplified trajectories around LFBO, one GeoJSON day at a time |
 | **Analysis / Methodology / Data** | How it works, and the published datasets |
 
-The site is fully **client-side rendered**: Hugo emits static HTML, and
+Hugo renders the site and coverage is embedded in the tier build.
 `site.js` fetches the generated JSON under `/data/`. Chart.js and Leaflet are
 vendored locally (no runtime CDN).
 
@@ -180,7 +189,7 @@ manual dispatch. Keep the Pages source set to **GitHub Actions**.
 The workflow publishes the rolling multi-site bundle — the portal at the root
 plus one subfolder per site (toulouse/, mirabel/, mobile/) — from the
 `toulouse-build` release in `alx/girard-davila.net`. The bundle is pre-built by
-the pipeline (`make tier-public`). Each build reads the repository Pages
+the publisher. With AIRFRAME_NATIVE_RELEASE=1 Pages reads the verified data-v1 release here instead. See [cutover](docs/data-access.md#release-cutover). Each build reads the repository Pages
 custom domain. With no domain it preserves the project prefix. With
 `airframe-flow.com` it rebases web links and metadata in the extracted copy.
 The shared release, data downloads and girard-davila.net mirror stay unchanged.

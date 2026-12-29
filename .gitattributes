@@ -1,0 +1,10 @@
+# Keep local editor, issue tracking and agent configuration out of source archives.
+/.ael export-ignore
+/.agents export-ignore
+/.beads export-ignore
+/.claude export-ignore
+/.codex export-ignore
+/.cursor export-ignore
+/.pi-lens* export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore

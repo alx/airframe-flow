@@ -1,0 +1,83 @@
+import json
+import tempfile
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from scripts import buyer_feeds as feeds
+from scripts.event_diff import changes
+
+
+class BuyerFeeds(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "public"
+        self.site = self.root / "toulouse"
+        self.data = self.site / "data"
+        self.api = self.site / "api/v1"
+        (self.data / "downloads").mkdir(parents=True)
+        (self.api / "movements").mkdir(parents=True)
+        for folder in (self.root, self.site):
+            (folder / "index.html").write_text("<main id=main>Home</main>")
+        self.day = "2025-12-31"
+        self.series = dict(meta=dict(tier="public", cutoff="2026-01-01"),
+                           dates=[self.day], test_flight_candidates=[1])
+        feeds.save(self.data / "daily.json", self.series)
+        feeds.save(self.data / "coverage.json", dict(freshness=dict(
+            coverage_pct=90, last_observed=self.day, receiver_gap="unknown")))
+        feeds.save(self.api / "coverage.json", {self.day: "summary"})
+        feeds.save(self.api / "manifest.json", dict(tier="public", revision="base", sha256={}))
+        self.leg = dict(leg_id="x", date=self.day, icao="000abc", quality="partial")
+        self.part = self.api / "movements" / (self.day + ".parquet")
+        pq.write_table(pa.Table.from_pylist([self.leg], schema=feeds.LEG), self.part)
+        (self.data / "downloads/events.csv").write_text(
+            "date,icao,registration,event_type\n2025-12-31,000abc,F-WWAA,first_observation\n")
+        exit_leg = dict(self.leg, origin="LFBO", destination="EGLL")
+        feeds.save(self.data / "industrial.json", dict(tier="public", as_of=self.day,
+                   attribution="adsb.lol", daily=[], aircraft=[dict(events=[exit_leg])]))
+
+    def test_build(self):
+        feeds.build(self.root)
+        for folder in (self.root, self.site):
+            self.assertIn(self.day, (folder / "index.html").read_text())
+        latest = feeds.load(self.api / "latest.json")
+        self.assertEqual(latest["schema_version"], 1)
+        for name, checksum in feeds.load(self.api / "manifest.json")["sha256"].items():
+            self.assertEqual(feeds.digest(self.api / name), checksum)
+        self.assertEqual(pq.read_table(self.api / "legs.parquet")["icao"].to_pylist(), ["000abc"])
+        events = feeds.load(self.api / "events.json")
+        self.assertEqual(len(events), 2)
+        self.assertIn("exit/x", events)
+        self.assertFalse(list(changes(events, events)))
+        self.assertEqual([x["action"] for x in changes({"a": 1, "b": 2}, {"b": 3, "c": 1})],
+                         ["remove", "revise", "add"])
+
+    def test_overnight(self):
+        row = dict(self.leg, arr_ts=1767225600)
+        pq.write_table(pa.Table.from_pylist([row], schema=feeds.LEG), self.part)
+        with self.assertRaisesRegex(ValueError, "overnight"):
+            feeds.build(self.root)
+
+    def test_wrong_tier(self):
+        self.series["meta"]["tier"] = "subscriber"
+        feeds.save(self.data / "daily.json", self.series)
+        with self.assertRaisesRegex(ValueError, "mixed"):
+            feeds.build(self.root)
+
+    def test_backtest_support(self):
+        dates = [(date(2026, 1, 1) + timedelta(days=i)).isoformat() for i in range(304)]
+        days = [dict(date=d, exits=i, coverage="full") for i, d in enumerate(dates)]
+        daily = dict(dates=dates, test_flight_candidates=list(range(304)))
+        result = feeds.comparison(daily, dict(daily=days))
+        self.assertEqual(sum(m["deliveries"] for m in result["months"]), 621)
+        self.assertEqual(result["statistics"]["exits"]["n"], 9)
+        self.assertIsNotNone(result["statistics"]["exits"]["pearson_r"])
+        days[45]["coverage"] = "summary"
+        daily["test_flight_candidates"][45] = None
+        result = feeds.comparison(daily, dict(daily=days))
+        self.assertIsNone(result["months"][1]["candidate_days"])
+        self.assertIsNone(result["months"][2]["exits"])

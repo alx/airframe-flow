@@ -40,6 +40,7 @@ WORKFLOW="${DEPLOY_WORKFLOW:-Deploy to GitHub Pages}"
 TRACKER_WORKFLOW="${TRACKER_WORKFLOW:-pages.yml}"
 ASSET="toulouse-airbus-monitoring.tar.gz"
 STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
 
 [[ -d "$SRC" ]] || { echo "publish: missing build $SRC (run make tier-public)" >&2; exit 1; }
 command -v gh >/dev/null || { echo "publish: gh CLI required" >&2; exit 1; }
@@ -52,6 +53,17 @@ if [[ "${WEEKLY_ARCHIVES:-0}" == "1" ]]; then
     cutoff="$(date -u -d '7 days ago' +%F)"
     "${PYTHON:-$ROOT/.venv/bin/python3}" "$HERE/validation/validate_public_bundle.py" \
         "$STAGE/$ASSET" --tier public --cutoff "$cutoff"
+
+    # Only mirror verified public builds into this repository.
+    (cd "$STAGE" && sha256sum "$ASSET" > SHA256SUMS)
+    if gh release view data-v1 --repo "$TRACKER_REPO" >/dev/null 2>&1; then
+        gh release upload data-v1 "$STAGE/$ASSET" "$STAGE/SHA256SUMS" \
+            --repo "$TRACKER_REPO" --clobber
+    else
+        gh release create data-v1 "$STAGE/$ASSET" "$STAGE/SHA256SUMS" \
+            --repo "$TRACKER_REPO" --target main --title "Airframe Flow · public data v1" \
+            --notes "Rolling delayed bundle. Contains adsb.lol historical data under ODbL 1.0. See LICENSE-DATA.md and each site's api/v1/latest.json."
+    fi
 fi
 
 # Rolling release: create once (tag anchored at main), then replace the asset.

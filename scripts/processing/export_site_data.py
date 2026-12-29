@@ -306,7 +306,10 @@ def main() -> int:
         first_flights = (read_json(ff_path) or {}).get("aircraft", {}) or {}
     quality = parquet_to_records(con, derived / "data_quality.parquet")
     inventory = read_json(Path(args.inventory)) or {}
-    for year in {r["date"][:4] for r in daily} - {"2026"}:
+    years = {r["date"][:4] for r in daily}
+    # Include newly available January releases even before the first local ingest.
+    years.add((cutoff or datetime.now(UTC).date().isoformat())[:4])
+    for year in years - {"2026"}:
         other = read_json(Path(args.inventory).with_name(f"release_inventory-{year}.json")) or {}
         inventory.setdefault("days", {}).update(other.get("days", {}))
 
@@ -336,9 +339,20 @@ def main() -> int:
     # processed share of the days that actually EXIST upstream.
     coverage_payload = build_coverage(inventory, cutoff)
 
-    write_json(static / "indicators.json",
-               stamped(build_indicators(daily, monthly, registry, quality,
-                                        coverage_payload)))
+    indicators = build_indicators(daily, monthly, registry, quality, coverage_payload)
+    processed = {r["date"] for r in daily}
+    available = set(coverage_payload.get("prod_dates", []))
+    freshness = {
+        "last_observed": max((r["date"] for r in daily if (r.get("unique_aircraft") or 0) > 0),
+                             default=None),
+        "last_processed": max(processed, default=None),
+        "last_available": max(available, default=None),
+        "coverage_pct": indicators["reporting_period"]["coverage_pct"],
+        "missing_archive_days": sorted(available - processed) if available else None,
+        "receiver_gap": "unknown",  # No independent receiver telemetry in the archive.
+    }
+    coverage_payload["freshness"] = freshness
+    write_json(static / "indicators.json", stamped(indicators))
     write_json(static / "daily.json", stamped(build_series(daily)))
     write_json(static / "monthly.json", stamped({"months": monthly}))
     write_json(static / "aircraft.json",
@@ -346,7 +360,7 @@ def main() -> int:
     write_json(static / "events.json", stamped(build_events(events)))
     write_json(static / "coverage.json", stamped(coverage_payload))
     write_json(static / "quality.json",
-               stamped({"metrics": quality[0] if quality else {}}))
+               stamped({"freshness": freshness, "metrics": quality[0] if quality else {}}))
     prune_maps(static, cutoff)
 
     # Downloadable CSVs for the /data/ page.

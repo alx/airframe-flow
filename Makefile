@@ -176,6 +176,7 @@ tier-public: shared-references
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=public SITE=$$s || exit 1; done
 	@$(PY) scripts/processing/build_portal.py --tier public
 	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir portal-content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/public
+	@$(PY) scripts/buyer_feeds.py dist/public
 
 prepare-subscriber: shared-references
 	@for s in $(SITE_IDS); do \
@@ -194,6 +195,7 @@ render-subscriber:
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=subscriber SITE=$$s || exit 1; done
 	@$(PY) scripts/processing/build_portal.py --tier subscriber
 	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir portal-content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/subscriber
+	@$(PY) scripts/buyer_feeds.py dist/subscriber
 
 .NOTPARALLEL: tiers
 tiers: tier-public tier-subscriber
