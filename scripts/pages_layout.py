@@ -22,10 +22,11 @@ def layout(source, portal=False):
                     '<details><summary>How estimates are calculated</summary>' + m[0] + '</details>',
                     source, flags=re.S)
     if 'compare-two-aircraft' in source:
-        source = source.replace(
-            'Searchable directory of industrial airframes, with classification and evidence.',
+        source = re.sub(
+            r'(<p class="?page-desc"?>)Searchable directory of industrial airframes, with classification and evidence\.',
+            r'\1'
             'Select a registration for activity and routes. '
-            '<a href="#compare-two-aircraft">Compare two aircraft ↓</a>')
+            '<a href="#compare-two-aircraft">Compare two aircraft ↓</a>', source)
         source = re.sub(r'<p>Each aircraft record shows.*?</p>', '', source, flags=re.S)
     if not portal:
         return source
