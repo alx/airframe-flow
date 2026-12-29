@@ -124,3 +124,52 @@ a:hover { text-decoration: underline; }
   border-radius: 999px; padding: 3px 9px; color: var(--text-dim);
 }
 .itin-note { color: var(--text-faint); font-size: 12.5px; margin: 4px 0 0; line-height: 1.5; }
+
+/* Aircraft record */
+.header-inner { padding-inline:20px; flex-wrap:wrap }
+#detail { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.ad-header { border-bottom:2px solid #142e51; padding-bottom:16px }
+.snapshot { grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0 }
+.snapshot .stat { background:#f2f6fc; border:0 }
+.snapshot .stat:first-child { background:#102e50; color:white }
+.snapshot .stat:first-child .k { color:#bfe7ff }
+.snapshot .v { font:600 18px/1.35 var(--font) }
+.recent { margin-bottom:4px }
+#detail details { border-bottom:1px solid var(--border) }
+#detail summary { padding:15px 0; cursor:pointer; font-weight:600; color:var(--accent) }
+#detail .section-title { font-size:19px }
+.is-detail .section-cta { padding:20px 0; background:var(--bg-alt); border-top:1px solid var(--border) }
+@media(min-width:700px){
+  .timeline li { display:grid; grid-template-columns:1fr 1.4fr 2fr; gap:10px; align-items:baseline }
+}
+@media(max-width:760px){
+  .snapshot { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .snapshot .stat { padding:12px }
+  .snapshot .v { font-size:16px }
+}
+
+/* Aircraft event calendar */
+.event-calendar { border:1px solid var(--border); border-radius:10px; padding:clamp(10px,2vw,18px) }
+.heat-summary, .day-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px }
+.day-heading { margin:16px 0 6px; min-height:34px; font-weight:600 }
+.heat-summary select, .day-heading button { background:white; color:var(--accent); border:1px solid var(--border); border-radius:6px; font:inherit; padding:6px 10px; cursor:pointer }
+.heat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 22px; margin:14px 0 }
+.heat-quarter { display:grid; grid-template-columns:30px repeat(14,minmax(0,1fr)); grid-template-rows:20px repeat(7,clamp(18px,5.6vw,25px)); color:var(--text-dim); font-size:11px; align-items:center }
+.heat-quarter b { font-size:12px; color:var(--text); padding-left:2px }
+.event-calendar [data-level] { --tone:#e9eef5; background:var(--tone); border:0; border-radius:5px; box-shadow:inset 0 0 0 1.5px white; padding:0; height:100%; width:100% }
+.event-calendar [data-level="1"] { --tone:#97c5fa }
+.event-calendar [data-level="2"] { --tone:#3878cd }
+.event-calendar [data-level="3"] { --tone:#14346c }
+.heat-quarter button { cursor:pointer }
+.heat-quarter button:is(:hover,:focus-visible,[aria-pressed="true"]) { outline:2px solid #a74800; outline-offset:-1px }
+.heat-key { display:flex; align-items:center; flex-wrap:wrap; gap:5px 12px; color:var(--text-dim); font-size:12px }
+.heat-key span { display:inline-flex; gap:4px; align-items:center }
+.heat-key i[data-level] { width:16px; height:16px }
+@media (max-width:760px) {
+  .heat-grid { grid-template-columns:1fr }
+  .heat-quarter { max-width:410px; width:100%; margin:auto }
+}
+.heat-quarter button, .day-heading { scroll-margin-block:90px 12px }
+@media (max-width:400px) {
+  .heat-key { gap:4px 7px; font-size:11px }
+}

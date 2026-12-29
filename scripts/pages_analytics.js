@@ -51,31 +51,35 @@
   }
 
   const settings = document.getElementById("analytics-choice");
-  const panel = document.createElement("section");
+  const panel = document.createElement("div");
+  panel.setAttribute("role", "region");
   panel.setAttribute("aria-label", "Optional analytics");
   panel.style.cssText = "position:fixed;bottom:12px;right:12px;z-index:10000;box-sizing:border-box;width:min(380px,calc(100% - 24px));max-height:70vh;overflow:auto;background:white;color:#16304a;padding:16px;border:1px solid #90a5ba;border-radius:8px;box-shadow:0 3px 20px #0002;font:15px/1.45 system-ui";
-  panel.innerHTML = '<strong>Optional analytics</strong><p style="margin:6px 0 12px;color:inherit">May we use Google Analytics cookies to measure visits and page use? You can change your choice in the privacy notice. <a style="color:inherit;text-decoration:underline" href="/toulouse/privacy/">Privacy notice</a></p>';
+  panel.innerHTML = '<strong style="font:700 17px/1.3 system-ui;color:inherit">Optional analytics</strong><p style="margin:6px 0 12px;color:inherit">May we use Google Analytics cookies to measure visits and page use? Change your choice in the <a style="color:inherit;text-decoration:underline" href="/toulouse/privacy/">privacy notice</a>.</p>';
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px";
+  panel.append(actions);
   for (const allow of [false, true]) {
     const button = document.createElement("button");
     button.textContent = allow ? "Accept" : "Decline";
-    button.style.cssText = "width:48%;margin:1%;padding:10px 0;background:#16304a;color:white;border:0;border-radius:4px;cursor:pointer;font:inherit";
+    button.style.cssText = "width:100%;min-width:0;min-height:44px;margin:0;padding:10px 0;background:#16304a;color:white;border:0;border-radius:4px;cursor:pointer;font:inherit";
     button.onclick = () => {
       try {
         localStorage.setItem(key, JSON.stringify({allow, until: Date.now() + lifetime * 1000}));
       } catch { /* Apply the choice for this page only. */ }
-      panel.hidden = true;
+      panel.remove();
+      if (settings) settings.focus({preventScroll: true});
       if (allow) start();
       else stop();
     };
-    panel.append(button);
+    actions.append(button);
   }
   if (settings) settings.onclick = () => {
-    panel.hidden = false;
+    document.body.append(panel);
     panel.querySelector("button").focus();
   };
-  document.body.append(panel);
   const saved = choice();
-  panel.hidden = saved !== null;
+  if (saved === null) document.body.append(panel);
   if (saved) start();
   window.addEventListener("storage", event => {
     if (event.key === key || event.key === null) location.reload();

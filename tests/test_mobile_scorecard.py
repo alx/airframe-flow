@@ -11,7 +11,7 @@ CHROME = shutil.which("google-chrome") or shutil.which("chromium")
 
 REPORT = {
     "pace": [
-        {"maker": "Embraer", "source": "#source", "through": "2026-09-30",
+        {"maker": "Embraer", "source": "https://www.reuters.com/article", "through": "2026-09-30",
          "target": [80, 85], "expected": [59.8, 63.6], "actual": 52,
          "gap": [-11.6, -7.8], "remaining": [28, 33]},
         {"maker": "Boeing", "through": "2026-11-30", "actual": 569},
@@ -36,7 +36,7 @@ for (const width of [320, 390, 430, 768, 1024]) {
     const labels = doc.querySelectorAll('.mobile-label');
     const fits = [doc.documentElement, ...regions].every(el => el.scrollWidth <= el.clientWidth);
     const visible = [...labels].every(el => !!el.offsetWidth === (width < 861));
-    if (regions.length === 3 && labels.length === 15 && fits && visible &&
+    if (doc.body.innerText.includes("[reuters.com]") && regions.length === 3 && labels.length === 15 && fits && visible &&
         doc.body.innerText.includes('Pending') && doc.body.innerText.includes('-11.6 to -7.8'))
       frame.id = 'pass-' + width;
   };
@@ -57,10 +57,11 @@ class MobileScorecardTest(unittest.TestCase):
             (root / "hugo.toml").write_text('baseURL = "https://example.org/"')
             (root / "data/portal.json").write_text(json.dumps({"scorecard": REPORT}))
             shutil.copy(SITE / "layouts/partials/scorecard.html", root / "layouts/partials")
+            shutil.copy(SITE / "layouts/partials/source-link.html", root / "layouts/partials")
             shutil.copytree(SITE / "assets/css", root / "assets/css")
             (root / "layouts/index.html").write_text("""
                 <!doctype html>
-                {{ range slice "css/site.css" "css/landing.css" }}
+                {{ range slice "css/site.css" "css/landing.css" "css/source-links.css" }}
                   {{ $css := resources.Get . | minify }}
                   <link rel="stylesheet" href="{{ strings.TrimPrefix "/" $css.RelPermalink }}">
                 {{ end }}

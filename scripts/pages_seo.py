@@ -61,6 +61,59 @@ def locations(path):
         yield loc[0].text, entry
 
 
+def write_llms(root, canonical):
+    """Keep the guide short and link only to published pages and files."""
+    lines = [
+        "# Airframe Flow", "",
+        "> Independent research on Airbus deliveries worldwide and aircraft activity "
+        "at final assembly sites in Toulouse, Mirabel and Mobile.", "",
+        "Distinguish reported deliveries, ADS-B observations and experimental forecasts. "
+        "A candidate test flight or first sighting cannot confirm a production milestone or handover. "
+        "Gaps in reception can hide activity.", "",
+        "Cite the site, observation window and source URL. Use UTC dates and include the "
+        "release ID when available. Check coverage before comparing periods. "
+        "An aircraft-day counts one observed address once per day for the relevant measure.",
+    ]
+
+    def section(title, rows):
+        links = [f"- [{label}]({BASE}{path}): {description}"
+                 for path, label, description in rows
+                 if BASE + path in canonical or (not path.endswith("/") and (root / path).is_file())]
+        if links:
+            lines.extend(["", "## " + title, "", *links])
+
+    section("Start here", [
+        ("blog/", "Industry blog", "Selected aircraft delivery news and analysis."),
+        ("", "Production overview", "Delivery monitor, outlook and forecast coverage."),
+        ("toulouse/methodology/", "Methodology", "Classification rules, evidence and limitations."),
+        ("toulouse/reference/", "Published figures", "Compare reported figures with observed activity."),
+    ])
+    for slug, airport in [("toulouse", "Toulouse-Blagnac (LFBO)"),
+                          ("mirabel", "Montréal-Mirabel (CYMX)"),
+                          ("mobile", "Mobile Downtown (KBFM)")]:
+        section(airport, [
+            (f"{slug}/briefing/", "Industrial briefing", "Changes in observed activity and contributing aircraft."),
+            (f"{slug}/aircraft/", "Aircraft directory", "Find individual records and event calendars."),
+            (f"{slug}/programmes/", "Programmes", "Compare aircraft families across periods."),
+            (f"{slug}/data/", "Data catalogue", "Download formats, definitions and licensing."),
+            (f"{slug}/data/release.json", "Release manifest (JSON)", "Snapshot identity and data quality."),
+            (f"{slug}/data/economic-brief.json", "Briefing (JSON)", "Time series and comparison windows."),
+            (f"{slug}/data/aircraft.json", "Aircraft (JSON)", "Aircraft identities and classification evidence."),
+        ])
+    section("Customer examples", [
+        ("customers/lessors/", "Lessors", "Illustrative rent timing scenarios."),
+        ("customers/banks/", "Banks", "Illustrative funding schedules."),
+        ("customers/airlines/", "Airlines", "Illustrative backup capacity needs."),
+        ("customers/suppliers/", "Suppliers", "Illustrative shipment adjustments."),
+    ])
+    section("Optional", [
+        ("pricing/", "Pricing", "Public access and custom research."),
+        ("contact/", "Contact", "Coverage enquiries and corrections."),
+        ("sitemap.xml", "Sitemap", "Complete canonical index including aircraft records."),
+    ])
+    (root / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def prepare(root):
     portal_metadata(root / "index.html")
     expected = set()
@@ -99,6 +152,8 @@ def prepare(root):
     if target.stat().st_size > 50 * 1024 * 1024 or [u for u, _ in locations(target)] != list(entries):
         raise ValueError("Invalid combined sitemap")
 
+    write_llms(root, entries)
+
     robots = root / "robots.txt"
     rules = robots.read_text(encoding="utf-8").splitlines()
     # Remove the old explanatory comment about a separate root aircraft sitemap.
@@ -112,4 +167,10 @@ def prepare(root):
 
 
 if __name__ == "__main__":
-    prepare(Path(sys.argv[1]))
+    from pages_access import install
+    from pages_rss import daily_pages, observations, publish
+    root = Path(sys.argv[1])
+    sites = observations(root)
+    install(root, BASE, TAG, daily_pages(sites))
+    publish(root, sites)
+    prepare(root)

@@ -1,0 +1,139 @@
+[
+  {
+    "slug": "toulouse-weekly-2026-12-28",
+    "categories": [
+      "Airbus",
+      "Toulouse",
+      "Weekly Briefing",
+      "Aircraft Deliveries"
+    ],
+    "date": "2026-12-28",
+    "publisher": "Toulouse weekly briefing",
+    "source": "https://airframe-flow.com/toulouse/briefing/",
+    "title": "Toulouse test activity fell 35% over Christmas. What does that mean for deliveries?",
+    "summary": "Toulouse recorded 32 candidate test aircraft-days in the week ending 27 December, down from 49. Christmas Eve through Saturday accounted for 14 of the 17 lost aircraft-days.",
+    "paragraphs": [
+      {
+        "heading": "Most of the decline came after Wednesday",
+        "text": "From Monday to Wednesday, Airframe Flow recorded 27 candidate test aircraft-days at Toulouse-Blagnac, close to the previous week’s 30. From Thursday to Saturday the count fell from 19 to five. Neither Sunday recorded any. The timing points to a holiday effect. One week gives little evidence of a lasting change in assembly rates.",
+        "links": [
+          [
+            "Daily observations",
+            "https://airframe-flow.com/toulouse/data/daily.json"
+          ]
+        ]
+      },
+      {
+        "heading": "Toulouse activity, 21–27 December 2026",
+        "text": "Each aircraft-day counts one transponder address once per UTC day in a given category. The four-week average covers 23 November to 20 December. Industrial observations include aircraft on the ground. Beluga counts measure activity in flight and reveal nothing about the weight of parts carried.",
+        "rows": [
+          [
+            "Candidate tests",
+            "32",
+            "49",
+            "51.5"
+          ],
+          [
+            "Belugas in flight",
+            "13",
+            "27",
+            "26.5"
+          ],
+          [
+            "All industrial activity",
+            "143",
+            "216",
+            "253"
+          ]
+        ]
+      },
+      "The number of distinct addresses active in candidate testing fell from 36 to 23. Twenty appeared in both weeks. The three that appeared only in Christmas week all had earlier archive records. Airbus can reuse test identities, so these counts cannot establish how many new aircraft flew for the first time.",
+      {
+        "heading": "Where the mix changed",
+        "text": "A321neo candidate activity fell from seven aircraft-days to one. The A350-900 fell from 12 to seven, while the A350-1000 held at three. Together, the A321neo and A350-900 accounted for 11 of the 17 lost aircraft-days. With so few observations, it is too early to attribute either decline to a component shortage.",
+        "links": [
+          [
+            "Toulouse activity and aircraft types",
+            "https://airframe-flow.com/toulouse/briefing/"
+          ]
+        ]
+      },
+      {
+        "heading": "Why handovers can continue as testing slows",
+        "text": "Airbus reported 709 commercial deliveries worldwide through November. Its guidance of around 870 implied roughly 161 December handovers. On 26 December, Air Data News estimated that 88 had been recorded through Christmas Day. That left a provisional gap of 73 across Airbus sites. Reporting delays could narrow it. No verified weekly handover total was available for Toulouse.",
+        "links": [
+          [
+            "Airbus delivery figures",
+            "https://www.airbus.com/en/products-services/commercial-aircraft/orders-and-deliveries"
+          ],
+          [
+            "Airbus guidance, 28 October",
+            "https://www.airbus.com/en/newsroom/press-releases/2026-10-airbus-reports-nine-month-9m-2026-results"
+          ],
+          [
+            "Air Data News, 26 December",
+            "https://www.airdatanews.com/airbus-nears-year-end-with-more-than-70-aircraft-deliveries-still-needed-to-hit-2026-target/"
+          ]
+        ]
+      },
+      {
+        "heading": "Three dates for one A330neo",
+        "text": "Vietjet’s first A330neo illustrates the timing problem. The airline took delivery of VN-A821 in Toulouse on 18 December. The aircraft arrived in Ho Chi Minh City on 19 December. Airbus announced the delivery on 21 December. Counting the announcement as a new handover would shift the aircraft into the wrong week.",
+        "links": [
+          [
+            "Airbus, 21 December",
+            "https://www.airbus.com/en/newsroom/press-releases/2026-12-airbus-delivers-first-a330neo-for-vietjet-air"
+          ],
+          [
+            "Le Journal de l’Aviation, 21 December",
+            "https://www.journal-aviation.com/actualites-transport-aerien/compagnies-aeriennes/vietjet-recoit-son-1er-airbus-a330neo-20261221.html"
+          ]
+        ]
+      },
+      {
+        "heading": "What to watch before the year closes",
+        "text": "An aircraft that finished testing earlier in December can still change hands in the final days of the year. For lessors checking a January rent start, the priority is to match the serial number to customer acceptance evidence. A one-way departure alone leaves the handover date uncertain. For suppliers, the first full working week of January will give a clearer read on component traffic."
+      },
+      {
+        "heading": "Coverage",
+        "text": "This edition includes Sunday’s observations, added after the initial Monday morning analysis. Airframe Flow classifies ADS-B observations from adsb.lol (ODbL 1.0). Coverage can miss flights and include development or maintenance activity. These figures measure observed activity. Airbus does not publish a corresponding weekly Toulouse production total in the sources reviewed.",
+        "links": [
+          [
+            "Methodology",
+            "https://airframe-flow.com/toulouse/methodology/"
+          ],
+          [
+            "adsb.lol historical data",
+            "https://www.adsb.lol/docs/open-data/historical"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "boeing-november-2026",
+    "categories": ["Boeing", "Aviation", "Aircraft Deliveries"],
+    "date": "2026-12-08",
+    "publisher": "Reuters",
+    "source": "https://www.reuters.com/business/aerospace-defense/boeing-jetliner-deliveries-dip-november-2026-12-08/",
+    "title": "Boeing deliveries slowed in November",
+    "summary": "Boeing delivered 569 commercial aircraft in the first eleven months of 2026. November handovers fell from October, according to Reuters.",
+    "paragraphs": [
+      "The November slowdown leaves a question for fleet planners. Did expected handovers slip into December, or will airlines have to cover a longer gap? The monthly total alone cannot distinguish the two.",
+      "For an airline expecting a jet, the useful comparison is between the promised handover date and the last day it can accept the aircraft in time for scheduled service. Crew training and entry into service can leave little room for a late arrival."
+    ]
+  },
+  {
+    "slug": "airbus-december-2026-delivery-target",
+    "categories": ["Airbus", "Aviation", "Aircraft Deliveries"],
+    "date": "2026-12-07",
+    "publisher": "Reuters",
+    "source": "https://www.reuters.com/business/aerospace-defense/airbus-delivers-88-aircraft-november-facing-record-year-end-sprint-2026-12-07/",
+    "title": "Airbus needed 161 December deliveries to reach 870",
+    "summary": "Airbus delivered 88 aircraft in November, bringing its 2026 total to 709. Reaching the annual target would require 73 more handovers in December than in November.",
+    "paragraphs": [
+      "That works out to just over five handovers per calendar day across the Airbus network. The figure describes the pace required to hit the target. Actual deliveries can cluster in the final days of the month.",
+      "For a lessor, the timing matters because a handover that slips into January can move the first rent payment into the next financial year. A test flight at Toulouse can help flag an aircraft for follow-up, but only a confirmed handover closes the gap to 870."
+    ]
+  }
+]

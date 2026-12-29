@@ -24,7 +24,7 @@ def install(root):
     if n != 1 or "formspree.io" in source.lower():
         raise ValueError("Check sample markup on the portal")
     nav = re.compile(r"""<a\b[^>]*\bhref=["']?[^\s"'<>]*#sample["']?[^>]*>\s*Free sample\s*</a>""", re.I)
-    button = f'<a class="sample-primary" href="{FORM}">Free sample</a>'
+    button = f'<a class="sample-primary" href="{FORM}">Get a free sample report</a>'
     source, links = nav.subn(button, source)
     if not links:
         raise ValueError("Missing Free sample navigation link")
