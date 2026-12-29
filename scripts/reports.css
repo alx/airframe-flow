@@ -1,7 +1,7 @@
 /* Report navigation and disclosure controls share one visual hierarchy. */
 body #landing .hero {padding-block:clamp(20px,3vw,34px);border-radius:10px}
 body #landing .hero-sub {margin-block:10px;line-height:1.45}
-body #landing .report-nav {display:flex;flex-wrap:wrap;gap:6px;padding:14px 0}
+body #landing .report-nav {background:transparent;display:flex;flex-wrap:wrap;gap:6px;padding:14px 0}
 body #landing .report-nav a {padding:9px 13px;background:#eff4fb;color:#17457b;border-radius:6px;font-weight:600}
 body #landing .report-nav a:hover {background:#dce9fa}
 #landing > section, #testing {scroll-margin-top:86px}
@@ -22,6 +22,7 @@ body #landing details > summary,.prediction details > summary,.reading > summary
 .page .page-header h1 {letter-spacing:-.03em}
 @media(max-width:650px){
   body #landing .report-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body #landing .report-nav a:last-child:nth-child(odd) {grid-column:1/-1}
   body #landing .report-nav a {font-size:14px;padding:10px;white-space:normal}
   body #landing .paths {flex-direction:row;gap:6px 14px}
   body #landing .paths a {font-size:14px}
