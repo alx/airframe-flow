@@ -112,4 +112,6 @@ def prepare(root):
 
 
 if __name__ == "__main__":
+    from pages_access import install
+    install(Path(sys.argv[1]), BASE, TAG)
     prepare(Path(sys.argv[1]))
