@@ -18,7 +18,7 @@
 <table class="monitor-metrics" role="table">
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Manufacturer</th><th scope="col" role="columnheader">Through</th><th scope="col" role="columnheader">Annual goal</th><th scope="col" role="columnheader">Expected YTD</th><th scope="col" role="columnheader">Delivered</th><th scope="col" role="columnheader">Gap</th><th scope="col" role="columnheader">Still needed</th></tr></thead>
 <tbody role="rowgroup">{{ range .pace }}
-<tr role="row"><th scope="row" role="rowheader"><a href="{{ .source }}">{{ .maker }}</a></th><td role="cell"><span class="mobile-label" aria-hidden="true">Through</span>{{ .through }}</td>
+<tr role="row"><th scope="row" role="rowheader">{{ partial "source-link.html" (dict "href" .source "text" .maker) }}</th><td role="cell"><span class="mobile-label" aria-hidden="true">Through</span>{{ .through }}</td>
 <td role="cell"><span class="mobile-label" aria-hidden="true">Annual goal</span>{{ with .target }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
 <td role="cell"><span class="mobile-label" aria-hidden="true">Expected YTD</span>{{ with .expected }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
 <td role="cell"><span class="mobile-label" aria-hidden="true">Delivered</span>{{ .actual }}</td>

@@ -9,3 +9,5 @@
 <link rel="stylesheet" href="{{ "vendor/leaflet.css" | relURL }}">
 {{ end }}
 <script src="{{ $js.RelPermalink }}" defer></script>
+{{ $sourceLinks := resources.Get "js/source-links.js" | minify | fingerprint }}
+<script defer data-source-script src="{{ $sourceLinks.RelPermalink }}"></script>
