@@ -168,7 +168,9 @@ def prepare(root):
 
 if __name__ == "__main__":
     from pages_access import install
-    from pages_rss import publish
-    install(Path(sys.argv[1]), BASE, TAG)
-    publish(Path(sys.argv[1]))
-    prepare(Path(sys.argv[1]))
+    from pages_rss import daily_pages, observations, publish
+    root = Path(sys.argv[1])
+    sites = observations(root)
+    install(root, BASE, TAG, daily_pages(sites))
+    publish(root, sites)
+    prepare(root)

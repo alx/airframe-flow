@@ -168,14 +168,14 @@ article>section>a{overflow-wrap:anywhere;margin-top:auto;padding-top:1rem}articl
 """
 
 
-def install(root, base, tag):
+def install(root, base, tag, extra_pages=None):
     sitemap = root / "sitemap.xml"
     tree = ET.parse(sitemap)
     portal = (root / "index.html").read_text()
     menu = navigation(portal)
     labels = airport_labels(portal)
     (root / NAV_FILE).write_bytes(NAV_CSS)
-    for slug, (title, intro, cards) in PAGES.items():
+    for slug, (title, intro, cards) in (PAGES | (extra_pages or {})).items():
         url = base + slug + "/"
         folder = root / slug
         folder.mkdir(parents=True, exist_ok=True)
