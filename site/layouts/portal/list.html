@@ -34,7 +34,7 @@
   <section id="landing-{{ .id }}" aria-labelledby="h-{{ .id }}">
     <div class="period">
       <h3 id="h-{{ .id }}"><a href="{{ .base_path }}">{{ .name }}</a> <span>{{ .icao }}</span></h3>
-      <span>{{ delimit .manufacturers " / " }} · {{ delimit .programmes ", " }}</span>
+      <span>{{ with .manufacturers }}{{ delimit . " / " }} · {{ end }}{{ delimit .programmes ", " }}</span>
     </div>
     {{ if eq .status "backfill" }}<p><strong>Backfill in progress</strong> · Provisional activity only</p>{{ end }}
     {{ $site := . }}

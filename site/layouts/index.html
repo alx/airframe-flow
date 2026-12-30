@@ -4,7 +4,7 @@
 <div class="wrap" id="landing">
   <header class="hero">
     <p class="hero-kicker">{{ .Site.Params.airportName }} <span>{{ .Site.Params.icao }}</span></p>
-    <h1>{{ delimit .Site.Params.manufacturers " / " }} activity in {{ .Site.Params.siteName }}</h1>
+    <h1>{{ with .Site.Params.manufacturers }}{{ delimit . " / " }}{{ else }}Aircraft{{ end }} activity in {{ .Site.Params.siteName }}</h1>
     <p class="hero-sub">Independent tracking of flight testing{{ if .Site.Params.beluga }} and Beluga logistics{{ end }} using public ADS-B observations.</p>
     {{ if eq .Site.Params.coverageStatus "backfill" }}
     <p>Historical data is being filled in. Counts are provisional and may change as earlier dates arrive.</p>
