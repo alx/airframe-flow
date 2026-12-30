@@ -245,8 +245,8 @@ def build(root):
         directory = root / "api/v1"
         directory.mkdir(parents=True, exist_ok=True)
         save(directory / "latest.json", dict(schema_version=1, tier="public", sites=catalogue))
-        summaries.append('<a href="api/v1/latest.json">Download catalogue</a> · ')
-    insert(root / "index.html", "".join(summaries))
+    # The landing page keeps its own hero and site sections; the data-coverage
+    # aside is only inserted into each site's index page.
 
 
 if __name__ == "__main__":
