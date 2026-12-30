@@ -1,18 +1,20 @@
 {
  "description": "Phil's Airline Fleet News daily bulletin: New Deliveries and News entries (first flights, ferries, deliveries). Trade-press published context; not a measurement by this project.",
  "source": "https://philsairlinefleetnews.co.uk",
- "generated_at": "2026-12-27T08:51:36Z",
+ "generated_at": "2026-12-30T22:01:22Z",
  "coverage": {
   "from": "2026-09-01",
-  "to": "2026-12-26",
-  "posts": 117
+  "to": "2026-12-30",
+  "posts": 121
  },
  "fal_airports": {
   "BFM": "mobile",
   "TLS": "toulouse",
   "LFBO": "toulouse",
   "YMX": "mirabel",
-  "CYMX": "mirabel"
+  "CYMX": "mirabel",
+  "XFW": "hamburg",
+  "EDHI": "hamburg"
  },
  "posts": [
   {
@@ -27493,6 +27495,802 @@
     }
    ],
    "url": "https://philsairlinefleetnews.co.uk/2026/12/26/airline-fleet-news-26th-december-2026"
+  },
+  {
+   "title": "Airline Fleet News \u2013 27th December 2026",
+   "date": "2026-12-27",
+   "entries": [
+    {
+     "section": "delivery",
+     "text": "No new deliveries today."
+    },
+    {
+     "section": "delivery",
+     "text": "AerCap B777-36NER(F) N3771 (37712 / 841) completed its first air test at Tel Aviv (TLV) after freighter conversion.",
+     "airline": "AerCap B777-36NER(F) N3771 (37712 / 841) completed its first air test at Tel Aviv",
+     "airline_code": "TLV",
+     "registration": "N3771",
+     "msn": "37712"
+    },
+    {
+     "section": "delivery",
+     "text": "Air India Express (AXB) B737 MAX 10 VT-*** (***** / 9896) made its first flight at Renton (RNT) and ferried to Victorville (VCV) for painting.",
+     "airline": "Air India Express",
+     "airline_code": "AXB",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Executive Aviation Corporation (SIY) ferried CRJ-200 N435PF (8071) from Keflavik (KEF) to Iqaluit (YFB) prior to operations for a private owner.",
+     "airline": "Executive Aviation Corporation",
+     "airline_code": "SIY",
+     "registration": "N435PF",
+     "msn": "8071",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "FTAI Aviation ferried A321-231 N670NK (7106) from storage at Marana (MZJ) to Tucson (TUS).",
+     "airline": "FTAI Aviation ferried A321-231 N670NK",
+     "airline_code": "7106",
+     "registration": "N670NK",
+     "msn": "7106",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Updates have been added to the following dates \u2013"
+    },
+    {
+     "section": "delivery",
+     "text": "26 th December \u2013 25 th December \u2013 24 th December \u2013 23 rd December \u2013 22 nd December"
+    }
+   ],
+   "url": "https://philsairlinefleetnews.co.uk/2026/12/27/airline-fleet-news-27th-december-2026"
+  },
+  {
+   "title": "Airline Fleet News \u2013 28th December 2026",
+   "date": "2026-12-28",
+   "entries": [
+    {
+     "section": "delivery",
+     "text": "Air Cairo (MSC) A320-251N SU-BWQ (13748) TLS to CAI",
+     "airline": "Air Cairo",
+     "airline_code": "MSC",
+     "registration": "SU-BWQ",
+     "msn": "13748",
+     "from": "TLS",
+     "to": "CAI"
+    },
+    {
+     "section": "delivery",
+     "text": "China Eastern Airlines (CES) A320-251N B-32UP (13679) TSN to PVG",
+     "airline": "China Eastern Airlines",
+     "airline_code": "CES",
+     "registration": "B-32UP",
+     "msn": "13679",
+     "from": "TSN",
+     "to": "PVG"
+    },
+    {
+     "section": "delivery",
+     "text": "Druk Air (DRK) A320-251N A5-JPW (13786) TLS to PBH",
+     "airline": "Druk Air",
+     "airline_code": "DRK",
+     "registration": "A5-JPW",
+     "msn": "13786",
+     "from": "TLS",
+     "to": "PBH"
+    },
+    {
+     "section": "delivery",
+     "text": "+ flydubai (FDB) B737 MAX 9 A6-FNJ (65578 / 9953) BFI to DXB",
+     "airline": "+ flydubai",
+     "airline_code": "FDB",
+     "registration": "A6-FNJ",
+     "msn": "65578",
+     "from": "BFI",
+     "to": "DXB"
+    },
+    {
+     "section": "delivery",
+     "text": "Lufthansa (DLH) B787-9 D-ABPV (66832 / 1347) PAE to FRA",
+     "airline": "Lufthansa",
+     "airline_code": "DLH",
+     "registration": "D-ABPV",
+     "msn": "66832",
+     "from": "PAE",
+     "to": "FRA"
+    },
+    {
+     "section": "delivery",
+     "text": "Thai VietJetAir (TVJ) B737 MAX 8 HS-VZZ (63884 / 9937) BFI to BKK",
+     "airline": "Thai VietJetAir",
+     "airline_code": "TVJ",
+     "registration": "HS-VZZ",
+     "msn": "63884",
+     "from": "BFI",
+     "to": "BKK"
+    },
+    {
+     "section": "delivery",
+     "text": "Thai VietJetAir (TVJ) B737 MAX 8 HS-VJB (63886 / 9963) BFI to BKK",
+     "airline": "Thai VietJetAir",
+     "airline_code": "TVJ",
+     "registration": "HS-VJB",
+     "msn": "63886",
+     "from": "BFI",
+     "to": "BKK"
+    },
+    {
+     "section": "delivery",
+     "text": "AerCap ferried A319-111 EC-MTF (2382) from storage at Tarbes (LDE) to Keflavik (KEF).",
+     "airline": "AerCap ferried A319-111 EC-MTF",
+     "airline_code": "2382",
+     "registration": "EC-MTF",
+     "msn": "2382",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Africa World Airlines (AFW) has taken delivery of ERJ-190LR 9G-FDC (19000591) ex-GX Airlines (CBG) B-3215 and ferried from storage at Haikou (HAK) to Bangkok (DMK) prior to entering service.",
+     "airline": "+ Africa World Airlines",
+     "airline_code": "AFW",
+     "registration": "9G-FDC",
+     "msn": "19000591",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Allegiant Air (AAY) ferried A319-112 N305NV (2398) from Sanford (SFB) to Brunswick (NHZ) and A320-214 N235NV (1130) from Cincinnati (CVG) to Brunswick (NHZ) for part out.",
+     "airline": "+ Allegiant Air",
+     "airline_code": "AAY",
+     "registration": "N305NV",
+     "msn": "2398",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "China West Air (CHB) A320-251N B-32V2 (13730) made its first flight at Tianjin (TSN) as B-000N.",
+     "airline": "China West Air",
+     "airline_code": "CHB",
+     "registration": "B-32V2",
+     "msn": "13730",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "COMAC ferried C909-700STD B-099P (10205) from Nanchang (YHJ) to Shanghai (PVG) for Air Cambodia (KHV) and C919-100ER B-001C (10102) from Dongying (DOY) to Dunhuang (DNH).",
+     "airline": "COMAC ferried C909-700STD B-099P (10205) from Nanchang",
+     "airline_code": "YHJ",
+     "registration": "COMAC",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "FTAI Aviation ferried A321-231 N670NK (7106) from Bangor (BGR) to Tunis (TUN).",
+     "airline": "FTAI Aviation ferried A321-231 N670NK",
+     "airline_code": "7106",
+     "registration": "N670NK",
+     "msn": "7106",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Jetcraft ferried ERJ-175R N224SW (17000232) from storage at Amman (AMM) to Kosice (KSC).",
+     "airline": "Jetcraft ferried ERJ-175R N224SW (17000232) from storage at Amman",
+     "airline_code": "AMM",
+     "registration": "N224SW",
+     "msn": "17000232",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "JSX (JSX) reregistered ERJ-145XR N801JX (145649) while stored at Carbondale (CDH) ex N14105.",
+     "airline": "JSX",
+     "airline_code": "JSX",
+     "registration": "N801JX",
+     "msn": "145649"
+    },
+    {
+     "section": "delivery",
+     "text": "Peach (APJ) A320-251N JA224P (13568) made its first flight at Toulouse (TLS) as F-WWBI.",
+     "airline": "Peach",
+     "airline_code": "APJ",
+     "registration": "JA224P",
+     "msn": "13568",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Pegasus Airlines (PGT) A321-251NX TC-RGE (13753) made its first flight at Toulouse (TLS) as F-WXXD.",
+     "airline": "Pegasus Airlines",
+     "airline_code": "PGT",
+     "registration": "TC-RGE",
+     "msn": "13753",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Sun PhuQuoc Airways (SPQ) ferried A330-243 VN-A971 (1441) from Seattle (SEA) to Hanoi (HAN) prior to entering service.",
+     "airline": "Sun PhuQuoc Airways",
+     "airline_code": "SPQ",
+     "registration": "VN-A971",
+     "msn": "1441",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "TUIfly (TUI) ferried B737-86J D-ABKM (37755 / 3349) from Hannover (HAJ) to Teesside (MME) on return to lessor.",
+     "airline": "TUIfly",
+     "airline_code": "TUI",
+     "registration": "D-ABKM",
+     "msn": "37755",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "XE Jet (XEJ) ERJ-145MP 5N-BZN (145556) crashed near Afiogu Village on approach to Owerri (QOW), sadly with the loss of life.",
+     "airline": "XE Jet",
+     "airline_code": "XEJ",
+     "registration": "5N-BZN",
+     "msn": "145556"
+    }
+   ],
+   "url": "https://philsairlinefleetnews.co.uk/2026/12/28/airline-fleet-news-28th-december-2026"
+  },
+  {
+   "title": "Airline Fleet News \u2013 29th December 2026",
+   "date": "2026-12-29",
+   "entries": [
+    {
+     "section": "delivery",
+     "text": "Air France (AFR) A350-941 F-HUVZ (836) TLS to CDG",
+     "airline": "Air France",
+     "airline_code": "AFR",
+     "registration": "F-HUVZ",
+     "msn": "836",
+     "from": "TLS",
+     "to": "CDG"
+    },
+    {
+     "section": "delivery",
+     "text": "+ AJet (TKJ) B737 MAX 8 TC-VKC (66634 / 9973) BFI to ISL",
+     "airline": "+ AJet",
+     "airline_code": "TKJ",
+     "registration": "TC-VKC",
+     "msn": "66634",
+     "from": "BFI",
+     "to": "ISL"
+    },
+    {
+     "section": "delivery",
+     "text": "China Southern Airlines (CSN) A321-251NX B-32UV (13664) TSN to CAN",
+     "airline": "China Southern Airlines",
+     "airline_code": "CSN",
+     "registration": "B-32UV",
+     "msn": "13664",
+     "from": "TSN",
+     "to": "CAN"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Delta Air Lines (DAL) A220-371 N354DU (55516) BFM to MSP",
+     "airline": "+ Delta Air Lines",
+     "airline_code": "DAL",
+     "registration": "N354DU",
+     "msn": "55516",
+     "from": "BFM",
+     "to": "MSP"
+    },
+    {
+     "section": "delivery",
+     "text": "Envoy Air (ENY) ERJ-175LR N363RR (17001057) SJK to IAB",
+     "airline": "Envoy Air",
+     "airline_code": "ENY",
+     "registration": "N363RR",
+     "msn": "17001057",
+     "from": "SJK",
+     "to": "IAB"
+    },
+    {
+     "section": "delivery",
+     "text": "Envoy Air (ENY) ERJ-175LR N364EF (17001058) SJK to IAB",
+     "airline": "Envoy Air",
+     "airline_code": "ENY",
+     "registration": "N364EF",
+     "msn": "17001058",
+     "from": "SJK",
+     "to": "IAB"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Hainan Airlines (CHH) A321-251NX B-32SP (13533) XFW to HAK",
+     "airline": "+ Hainan Airlines",
+     "airline_code": "CHH",
+     "registration": "B-32SP",
+     "msn": "13533",
+     "from": "XFW",
+     "to": "HAK"
+    },
+    {
+     "section": "delivery",
+     "text": "Icelandair (ICE) A321-271NX(LR) TF-IAF (12987) XFW to KEF",
+     "airline": "Icelandair",
+     "airline_code": "ICE",
+     "registration": "TF-IAF",
+     "msn": "12987",
+     "from": "XFW",
+     "to": "KEF"
+    },
+    {
+     "section": "delivery",
+     "text": "IndiGo (IGO) A320-271N VT-NZC (13723) TLS to DEL",
+     "airline": "IndiGo",
+     "airline_code": "IGO",
+     "registration": "VT-NZC",
+     "msn": "13723",
+     "from": "TLS",
+     "to": "DEL"
+    },
+    {
+     "section": "delivery",
+     "text": "JetSMART (JAT) A320-271N CC-DOG (13436) BFM to SCL",
+     "airline": "JetSMART",
+     "airline_code": "JAT",
+     "registration": "CC-DOG",
+     "msn": "13436",
+     "from": "BFM",
+     "to": "SCL"
+    },
+    {
+     "section": "delivery",
+     "text": "+ LATAM Airlines Brasil (TAM) E195-E2 PS-LTL (19020251) SJK to CNF",
+     "airline": "+ LATAM Airlines Brasil",
+     "airline_code": "TAM",
+     "registration": "PS-LTL",
+     "msn": "19020251",
+     "from": "SJK",
+     "to": "CNF"
+    },
+    {
+     "section": "delivery",
+     "text": "Southwest Airlines (SWA) B737 MAX 7 N7203U (42586 / 7455) BFI to PAE",
+     "airline": "Southwest Airlines",
+     "airline_code": "SWA",
+     "registration": "N7203U",
+     "msn": "42586",
+     "from": "BFI",
+     "to": "PAE"
+    },
+    {
+     "section": "delivery",
+     "text": "Swiss (SWR) A320-271N HB-JDN (13576) XFW to ZRH",
+     "airline": "Swiss",
+     "airline_code": "SWR",
+     "registration": "HB-JDN",
+     "msn": "13576",
+     "from": "XFW",
+     "to": "ZRH"
+    },
+    {
+     "section": "delivery",
+     "text": "+ United Airlines (UAL) B737 MAX 9 N27635 (67728 / 9974) BFI to SEA",
+     "airline": "+ United Airlines",
+     "airline_code": "UAL",
+     "registration": "N27635",
+     "msn": "67728",
+     "from": "BFI",
+     "to": "SEA"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Westjet (WJA) B737 MAX 8 C-GERB (60567 / 9972) BFI to YLW",
+     "airline": "+ Westjet",
+     "airline_code": "WJA",
+     "registration": "C-GERB",
+     "msn": "60567",
+     "from": "BFI",
+     "to": "YLW"
+    },
+    {
+     "section": "delivery",
+     "text": "AerCap ferried A319-111 EC-MTF (2382) from Keflavik (KEF) to Marana (MZJ) for part out.",
+     "airline": "AerCap ferried A319-111 EC-MTF",
+     "airline_code": "2382",
+     "registration": "EC-MTF",
+     "msn": "2382",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Africa World Airlines (AFW) ferried ERJ-190LR 9G-FDC (19000591) from Bangkok (DMK) to Male (MLE) prior to entering service.",
+     "airline": "+ Africa World Airlines",
+     "airline_code": "AFW",
+     "registration": "9G-FDC",
+     "msn": "19000591",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Alaska Airlines (ASA) B737 MAX 8 N855AK (68524 / 9993) made its first flight at Renton (RNT) and ferried to Boeing Field (BFI).",
+     "airline": "Alaska Airlines",
+     "airline_code": "ASA",
+     "registration": "N855AK",
+     "msn": "68524",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Boeing (BOE) ferried B737 MAX 7 N7213U (42627 / 8303) from Moses Lake (MWH) to Victorville (VCV) for Southwest Airlines (SWA) and B737 MAX 10 VT-XPF (***** / 9896) from Boeing Field (BFI) to Victorville (VCV) for painting",
+     "airline": "+ Boeing",
+     "airline_code": "BOE",
+     "registration": "N7213U",
+     "msn": "42627",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Delta Air Lines (DAL) A321-271NX N705DH (13567) made its first flight at Hamburg (XFW) as D-AXXI.",
+     "airline": "Delta Air Lines",
+     "airline_code": "DAL",
+     "registration": "N705DH",
+     "msn": "13567",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Executive Aviation Corporation (SIY) ferried CRJ-200 N435PF (8071) from Bangor (BGR) to Rock Springs (RKS) prior to operations for a private owner.",
+     "airline": "+ Executive Aviation Corporation",
+     "airline_code": "SIY",
+     "registration": "N435PF",
+     "msn": "8071",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "FTAI Aviation ferried A321-231 N670NK (7106) from Tunis (TUN) to Amman (AMM).",
+     "airline": "FTAI Aviation ferried A321-231 N670NK",
+     "airline_code": "7106",
+     "registration": "N670NK",
+     "msn": "7106",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Go2Sky (RLX) ferried B737-8K5 OM-GTJ (30413 / 636) from Belgrade (BEG) to Bratislava (BTS).",
+     "airline": "Go2Sky",
+     "airline_code": "RLX",
+     "registration": "OM-GTJ",
+     "msn": "30413",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Jetcraft ferried ERJ-175R N224SW (17000232) from Kosice (KSC) to Keflavik (KEF).",
+     "airline": "Jetcraft ferried ERJ-175R N224SW (17000232) from Kosice",
+     "airline_code": "KSC",
+     "registration": "N224SW",
+     "msn": "17000232",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "+ National Jet Systems (NJS) A220-371 VH-X4P (55488) made its first flight at Mirabel (YMX) as C-FPBZ.",
+     "airline": "+ National Jet Systems",
+     "airline_code": "NJS",
+     "registration": "VH-X4P",
+     "msn": "55488",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Qatar Airways (QTR) ferried A380-861 A7-APC (145) from storage at Doha (DOH) to Tarbes (LDE) for further storage.",
+     "airline": "Qatar Airways",
+     "airline_code": "QTR",
+     "registration": "A7-APC",
+     "msn": "145",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Southwest Airlines (SWA) ferried B737 MAX 8 N9050R (67340 / 9944) from Everett (PAE) to Phoenix (PHX) prior to entering service.",
+     "airline": "Southwest Airlines",
+     "airline_code": "SWA",
+     "registration": "N9050R",
+     "msn": "67340",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "+ Uzbekistan Airways (UZB) ferried A350-941 UK35000 (833) from Sabiha Gokcen (SAW) to Tashkent (TVT) prior to entering service.",
+     "airline": "+ Uzbekistan Airways",
+     "airline_code": "UZB",
+     "registration": "UK35000",
+     "msn": "833",
+     "kind": "ferry"
+    }
+   ],
+   "url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026"
+  },
+  {
+   "title": "Airline Fleet News \u2013 30th December 2026",
+   "date": "2026-12-30",
+   "entries": [
+    {
+     "section": "delivery",
+     "text": "Air China (CCA) B787-9 B-228R (68970 / 1316) PAE to PEK",
+     "airline": "Air China",
+     "airline_code": "CCA",
+     "registration": "B-228R",
+     "msn": "68970",
+     "from": "PAE",
+     "to": "PEK"
+    },
+    {
+     "section": "delivery",
+     "text": "easyJet Europe (EJU) A320-251N OE-LUO (13749) TLS to BER",
+     "airline": "easyJet Europe",
+     "airline_code": "EJU",
+     "registration": "OE-LUO",
+     "msn": "13749",
+     "from": "TLS",
+     "to": "BER"
+    },
+    {
+     "section": "delivery",
+     "text": "flynas (KNE) A320-251N HZ-XY22 (13456) BFM to RUH",
+     "airline": "flynas",
+     "airline_code": "KNE",
+     "registration": "HZ-XY22",
+     "msn": "13456",
+     "from": "BFM",
+     "to": "RUH"
+    },
+    {
+     "section": "delivery",
+     "text": "Gulf Air (GFA) A321-253NX A9C-XI (13607) XFW to BAH",
+     "airline": "Gulf Air",
+     "airline_code": "GFA",
+     "registration": "A9C-XI",
+     "msn": "13607",
+     "from": "XFW",
+     "to": "BAH"
+    },
+    {
+     "section": "delivery",
+     "text": "Jin Air (JNA) A321-272NX HL8776 (13495) XFW to GMP",
+     "airline": "Jin Air",
+     "airline_code": "JNA",
+     "registration": "HL8776",
+     "msn": "13495",
+     "from": "XFW",
+     "to": "GMP"
+    },
+    {
+     "section": "delivery",
+     "text": "KLM Royal Dutch Airlines (KLM) A350-941 PH-ZNB (834) TLS to AMS",
+     "airline": "KLM Royal Dutch Airlines",
+     "airline_code": "KLM",
+     "registration": "PH-ZNB",
+     "msn": "834",
+     "from": "TLS",
+     "to": "AMS"
+    },
+    {
+     "section": "delivery",
+     "text": "Lufthansa (DLH) A350-1041 D-AIFB (811) TLS to MUC",
+     "airline": "Lufthansa",
+     "airline_code": "DLH",
+     "registration": "D-AIFB",
+     "msn": "811",
+     "from": "TLS",
+     "to": "MUC"
+    },
+    {
+     "section": "delivery",
+     "text": "Philippine Airlines (PAL) A350-1041 RP-C3552 (839) TLS to MNL",
+     "airline": "Philippine Airlines",
+     "airline_code": "PAL",
+     "registration": "RP-C3552",
+     "msn": "839",
+     "from": "TLS",
+     "to": "MNL"
+    },
+    {
+     "section": "delivery",
+     "text": "Private Owner B737 MAX 8 BBJ VQ-CJK (71530 / 10001) BFI to GED",
+     "registration": "VQ-CJK",
+     "msn": "71530",
+     "from": "BFI",
+     "to": "GED"
+    },
+    {
+     "section": "delivery",
+     "text": "Shenzhen Airlines (CSZ) A321-251NX B-32US (13694) TSN to SZX",
+     "airline": "Shenzhen Airlines",
+     "airline_code": "CSZ",
+     "registration": "B-32US",
+     "msn": "13694",
+     "from": "TSN",
+     "to": "SZX"
+    },
+    {
+     "section": "delivery",
+     "text": "SkyWest Airlines (SKW) ERJ-175LR N546SY (17001059) SJK to BOI",
+     "airline": "SkyWest Airlines",
+     "airline_code": "SKW",
+     "registration": "N546SY",
+     "msn": "17001059",
+     "from": "SJK",
+     "to": "BOI"
+    },
+    {
+     "section": "delivery",
+     "text": "Thai Airways (THA) A321-251NX HS-TOK (13207) XFW to BKK",
+     "airline": "Thai Airways",
+     "airline_code": "THA",
+     "registration": "HS-TOK",
+     "msn": "13207",
+     "from": "XFW",
+     "to": "BKK"
+    },
+    {
+     "section": "delivery",
+     "text": "Trinity Airways (TWB) B737 MAX 8 HL8758 (44333 / 9970) BFI to GMP",
+     "airline": "Trinity Airways",
+     "airline_code": "TWB",
+     "registration": "HL8758",
+     "msn": "44333",
+     "from": "BFI",
+     "to": "GMP"
+    },
+    {
+     "section": "delivery",
+     "text": "United Airlines (UAL) A321-252NX N64758 (13685) TLS to TPA",
+     "airline": "United Airlines",
+     "airline_code": "UAL",
+     "registration": "N64758",
+     "msn": "13685",
+     "from": "TLS",
+     "to": "TPA"
+    },
+    {
+     "section": "delivery",
+     "text": "United Airlines (UAL) B787-9 N81119 (68678 / 1358) CHS to LAX",
+     "airline": "United Airlines",
+     "airline_code": "UAL",
+     "registration": "N81119",
+     "msn": "68678",
+     "from": "CHS",
+     "to": "LAX"
+    },
+    {
+     "section": "delivery",
+     "text": "United Parcel Service (UPS) B767-34AF(ER) N929UP (70804 / 1399) PAE to SAT",
+     "airline": "United Parcel Service",
+     "airline_code": "UPS",
+     "registration": "N929UP",
+     "msn": "70804",
+     "from": "PAE",
+     "to": "SAT"
+    },
+    {
+     "section": "delivery",
+     "text": "Condor (CFG) A321-271NX D-ANLF (13540) made its first flight at Hamburg (XFW) as D-AYAC.",
+     "airline": "Condor",
+     "airline_code": "CFG",
+     "registration": "D-ANLF",
+     "msn": "13540",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "EgyptAir (MSR) B737 MAX 8 SU-GGS (68162 / 9990) made its first flight at Renton (RNT) and ferried to Portland (PDX) for painting.",
+     "airline": "EgyptAir",
+     "airline_code": "MSR",
+     "registration": "SU-GGS",
+     "msn": "68162",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Fly Jinnah (FJL) A320-251N AP-BQP (13795) made its first flight at Toulouse (TLS) as F-WWDD.",
+     "airline": "Fly Jinnah",
+     "airline_code": "FJL",
+     "registration": "AP-BQP",
+     "msn": "13795",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Jetcraft ferried ERJ-175R N224SW (17000232) from Keflavik (KEF) to Nashville (BNA).",
+     "airline": "Jetcraft ferried ERJ-175R N224SW (17000232) from Keflavik",
+     "airline_code": "KEF",
+     "registration": "N224SW",
+     "msn": "17000232",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "K5 Aviation (KAY) A320-251NCJ D-ANDO (13642) made its first flight at Hamburg (XFW) as D-AUAK.",
+     "airline": "K5 Aviation",
+     "airline_code": "KAY",
+     "registration": "D-ANDO",
+     "msn": "13642",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "LOT \u2013 Polish Airlines (LOT) ferried B737-89P SP-LWA (30682 / 1673) from Warsaw (WAW) to Francazal (LFBF) on return to lessor.",
+     "airline": "LOT \u2013 Polish Airlines",
+     "airline_code": "LOT",
+     "registration": "SP-LWA",
+     "msn": "30682",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Qatar Airways (QTR) A321-251NX A7-AJI (13677) made its first flight at Toulouse (TLS) as F-WWSE.",
+     "airline": "Qatar Airways",
+     "airline_code": "QTR",
+     "registration": "A7-AJI",
+     "msn": "13677",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Regional One ferried ERJ-170LR 2-CMLI (17000093) from storage at Saarbrucken (SCN) to Naples (NAP).",
+     "airline": "Regional One ferried ERJ-170LR 2-CMLI (17000093) from storage at Saarbrucken",
+     "airline_code": "SCN",
+     "registration": "2-CMLI",
+     "msn": "17000093",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Tunisair (TAR) ferried A330-243 TS-IFM (1631) from storage at Chateauroux (CHR) to Tunis (TUN) prior to a return to service.",
+     "airline": "Tunisair",
+     "airline_code": "TAR",
+     "registration": "TS-IFM",
+     "msn": "1631",
+     "kind": "ferry"
+    },
+    {
+     "section": "delivery",
+     "text": "Vaayu Aero Leasing has taken delivery of A320-232F OE-LGN (2737) while parked at Delhi (DEL), ex-Pradhaan Air Express (PRX) VT-PNS.",
+     "airline": "Vaayu Aero Leasing has taken delivery of A320-232F OE-LGN",
+     "airline_code": "2737",
+     "registration": "OE-LGN",
+     "msn": "2737",
+     "kind": "delivery"
+    },
+    {
+     "section": "delivery",
+     "text": "Westjet (WJA) B737 MAX 10 C-GIFA (68405 / 9688) made its first flight at Everett (PAE).",
+     "airline": "Westjet",
+     "airline_code": "WJA",
+     "registration": "C-GIFA",
+     "msn": "68405",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Xizang Airlines (TBA) A319-153N B-**** (13731) made its first flight at Tianjin (TSN) as B-000Q.",
+     "airline": "Xizang Airlines",
+     "airline_code": "TBA",
+     "kind": "first_flight"
+    },
+    {
+     "section": "delivery",
+     "text": "Updates have been added to the following dates \u2013"
+    },
+    {
+     "section": "delivery",
+     "text": "29 th December \u2013 28 th December \u2013 27 th December \u2013 26 th December"
+    }
+   ],
+   "url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026"
   }
  ]
 }
