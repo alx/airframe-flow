@@ -123,9 +123,9 @@ boeing_types:
   - { code: B778, family: 777 / 777X }
   - { code: B779, family: 777 / 777X }
   # 787 (Charleston)
-  - { code: B788, family: 787 }
-  - { code: B789, family: 787 }
-  - { code: B78X, family: 787 }
+  - { code: B788, family: "787" }
+  - { code: B789, family: "787" }
+  - { code: B78X, family: "787" }
 
 # --- Beluga freighters -----------------------------------------------------
 # A Beluga is identified by type AND at least one corroborating signal. Type

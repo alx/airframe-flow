@@ -149,6 +149,8 @@ def classify(reg: dict, rules: dict) -> dict:
     # The same evidence rules apply; only the manufacturer label differs.
     boeing_types = {str(t.get("code", "")): str(t.get("family", ""))
                     for t in (rules.get("boeing_types") or []) if t.get("code")}
+    # YAML parses an unquoted numeric family (787) as an int: coerce. The
+    # rules file quotes it too, so both sides stay strings.
     bfamily = boeing_types.get(actype)
     is_boeing_type = bfamily is not None
     if is_boeing_type and bfamily:

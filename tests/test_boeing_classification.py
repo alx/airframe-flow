@@ -49,6 +49,14 @@ class BoeingClassificationTest(unittest.TestCase):
         self.assertEqual(result["category"], "test_registration_non_airbus")
         self.assertNotEqual(result["identity"], "boeing_test_experimental")
 
+    def test_all_rule_families_are_strings(self):
+        """YAML turns an unquoted 787 into an int; family keys must be str."""
+        for key, types in self.rules.items():
+            if key.endswith("_types") and isinstance(types, list):
+                for entry in types:
+                    if isinstance(entry, dict) and "family" in entry:
+                        self.assertIsInstance(entry["family"], str, (key, entry))
+
     def test_airbus_classification_is_unchanged(self):
         result = self._classify(actype="A20N", registration="F-WWAB",
                                 callsigns=["AIB01AB"])
