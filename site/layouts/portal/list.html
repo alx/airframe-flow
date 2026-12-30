@@ -8,9 +8,9 @@
   <header class="hero">
     <div>
       <p class="hero-kicker">Independent industry research</p>
-      <h1>Airbus production</h1>
-      <p class="hero-sub">Track Airbus deliveries worldwide and flight testing at final assembly sites.</p>
-      <p class="hero-sub">We’ll add other manufacturers once we’ve verified their data.</p>
+      <h1>Aircraft production</h1>
+      <p class="hero-sub">Follow flight testing at final assembly sites and compare reported deliveries worldwide.</p>
+      <p class="hero-sub">Sites marked as backfill have partial histories. Their counts may change as earlier observations arrive.</p>
       <a class="demo-link" href="{{ "radar-demo/" | relURL }}">Try the delivery risk demo →</a>
     </div>
     {{ partial "airframe-plan.html" . }}
@@ -34,8 +34,9 @@
   <section id="landing-{{ .id }}" aria-labelledby="h-{{ .id }}">
     <div class="period">
       <h3 id="h-{{ .id }}"><a href="{{ .base_path }}">{{ .name }}</a> <span>{{ .icao }}</span></h3>
-      <span>{{ delimit .programmes ", " }}</span>
+      <span>{{ delimit .manufacturers " / " }} · {{ delimit .programmes ", " }}</span>
     </div>
+    {{ if eq .status "backfill" }}<p><strong>Backfill in progress</strong> · Provisional activity only</p>{{ end }}
     {{ $site := . }}
     {{ with .economy }}
     <div class="signals">
@@ -82,8 +83,7 @@
     <p>Research preview · 26 December 2026 UTC where sampled. These short
       <a href="https://www.adsb.lol/docs/open-data/coverage">adsb.lol</a>
       samples show local reception from any aircraft. They cannot establish
-      continuous coverage or confirm a first flight. Only the Airbus sites above
-      contribute to published indicators.</p>
+      continuous coverage or confirm a first flight. The registry includes research lines beyond the monitored sites above.</p>
     <dl>
       {{ range hugo.Data.portal.assembly }}
       <div class="airport">

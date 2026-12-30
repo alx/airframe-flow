@@ -24,7 +24,7 @@
 <td role="cell"><span class="mobile-label" aria-hidden="true">Delivered</span>{{ .actual }}</td>
 <td role="cell"><span class="mobile-label" aria-hidden="true">Gap</span>{{ with .gap }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td>
 <td role="cell"><span class="mobile-label" aria-hidden="true">Still needed</span>{{ with .remaining }}{{ delimit (uniq .) " to " }}{{ else }}—{{ end }}</td></tr>
-{{ else }}<tr><td colspan="7">No recent Airbus delivery report available.</td></tr>{{ end }}</tbody></table>
+{{ else }}<tr><td colspan="7">No recent manufacturer delivery report available.</td></tr>{{ end }}</tbody></table>
 </div>
 <p class="note">A dash indicates missing guidance. Negative gaps indicate deliveries below a linear pace. Seasonal peaks can close a gap.</p>
 {{ with .activity }}

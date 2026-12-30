@@ -72,12 +72,14 @@ def build_params() -> str:
         f"  utcOffsetStandard = {toml_str(site.utc_offset_standard)}",
         f"  utcOffsetDst = {toml_str(site.utc_offset_dst)}",
         f"  programmes = {toml_list(site.programmes)}",
+        f"  manufacturers = {toml_list(site.manufacturers)}",
+        f"  coverageStatus = {toml_str(site.status)}",
         f"  beluga = {'true' if site.beluga else 'false'}",
         (
             "  description = "
             + toml_str(
                 f"Observing aircraft emergence, testing, flight activity and "
-                f"logistics around Airbus's {site.name} ecosystem."
+                f"logistics at {site.name} ({site.icao}) for {', '.join(site.manufacturers)}."
             )
         ),
         "",

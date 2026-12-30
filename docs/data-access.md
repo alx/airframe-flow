@@ -42,8 +42,11 @@ in writing before relying on them. No SLA is advertised here.
 
 ## Read the delayed feed
 
-After the first delayed build, fetch `/<site>/api/v1/latest.json` for
-`toulouse`, `mirabel` or `mobile`. Require schema_version 1 and tier public.
+After the first delayed build, start with `/api/v1/latest.json`. Resolve each
+manifest relative to the catalogue URL and verify its sha256. Each
+`/<site>/api/v1/latest.json` identifies the airport ICAO, monitored manufacturers,
+programmes and status. Published and backfill sites can both have downloads.
+Treat backfill counts as provisional. Require schema_version 1 and tier public.
 Resolve sha256 keys beside latest.json, verify each digest and retry the
 manifest on mismatch. Cache previous verified files to detect revisions.
 Additive fields may appear in v1. Breaking changes require a new version.
@@ -57,8 +60,12 @@ for downstream changes. The legacy full build does not publish these new feeds.
   change. Deduplicate across sites with care. Summary-only days cannot recover
   discarded movements. Use coverage.json beside the Parquet for reconstruction
   capability and the daily map for simplified geometry.
-- **Toulouse events.json** is keyed by first observation date and address for
-  F-WW/F-WZ registrations or by departure leg ID for candidate exits. An exit
+- **events.json** uses first observation date and aircraft address for entries,
+  and departure leg ID for candidate exits at the selected airport. First
+  observations require an eligible local type on that date and a matching test
+  registration or callsign prefix. They describe the first sighting in this
+  archive. A later test callsign does not turn an earlier observation into an
+  event. Exit manufacturer and programme can be null when unresolved. An exit
   remains an event after a return. Poll event-diff.json for changes since
   the publisher's previous native upload. Apply only if base_sha256 matches
   your cached events.json. On first run, publisher reset, rollback or missed
@@ -74,7 +81,9 @@ for downstream changes. The legacy full build does not publish these new feeds.
 
 ## Historical comparison
 
-The Toulouse landing page and delayed backtest.json compare two local series
+A published site with a single monitored manufacturer and a matching monthly
+reference gets a comparison on its landing page and in delayed backtest.json.
+The initial comparisons for Toulouse, Mirabel and Mobile compare local series
 with [Airbus worldwide monthly totals reported by AeroTime](https://www.aerotime.aero/articles/airbus-aircraft-deliveries-orders-october-2026).
 January–October 2026 totals sum to 621, including 547 through September,
 consistent with [Airbus's nine-month report](https://mediaassets.airbus.com/pm_38_946_946371-m2y4s6v7cr.pdf).
@@ -89,6 +98,28 @@ no significance guarantee. Repeated tests, returns, historical revisions,
 seasonality and other assembly lines can drive the result. A prospective
 test would freeze vintages before the delivery announcement and compare
 forecast errors against a seasonal baseline.
+
+## Adding an assembly line
+
+1. Register the airport, lines, type codes and any effective dates in
+   [assembly.json](../config/assembly.json). A research line can share a runway
+   with a monitored programme. Toulouse, for example, has an ATR research line.
+2. In [sites.yaml](../config/sites.yaml), select the monitored manufacturers,
+   programmes, airport, logistics capability and status. Use `backfill` during
+   ingestion. Each manufacturer profile names the classifier's test identity
+   and first-observation prefixes. A new constructor also needs verified
+   classification rules, source evidence and tests that exclude normal traffic.
+3. Build both tiers and inspect coverage, candidate events and historical legs.
+   Event baselines under `data/manifests/public-events/<site>.json` are independent.
+   Keep the site ID stable across releases. Each new site starts without a baseline.
+4. Promote to `published` after reviewing reception and identity quality.
+   The delivery outlook filters by published site and maker. Add independently
+   sourced monthly totals in [delivery-benchmarks.json](../config/delivery-benchmarks.json)
+   to enable comparison. A missing reference or mixed manufacturer count
+   suppresses the comparison without suppressing the event feed.
+
+The historical `airbus_candidates` daily field remains Airbus-specific.
+Use `test_flight_candidates` for the monitored manufacturers at a site.
 
 ## Release cutover
 

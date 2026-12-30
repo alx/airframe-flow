@@ -130,14 +130,14 @@ def build_indicators(daily: list[dict], monthly: list[dict],
             {"key": "airbus_candidates", "label": "Aircraft with industrial activity",
              "value": len(candidates),
              "note": "seen on candidate test flights or Beluga logistics "
-                     "movements — not merely Airbus-built"},
+                     "movements"},
             {"key": "new_aircraft", "label": "Aircraft first observed",
              "value": new_aircraft,
              "note": "first seen in our ADS-B archive, not proof of a "
                      "newly built airframe"},
             {"key": "test_movements", "label": "Candidate test aircraft-days",
              "value": test_movements,
-             "note": "ADS-B-derived candidates, not official Airbus statistics"},
+             "note": "ADS-B-derived candidates, not official manufacturer statistics"},
             {"key": "beluga_movements", "label": "Beluga aircraft-days in flight",
              "value": beluga_movements,
              "note": "Beluga freighter observations"},
@@ -342,7 +342,7 @@ def main() -> int:
         first_flights = {k: v for k, v in first_flights.items()
                          if is_public_date(v.get("date"), cutoff)}
 
-    meta = {"scope": "industrial_aircraft_days", "tier": args.tier, "cutoff": cutoff,
+    meta = {**_SITE.metadata(), "scope": "industrial_aircraft_days", "tier": args.tier, "cutoff": cutoff,
             "generated_at": datetime.now(UTC).replace(microsecond=0)
             .isoformat().replace("+00:00", "Z")}
 

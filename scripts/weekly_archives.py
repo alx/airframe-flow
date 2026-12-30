@@ -9,6 +9,11 @@ import zipfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+if __package__:
+    from .processing.siteconfig import load_site
+else:
+    from processing.siteconfig import load_site
+
 ROOT = Path(__file__).resolve().parents[1]
 DAY = timedelta(days=1)
 WEEK = 7 * DAY
@@ -32,7 +37,7 @@ def encode(obj):
 def observations(data, tier, today, site):
     if data["meta"]["tier"] != tier:
         raise ValueError(f"{site}: wrong input edition")
-    keys = [TEST, AREA] + ([BELUGA] if site == "toulouse" else [])
+    keys = [TEST, AREA] + ([BELUGA] if load_site(site).beluga else [])
     dates = data["dates"]
     if not dates or any(len(data[key]) != len(dates) for key in keys):
         raise ValueError(f"{site}: missing or misaligned series")
@@ -76,7 +81,7 @@ def signals(rows, monday, current):
 
 def package(rows, monday, site, tier, counts):
     end = monday + WEEK
-    summary = dict(schema=1, site=site, tier=tier, unit="aircraft-days",
+    summary = dict(schema=1, site=site, **load_site(site).metadata(), tier=tier, unit="aircraft-days",
                    start=monday.isoformat(), through=(end - DAY).isoformat(),
                    public_from=(end + WEEK).isoformat(), totals=counts)
     stream = io.StringIO()
@@ -136,7 +141,7 @@ def build(root, today):
                                             sha256=hashlib.sha256(data).hexdigest()))
                     monday += WEEK
                 entries.reverse()
-                index = dict(schema=1, site=site, tier=tier, weeks=entries,
+                index = dict(schema=1, site=site, **load_site(site).metadata(), tier=tier, weeks=entries,
                              incomplete_week_starts=gaps)
                 (stage / "index.json").write_bytes(encode(index))
                 links = "".join(f'<li><a href="{e["file"]}">Week of {e["monday"]} UTC · ZIP</a></li>'

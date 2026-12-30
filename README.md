@@ -1,11 +1,22 @@
 # Airframe Flow
 
-Track Airbus test activity, inventory ageing and possible handovers across
-[Toulouse](https://airframe-flow.com/toulouse/), [Mirabel](https://airframe-flow.com/mirabel/)
-and [Mobile](https://airframe-flow.com/mobile/). Compare sites in the
-[portal](https://airframe-flow.com/). Separate [research coverage](docs/assembly.md)
-investigates Airbus, ATR, Boeing, COMAC and Embraer. A test candidate or cohort
-exit is an inference from adsb.lol observations. Only independent records can confirm a delivery.
+[Airframe Flow](https://airframe-flow.com/) tracks activity around aircraft final
+assembly lines (FALs). Follow test flying, cohort exits and inventory ageing by
+manufacturer, airport and programme. An ADS-B observation alone cannot confirm
+a first flight, production count or delivery.
+
+| Manufacturer | Assembly airport | Programmes | Coverage |
+|---|---|---|---|
+| Airbus | [Toulouse](https://airframe-flow.com/toulouse/) · LFBO | A320 family, A330, A350 | Published |
+| Airbus | [Mirabel](https://airframe-flow.com/mirabel/) · CYMX | A220 | Published |
+| Airbus | [Mobile](https://airframe-flow.com/mobile/) · KBFM | A220, A320 family | Published |
+| Boeing | Renton · KRNT | 737 MAX | Historical backfill in progress |
+| Boeing | Everett · KPAE | 767F, 777 / 777X, 737 MAX from Dec 2026 in the registry | Historical backfill in progress |
+
+Boeing counts are provisional while historical coverage is being filled.
+The [assembly registry](config/assembly.json) also maps research locations
+and programmes for ATR, COMAC, Embraer and UAC, plus additional Airbus and
+Boeing lines. Registry inclusion alone gives no assurance of reception.
 
 **[Download two synthetic CSV rows](docs/samples/legs.csv?raw=true)**
 · One observed leg per row · `leg_id, date, icao, registration, actype, dep_airport, arr_airport, quality, dep_ts, arr_ts`.
@@ -21,17 +32,21 @@ subscriber delivery are staged. No guaranteed uptime or exclusive data rights.
 [Read the ODbL buyer guide, API contract and historical comparison](docs/data-access.md)
 or [discuss a watchlist](https://airframe-flow.com/contact/).
 
-## What the site shows
+## What each site shows
+
+Paths below are relative to the airport root. The delayed edition lists
+available sites, manufacturers, programmes and coverage status in
+`/api/v1/latest.json`. [How to add a line](docs/data-access.md#adding-an-assembly-line).
 
 | Page | Content |
 |---|---|
 | **Industrial pipeline** (`/pipeline/`) | Test cohorts, ageing, candidate exits, supply routes, watchlists and forecasts. [Methodology and replay](docs/industrial.md) |
 | **Overview** (`/`) | Indicator cards, activity chart, event feed |
-| **Activity** (`/activity/`) | Daily/monthly counts: Airbus candidates, test candidates, Beluga, new aircraft |
-| **Test flights** (`/test-flights/`) | Aircraft classified as test candidates (F-WW\*/F-WZ\* regs, AIB\* callsigns, circling near LFBO) |
+| **Activity** (`/activity/`) | Daily and monthly test candidates, first observations and applicable logistics activity |
+| **Test flights** (`/test-flights/`) | Test candidates inferred from aircraft identity and local flight activity |
 | **Aircraft** (`/aircraft/`) | Every observed aircraft; each links to a detail page `/aircraft/<hex>/` with evidence + event timeline |
 | **Beluga** (`/beluga/`) | A300-600ST freighter movements |
-| **Map** (`/map/`) | Simplified trajectories around LFBO, one GeoJSON day at a time |
+| **Map** (`/map/`) | Simplified trajectories around the selected airport, one GeoJSON day at a time |
 | **Analysis / Methodology / Data** | How it works, and the published datasets |
 
 Hugo renders the site and coverage is embedded in the tier build.
@@ -83,10 +98,10 @@ make all                           # aggregate + export + site
 
 ## Data model
 
-Each ingested day produces two source tiers under `data/derived/daily/`:
+Each airport has its own data directory in [sites.yaml](config/sites.yaml). Paths below illustrate the default site. Each ingested day produces two source tiers.
 
 - **Point tier** (`<date>.points.parquet`, ~2 MB/day) — individual positions
-  inside the LFBO geofence (bbox + haversine), for trajectory export and
+  inside the configured airport geofence (bbox + haversine), for trajectory export and
   spot-checks. Not required to persist long-term.
 - **Daily tier** (`<date>.parquet`, ~26 KB/day) — **one row per aircraft per
   day** (15 columns: first/last ts, points, max alt, min distance, new-leg
@@ -96,7 +111,7 @@ Each ingested day produces two source tiers under `data/derived/daily/`:
 `aggregate` joins the daily tiers against `config/classification_rules.yaml`:
 
 - **Registry** (`data/derived/aircraft/registry.parquet`) — per-aircraft
-  category (`test_candidate` / `beluga` / `airbus_type` / `other`), confidence
+  category (`test_candidate` / `beluga` / `airbus_type` / `boeing_type` / `other`), confidence
   (`CONFIRMED` / `HIGH` / `PROBABLE` / `POSSIBLE` / `UNKNOWN`) and an evidence
   string.
 - **Events** (`data/derived/events/events.parquet`) — `first_observation`,
@@ -159,7 +174,7 @@ relicensed by neither licence. Full details, including what ODbL share-alike
 requires of you, are in [`LICENSE-DATA.md`](LICENSE-DATA.md).
 
 This is an independent research project, not affiliated with or endorsed by
-Airbus or Toulouse-Blagnac Airport.
+any monitored manufacturer or airport.
 
 ## Weekly downloads
 
@@ -187,7 +202,7 @@ Pages deploy by itself does not prove that new data arrived.
 manual dispatch. Keep the Pages source set to **GitHub Actions**.
 
 The workflow publishes the rolling multi-site bundle — the portal at the root
-plus one subfolder per site (toulouse/, mirabel/, mobile/) — from the
+plus one subfolder per built site — from the
 `toulouse-build` release in `alx/girard-davila.net`. The bundle is pre-built by
 the publisher. With AIRFRAME_NATIVE_RELEASE=1 Pages reads the verified data-v1 release here instead. See [cutover](docs/data-access.md#release-cutover). Each build reads the repository Pages
 custom domain. With no domain it preserves the project prefix. With
@@ -231,7 +246,6 @@ custom domain, then run the workflow again for the original project URL.
 
 ## Multi-manufacturer research preview
 
-The [assembly airport guide](docs/assembly.md) covers Airbus, ATR, Boeing,
-COMAC and Embraer. Use `python scripts/processing/assembly.py --probe` for a
+The [assembly airport guide](docs/assembly.md) describes the research phases. Use `python scripts/processing/assembly.py --probe` for a
 dated reception check. The experimental archive audit is separate from the
-published Airbus metrics and does not change the default download or build scope.
+published site metrics and does not change the default download or build scope.

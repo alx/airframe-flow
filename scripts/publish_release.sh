@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# publish_release.sh: publish the toulouse build to alx/girard-davila.net as a
+# publish_release.sh: publish the multi-site build to alx/girard-davila.net as a
 # rolling GitHub release asset, then TRIGGER THE DEPLOY.
 #
 # deploy.yml fetches this asset at Pages-deploy time and places it at
-# public/toulouse-airbus-monitoring/ (the site deploys via Actions from main;
+# public/airframe-flow/ (the site deploys via Actions from main;
 # gh-pages is not served).
 #
 # Uploading the asset alone does NOT publish anything: the workflow runs on a
@@ -65,16 +65,20 @@ if [[ "${WEEKLY_ARCHIVES:-0}" == "1" ]]; then
             --notes "Rolling delayed bundle. Contains adsb.lol historical data under ODbL 1.0. See LICENSE-DATA.md and each site's api/v1/latest.json."
     fi
     # Track the last native upload, never a dry run or subscriber snapshot.
-    previous="$ROOT/data/manifests/last-public-events.json"
-    mkdir -p "$(dirname "$previous")"
-    cp -f "$SRC/toulouse/api/v1/events.json" "$previous.tmp"
-    mv -f "$previous.tmp" "$previous"
+    history="$ROOT/data/manifests/public-events"
+    mkdir -p "$history"
+    for snapshot in "$SRC"/*/api/v1/events.json; do
+        slug="${snapshot#"$SRC"/}"
+        previous="$history/${slug%%/*}.json"
+        cp -f "$snapshot" "$previous.tmp"
+        mv -f "$previous.tmp" "$previous"
+    done
 fi
 
 # Rolling release: create once (tag anchored at main), then replace the asset.
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
     gh release create "$TAG" --repo "$REPO" --target main \
-        --title "Toulouse tracker build (rolling)" \
+        --title "Airframe Flow mirror (rolling)" \
         --notes "Rolling asset consumed by deploy.yml; updated by the scheduled daily pipeline. Do not delete."
 fi
 gh release upload "$TAG" "$STAGE/$ASSET" --repo "$REPO" --clobber
