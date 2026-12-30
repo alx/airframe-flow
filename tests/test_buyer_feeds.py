@@ -43,8 +43,9 @@ class BuyerFeeds(unittest.TestCase):
 
     def test_build(self):
         feeds.build(self.root)
-        for folder in (self.root, self.site):
-            self.assertIn(self.day, (folder / "index.html").read_text())
+        self.assertIn(self.day, (self.site / "index.html").read_text())
+        # The landing page keeps its own layout: no data-coverage aside on top.
+        self.assertNotIn("<aside", (self.root / "index.html").read_text())
         latest = feeds.load(self.api / "latest.json")
         self.assertEqual(latest["schema_version"], 1)
         for name, checksum in feeds.load(self.api / "manifest.json")["sha256"].items():
