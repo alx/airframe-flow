@@ -297,3 +297,40 @@ class Probability(unittest.TestCase):
         self.assertEqual(result("a")["probability_30d"], 0.5)
         self.assertIsNone(result(None)["probability_30d"])
         self.assertIsNone(model.estimate(5, [3] + [None]*9)["probability_30d"])
+
+
+class RunParserGateTest(unittest.TestCase):
+    """One corrupt trace in a valid release must not fail the whole day."""
+
+    def _cmd(self, stats: dict, warn: int = 0) -> list[str]:
+        code = ("import json,sys;"
+                f"print(json.dumps({stats!r}));"
+                f"sys.stderr.write('warning: cannot read x: corrupt deflate\\n' * {warn})")
+        return [sys.executable, "-c", code]
+
+    def _stats(self, **kw) -> dict:
+        base = dict(files=1000, points_total=100, points_kept=10, points_rejected=0,
+                    unreadable=0, rows=10, daily_aircraft=1, seconds=0.1)
+        base.update(kw)
+        return base
+
+    def test_small_unreadable_share_is_tolerated(self):
+        out = fleet.run_parser(self._cmd(self._stats(unreadable=1), warn=1),
+                               "2026-05-04", "KCHS")
+        self.assertEqual(out["points_total"], 100)
+
+    def test_large_unreadable_share_fails(self):
+        with self.assertRaises(RuntimeError):
+            fleet.run_parser(self._cmd(self._stats(unreadable=50)), "2026-05-04", "KCHS")
+
+    def test_zero_points_fails(self):
+        with self.assertRaises(RuntimeError):
+            fleet.run_parser(self._cmd(self._stats(points_total=0)), "2026-05-04", "KCHS")
+
+    def test_old_parser_without_counter_falls_back_to_stderr(self):
+        stats = self._stats()
+        stats.pop("unreadable")
+        with self.assertRaises(RuntimeError):
+            fleet.run_parser(self._cmd(stats, warn=1), "2026-05-04", "KCHS")
+        out = fleet.run_parser(self._cmd(stats), "2026-05-04", "KCHS")
+        self.assertEqual(out["points_total"], 100)
