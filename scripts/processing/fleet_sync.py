@@ -161,7 +161,18 @@ def run_parser(cmd, ds, code):
         cmd.extend(["--airports", airports, "--airport-match-km", "8"])
     proc = subprocess.run(cmd, check=True, capture_output=True, text=True)
     stats = json.loads(proc.stdout)
-    if not stats["points_total"] or "warning: cannot read" in proc.stderr:
+    # A handful of unreadable traces inside an otherwise valid release is not
+    # a broken day (2026-05-04 has one corrupt deflate stream among 62,491
+    # files). Fail when nothing parsed or when more than 1% cannot be read;
+    # an older parser without the counter falls back to the stderr marker.
+    unreadable = stats.get("unreadable")
+    if unreadable is None:
+        # An older parser cannot report a count: keep the strict stderr gate.
+        if "warning: cannot read" in proc.stderr:
+            raise RuntimeError(f"{ds} {code}: invalid source traces")
+        unreadable = 0
+    files = max(1, int(stats.get("files", 0)))
+    if not stats["points_total"] or unreadable > max(1, int(files * 0.01)):
         raise RuntimeError(f"{ds} {code}: invalid source traces")
     return stats
 

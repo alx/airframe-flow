@@ -8,7 +8,7 @@ import importlib.util
 import json
 import sys
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -81,20 +81,30 @@ class PhilsClipTest(unittest.TestCase):
 
 
 class PortalTierTest(unittest.TestCase):
+    @staticmethod
+    def _issued() -> date:
+        """The phils document's own date, so the test follows the data."""
+        doc = json.loads((ROOT / "data/reference/phils/deliveries.json").read_text())
+        return date.fromisoformat(doc["generated_at"][:10])
+
     def test_outlook_through_is_clipped_for_public(self):
-        public = cast(dict[str, Any], outlook.build(date(2026, 12, 28), cutoff=CUTOFF))
+        issued = self._issued()
+        cutoff = (issued - timedelta(days=7)).isoformat()
+        public = cast(dict[str, Any], outlook.build(issued, cutoff=cutoff))
         for row in public["sites"]:
-            self.assertLess(row["through"], CUTOFF)
+            self.assertLess(row["through"], cutoff)
         self.assertTrue(public["sites"])
-        full = cast(dict[str, Any], outlook.build(date(2026, 12, 28)))
-        self.assertTrue(all(r["through"] >= CUTOFF for r in full["sites"]))
+        full = cast(dict[str, Any], outlook.build(issued))
+        self.assertTrue(all(r["through"] >= cutoff for r in full["sites"]))
 
     def test_scorecard_activity_end_is_clipped_for_public(self):
-        current = outlook.build(date(2026, 12, 28), cutoff=CUTOFF)
-        report = cast(dict[str, Any], scorecard.build(ROOT, current, cutoff=CUTOFF))
+        issued = self._issued()
+        cutoff = (issued - timedelta(days=7)).isoformat()
+        current = outlook.build(issued, cutoff=cutoff)
+        report = cast(dict[str, Any], scorecard.build(ROOT, current, cutoff=cutoff))
         self.assertTrue(report["activity"])
         for row in report["activity"]:
-            self.assertLess(row["end"], CUTOFF)
+            self.assertLess(row["end"], cutoff)
 
 
 if __name__ == "__main__":

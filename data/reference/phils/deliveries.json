@@ -1,54 +1,62 @@
 {
  "description": "FAL deliveries and first flights from Phil's Airline Fleet News (trade press). Published context; not a measurement by this project. Deliveries = New Deliveries rows whose origin airport is a FAL (BFM/TLS/YMX); first flights = 'made its first flight at <FAL>' sentences.",
  "source": "https://philsairlinefleetnews.co.uk",
- "generated_at": "2026-12-27T08:51:36Z",
+ "generated_at": "2026-12-30T22:01:22Z",
  "coverage": {
   "from": "2026-09-01",
-  "to": "2026-12-26"
+  "to": "2026-12-30"
  },
- "deliveries_total": 207,
- "first_flights_total": 218,
+ "deliveries_total": 319,
+ "first_flights_total": 325,
  "deliveries_by_month": {
   "2026-09": {
    "mobile": 11,
    "toulouse": 26,
+   "hamburg": 23,
    "mirabel": 4
   },
   "2026-10": {
    "mirabel": 7,
    "mobile": 13,
-   "toulouse": 30
+   "toulouse": 30,
+   "hamburg": 23
   },
   "2026-11": {
    "mobile": 12,
    "toulouse": 29,
+   "hamburg": 19,
    "mirabel": 7
   },
   "2026-12": {
-   "toulouse": 50,
+   "toulouse": 59,
    "mirabel": 8,
-   "mobile": 10
+   "hamburg": 35,
+   "mobile": 13
   }
  },
  "first_flights_by_month": {
   "2026-09": {
+   "hamburg": 24,
    "toulouse": 31,
    "mirabel": 8,
    "mobile": 8
   },
   "2026-10": {
    "toulouse": 32,
+   "hamburg": 24,
    "mirabel": 5,
    "mobile": 13
   },
   "2026-11": {
    "toulouse": 40,
    "mobile": 13,
-   "mirabel": 7
+   "mirabel": 7,
+   "hamburg": 20
   },
   "2026-12": {
-   "mirabel": 8,
-   "toulouse": 38,
+   "mirabel": 9,
+   "toulouse": 42,
+   "hamburg": 34,
    "mobile": 15
   }
  },
@@ -99,6 +107,17 @@
   },
   {
    "date": "2026-09-02",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-2nd-september-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-IOV",
+   "msn": "13455",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A320-251N VT-IOV (13455) XFW to DEL"
+  },
+  {
+   "date": "2026-09-02",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-2nd-september-2026",
    "airline": "IndiGo",
@@ -131,6 +150,17 @@
    "text": "United Airlines (UAL) A321-271NX N64572 (13144) BFM to TPA"
   },
   {
+   "date": "2026-09-02",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-2nd-september-2026",
+   "airline": "Volaris",
+   "airline_code": "VOE",
+   "registration": "XA-TVJ",
+   "msn": "13520",
+   "to": "MEX",
+   "text": "Volaris (VOE) A321-271NX XA-TVJ (13520) XFW to MEX"
+  },
+  {
    "date": "2026-09-04",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-3rd-september-2026",
@@ -140,6 +170,28 @@
    "msn": "13439",
    "to": "ATL",
    "text": "Delta Air Lines (DAL) A321-271NX N619DN (13439) BFM to ATL"
+  },
+  {
+   "date": "2026-09-04",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-3rd-september-2026",
+   "airline": "Royal Jordanian",
+   "airline_code": "RJA",
+   "registration": "JY-RAR",
+   "msn": "13431",
+   "to": "AMM",
+   "text": "Royal Jordanian (RJA) A320-271N JY-RAR (13431) XFW to AMM"
+  },
+  {
+   "date": "2026-09-04",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-3rd-september-2026",
+   "airline": "Shenzhen Airlines",
+   "airline_code": "CSZ",
+   "registration": "B-32RL",
+   "msn": "13323",
+   "to": "SZX",
+   "text": "Shenzhen Airlines (CSZ) A321-251NX B-32RL (13323) XFW to SZX"
   },
   {
    "date": "2026-09-04",
@@ -165,6 +217,17 @@
   },
   {
    "date": "2026-09-09",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-9th-september-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-NLD",
+   "msn": "13173",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A321-251NY VT-NLD (13173) XFW to DEL"
+  },
+  {
+   "date": "2026-09-09",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-9th-september-2026",
    "airline": "IndiGo",
@@ -173,6 +236,17 @@
    "msn": "13374",
    "to": "DEL",
    "text": "IndiGo (IGO) A321-251NX VT-NOT (13374) TLS to DEL"
+  },
+  {
+   "date": "2026-09-09",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-9th-september-2026",
+   "airline": "ITA Airways",
+   "airline_code": "ITY",
+   "registration": "EI-HXI",
+   "msn": "13121",
+   "to": "FCO",
+   "text": "ITA Airways (ITY) A321-271NX(LR) EI-HXI (13121) XFW to FCO"
   },
   {
    "date": "2026-09-10",
@@ -241,6 +315,28 @@
    "text": "Swiss (SWR) A350-941 HB-IFC (794) TLS to ZRH"
   },
   {
+   "date": "2026-09-14",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-14th-september-2026",
+   "airline": "Wizz Air Malta",
+   "airline_code": "WMT",
+   "registration": "9H-XLG",
+   "msn": "13123",
+   "to": "FCO",
+   "text": "Wizz Air Malta (WMT) A321-271NY(XLR) 9H-XLG (13123) XFW to FCO"
+  },
+  {
+   "date": "2026-09-16",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-16th-september-2026",
+   "airline": "Delta Air Lines",
+   "airline_code": "DAL",
+   "registration": "N703DH",
+   "msn": "13353",
+   "to": "IND",
+   "text": "Delta Air Lines (DAL) A321-271NX N703DH (13353) XFW to IND"
+  },
+  {
    "date": "2026-09-16",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-16th-september-2026",
@@ -263,6 +359,28 @@
    "text": "Sichuan Airlines (CSC) A320-271N B-32SV (13364) TLS to TFU"
   },
   {
+   "date": "2026-09-16",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-16th-september-2026",
+   "airline": "Wizz Air",
+   "airline_code": "WZZ",
+   "registration": "HA-LNC",
+   "msn": "13415",
+   "to": "BUD",
+   "text": "Wizz Air (WZZ) A321-271NX HA-LNC (13415) XFW to BUD"
+  },
+  {
+   "date": "2026-09-17",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-17th-september-2026",
+   "airline": "Air Cairo",
+   "airline_code": "MSC",
+   "registration": "SU-BWO",
+   "msn": "13489",
+   "to": "CAI",
+   "text": "Air Cairo (MSC) A320-251N SU-BWO (13489) XFW to CAI"
+  },
+  {
    "date": "2026-09-18",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-18th-september-2026",
@@ -272,6 +390,17 @@
    "msn": "55489",
    "to": "TPA",
    "text": "Breeze Airways (MXY) A220-371 N274BZ (55489) BFM to TPA"
+  },
+  {
+   "date": "2026-09-18",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-18th-september-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-IOW",
+   "msn": "13461",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A320-251N VT-IOW (13461) XFW to DEL"
   },
   {
    "date": "2026-09-18",
@@ -330,6 +459,17 @@
   },
   {
    "date": "2026-09-22",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-22nd-september-2026",
+   "airline": "easyJet",
+   "airline_code": "EZY",
+   "registration": "G-ZXIJ",
+   "msn": "13633",
+   "to": "LGW",
+   "text": "easyJet (EZY) A321-251NX G-ZXIJ (13633) XFW to LGW"
+  },
+  {
+   "date": "2026-09-22",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-22nd-september-2026",
    "airline": "IndiGo",
@@ -349,6 +489,28 @@
    "msn": "13460",
    "to": "HGH",
    "text": "Loong Air (CDC) A320-251N B-32TY (13460) TLS to HGH"
+  },
+  {
+   "date": "2026-09-22",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-22nd-september-2026",
+   "airline": "Thai Airways",
+   "airline_code": "THA",
+   "registration": "HS-TOH",
+   "msn": "13136",
+   "to": "BKK",
+   "text": "Thai Airways (THA) A321-251NX HS-TOH (13136) XFW to BKK"
+  },
+  {
+   "date": "2026-09-23",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-23rd-september-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N308NY",
+   "msn": "12605",
+   "to": "DFW",
+   "text": "American Airlines (AAL) A321-253NY N308NY (12605) XFW to DFW"
   },
   {
    "date": "2026-09-23",
@@ -384,6 +546,17 @@
    "text": "Jet2 (EXS) A321-251NX G-JZEE (13362) BFM to MAN"
   },
   {
+   "date": "2026-09-24",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-24th-september-2026",
+   "airline": "Scoot",
+   "airline_code": "TGW",
+   "registration": "9V-NCO",
+   "msn": "13496",
+   "to": "SIN",
+   "text": "Scoot (TGW) A321-271NX 9V-NCO (13496) XFW to SIN"
+  },
+  {
    "date": "2026-09-25",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-25th-september-2026",
@@ -393,6 +566,17 @@
    "msn": "55483",
    "to": "TPA",
    "text": "Breeze Airways (MXY) A220-371 N273BZ (55483) BFM to TPA"
+  },
+  {
+   "date": "2026-09-25",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-25th-september-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-NOX",
+   "msn": "13589",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A321-251NX VT-NOX (13589) XFW to DEL"
   },
   {
    "date": "2026-09-26",
@@ -407,6 +591,17 @@
   },
   {
    "date": "2026-09-26",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-26th-september-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N307NY",
+   "msn": "12571",
+   "to": "DFW",
+   "text": "American Airlines (AAL) A321-253NY(XLR) N307NY (12571) XFW to DFW"
+  },
+  {
+   "date": "2026-09-26",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-26th-september-2026",
    "airline": "Hong Kong Express",
@@ -415,6 +610,28 @@
    "msn": "13444",
    "to": "HKG",
    "text": "Hong Kong Express (HKE) A321-251NX B-KKR (13444) TLS to HKG"
+  },
+  {
+   "date": "2026-09-26",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-26th-september-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N64322",
+   "msn": "12820",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-271NY(XLR) N64322 (12820) XFW to TPA"
+  },
+  {
+   "date": "2026-09-28",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-28th-september-2026",
+   "airline": "Aegean Airlines",
+   "airline_code": "AEE",
+   "registration": "SX-NBA",
+   "msn": "13358",
+   "to": "PAD",
+   "text": "Aegean Airlines (AEE) A321-271NX SX-NBA (13358) XFW to PAD"
   },
   {
    "date": "2026-09-28",
@@ -440,6 +657,28 @@
   },
   {
    "date": "2026-09-29",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-29th-september-2026",
+   "airline": "Aegean Airlines",
+   "airline_code": "AEE",
+   "registration": "SX-NAY",
+   "msn": "13462",
+   "to": "PAD",
+   "text": "Aegean Airlines (AEE) A321-271NX SX-NAY (13462) XFW to PAD"
+  },
+  {
+   "date": "2026-09-29",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-29th-september-2026",
+   "airline": "Azerbaijan Airlines",
+   "airline_code": "AHY",
+   "registration": "VP-BTN",
+   "msn": "13267",
+   "to": "GYD",
+   "text": "Azerbaijan Airlines (AHY) A321-251NX VP-BTN (13267) XFW to GYD"
+  },
+  {
+   "date": "2026-09-29",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-29th-september-2026",
    "airline": "Pegasus",
@@ -448,6 +687,28 @@
    "msn": "13423",
    "to": "SAW",
    "text": "Pegasus (PGT) A321-251NX TC-RGC (13423) TLS to SAW"
+  },
+  {
+   "date": "2026-09-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-30th-september-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N475AN",
+   "msn": "13397",
+   "to": "PIT",
+   "text": "American Airlines (AAL) A321-253NX N475AN (13397) XFW to PIT"
+  },
+  {
+   "date": "2026-09-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-30th-september-2026",
+   "airline": "Austrian Airlines",
+   "airline_code": "AUA",
+   "registration": "OE-LXG",
+   "msn": "13556",
+   "to": "VIE",
+   "text": "Austrian Airlines (AUA) A320-271N OE-LXG (13556) XFW to VIE"
   },
   {
    "date": "2026-09-30",
@@ -550,6 +811,17 @@
   },
   {
    "date": "2026-10-01",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-1st-october-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-NON",
+   "msn": "13283",
+   "to": "BLR",
+   "text": "IndiGo (IGO) A321-251NX VT-NON (13283) XFW to BLR"
+  },
+  {
+   "date": "2026-10-01",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-1st-october-2026",
    "airline": "IndiGo",
@@ -591,6 +863,17 @@
    "msn": "13312",
    "to": "ATL",
    "text": "Delta Air Lines (DAL) A321-271NX N617DN (13312) BFM to ATL"
+  },
+  {
+   "date": "2026-10-02",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-2nd-october-2026",
+   "airline": "Etihad Airways",
+   "airline_code": "ETD",
+   "registration": "A6-LRM",
+   "msn": "13206",
+   "to": "AUH",
+   "text": "Etihad Airways (ETD) A321-251NX(LR) A6-LRM (13206) XFW to AUH"
   },
   {
    "date": "2026-10-02",
@@ -637,6 +920,17 @@
    "text": "Air Canada (ACA) A220-371 C-FHGE (55471) YMX to YRQ"
   },
   {
+   "date": "2026-10-07",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/07/airline-fleet-news-7th-october-2026",
+   "airline": "Thai Airways",
+   "airline_code": "THA",
+   "registration": "HS-TOQ",
+   "msn": "13454",
+   "to": "BKK",
+   "text": "Thai Airways (THA) A321-251NX HS-TOQ (13454) XFW to BKK"
+  },
+  {
    "date": "2026-10-08",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/08/airline-fleet-news-8th-october-2026",
@@ -646,6 +940,17 @@
    "msn": "13363",
    "to": "ATL",
    "text": "Delta Air Lines (DAL) A321-271NX N621DN (13363) BFM to ATL"
+  },
+  {
+   "date": "2026-10-08",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/08/airline-fleet-news-8th-october-2026",
+   "airline": "KLM Royal Dutch Airlines",
+   "airline_code": "KLM",
+   "registration": "PH-AXV",
+   "msn": "13616",
+   "to": "AMS",
+   "text": "KLM Royal Dutch Airlines (KLM) A321-251NX PH-AXV (13616) XFW to AMS"
   },
   {
    "date": "2026-10-09",
@@ -668,6 +973,28 @@
    "msn": "13532",
    "to": "DEL",
    "text": "IndiGo (IGO) A321-251NX VT-NOY (13532) TLS to DEL"
+  },
+  {
+   "date": "2026-10-10",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/10/airline-fleet-news-10th-october-2026-2",
+   "airline": "China Airlines",
+   "airline_code": "CAL",
+   "registration": "B-18127",
+   "msn": "13400",
+   "to": "TPE",
+   "text": "China Airlines (CAL) A321-271NX B-18127 (13400) XFW to TPE"
+  },
+  {
+   "date": "2026-10-13",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-13th-october-2026",
+   "airline": "Delta Air Lines",
+   "airline_code": "DAL",
+   "registration": "N704DV",
+   "msn": "13379",
+   "to": "IND",
+   "text": "Delta Air Lines (DAL) A321-271NX N704DV (13379) XFW to IND"
   },
   {
    "date": "2026-10-13",
@@ -748,6 +1075,17 @@
   },
   {
    "date": "2026-10-15",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-15th-october-2026",
+   "airline": "Air Canada",
+   "airline_code": "ACA",
+   "registration": "C-GXBK",
+   "msn": "13056",
+   "to": "YQG",
+   "text": "Air Canada (ACA) A321-271NY(XLR) C-GXBK (13056) XFW to YQG"
+  },
+  {
+   "date": "2026-10-15",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-15th-october-2026",
    "airline": "Chengdu Airlines",
@@ -803,6 +1141,17 @@
   },
   {
    "date": "2026-10-16",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-16th-october-2026",
+   "airline": "Sichuan Airlines",
+   "airline_code": "CSC",
+   "registration": "B-32TR",
+   "msn": "13608",
+   "to": "TFU",
+   "text": "Sichuan Airlines (CSC) A321-271NX B-32TR (13608) XFW to TFU"
+  },
+  {
+   "date": "2026-10-16",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-16th-october-2026",
    "airline": "Starlux",
@@ -811,6 +1160,17 @@
    "msn": "805",
    "to": "TPE",
    "text": "Starlux (SJX) A350-1041 B-58555 (805) TLS to TPE"
+  },
+  {
+   "date": "2026-10-19",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/19/airline-fleet-news-19th-october-2026",
+   "airline": "Air Astana",
+   "airline_code": "KZR",
+   "registration": "EI-KDL",
+   "msn": "13547",
+   "to": "ALA",
+   "text": "Air Astana (KZR) A321-271NX EI-KDL (13547) XFW to ALA"
   },
   {
    "date": "2026-10-19",
@@ -880,6 +1240,17 @@
   },
   {
    "date": "2026-10-23",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/23/airline-fleet-news-23rd-october-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N479AN",
+   "msn": "13623",
+   "to": "VQQ",
+   "text": "American Airlines (AAL) A321-253NX N479AN (13623) XFW to VQQ"
+  },
+  {
+   "date": "2026-10-23",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/23/airline-fleet-news-23rd-october-2026",
    "airline": "Emirates",
@@ -888,6 +1259,17 @@
    "msn": "804",
    "to": "DXB",
    "text": "Emirates (UAE) A350-941 A6-JHD (804) TLS to DXB"
+  },
+  {
+   "date": "2026-10-23",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/23/airline-fleet-news-23rd-october-2026",
+   "airline": "Viva",
+   "airline_code": "VIV",
+   "registration": "XA-VWB",
+   "msn": "13437",
+   "to": "MTY",
+   "text": "Viva (VIV) A321-271NX XA-VWB (13437) XFW to MTY"
   },
   {
    "date": "2026-10-26",
@@ -923,6 +1305,17 @@
    "text": "Saudia (SVA) A321-253NY(XLR) HZ-ASBF (13451) TLS to JED"
   },
   {
+   "date": "2026-10-26",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-26th-october-2026",
+   "airline": "Shenzhen Airlines",
+   "airline_code": "CSZ",
+   "registration": "B-32RM",
+   "msn": "13517",
+   "to": "SZX",
+   "text": "Shenzhen Airlines (CSZ) A321-251NX B-32RM (13517) XFW to SZX"
+  },
+  {
    "date": "2026-10-27",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-27th-october-2026",
@@ -945,6 +1338,28 @@
    "text": "ITA Airways (ITY) A330-941 I-ITYL (2131) TLS to FCO"
   },
   {
+   "date": "2026-10-27",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-27th-october-2026",
+   "airline": "Jetstar Japan",
+   "airline_code": "JJP",
+   "registration": "JA29LR",
+   "msn": "13485",
+   "to": "NRT",
+   "text": "Jetstar Japan (JJP) A321-251NX JA29LR (13485) XFW to NRT"
+  },
+  {
+   "date": "2026-10-28",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-28th-october-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N477AN",
+   "msn": "13565",
+   "to": "VQQ",
+   "text": "American Airlines (AAL) A321-253NX N477AN (13565) XFW to VQQ"
+  },
+  {
    "date": "2026-10-28",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-28th-october-2026",
@@ -954,6 +1369,28 @@
    "msn": "55493",
    "to": "MSP",
    "text": "Delta Air Lines (DAL) A220-371 N348DU (55493) BFM to MSP"
+  },
+  {
+   "date": "2026-10-28",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-28th-october-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-IOZ",
+   "msn": "13671",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A320-251N VT-IOZ (13671) XFW to DEL"
+  },
+  {
+   "date": "2026-10-28",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-28th-october-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-NOQ",
+   "msn": "13324",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A321-251NX VT-NOQ (13324) XFW to DEL"
   },
   {
    "date": "2026-10-28",
@@ -976,6 +1413,17 @@
    "msn": "55482",
    "to": "CDG",
    "text": "Air France (AFR) A220-371 F-HOZI (55482) YMX to CDG"
+  },
+  {
+   "date": "2026-10-29",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-29th-october-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N478AN",
+   "msn": "13526",
+   "to": "VQQ",
+   "text": "American Airlines (AAL) A321-253NX N478AN (13526) XFW to VQQ"
   },
   {
    "date": "2026-10-29",
@@ -1011,6 +1459,17 @@
    "text": "JetSMART (JAT) A320-271N CC-DOB (13265) BFM to SCL"
   },
   {
+   "date": "2026-10-29",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-29th-october-2026",
+   "airline": "Jetstar Japan",
+   "airline_code": "JJP",
+   "registration": "JA30LR",
+   "msn": "13486",
+   "to": "NRT",
+   "text": "Jetstar Japan (JJP) A321-251NX JA30LR (13486) XFW to NRT"
+  },
+  {
    "date": "2026-10-30",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-30th-october-2026",
@@ -1020,6 +1479,61 @@
    "msn": "13204",
    "to": "YQG",
    "text": "Air Canada (ACA) A321-271NY(XLR) C-GXCG (13204) TLS to YQG"
+  },
+  {
+   "date": "2026-10-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-30th-october-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N311NY",
+   "msn": "12740",
+   "to": "DFW",
+   "text": "American Airlines (AAL) A321-253NY(XLR) N311NY (12740) XFW to DFW"
+  },
+  {
+   "date": "2026-10-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-30th-october-2026",
+   "airline": "Cathay Pacific",
+   "airline_code": "CPA",
+   "registration": "B-HQE",
+   "msn": "13424",
+   "to": "HKG",
+   "text": "Cathay Pacific (CPA) A321-251NX B-HQE (13424) XFW to HKG"
+  },
+  {
+   "date": "2026-10-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-30th-october-2026",
+   "airline": "China Airlines",
+   "airline_code": "CAL",
+   "registration": "B-18126",
+   "msn": "13088",
+   "to": "TPE",
+   "text": "China Airlines (CAL) A321-271NX B-18126 (13088) XFW to TPE"
+  },
+  {
+   "date": "2026-10-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-30th-october-2026",
+   "airline": "Thai Airways",
+   "airline_code": "THA",
+   "registration": "HS-TOO",
+   "msn": "13405",
+   "to": "BKK",
+   "text": "Thai Airways (THA) A321-251NX HS-TOO (13405) XFW to BKK"
+  },
+  {
+   "date": "2026-10-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-30th-october-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N64324",
+   "msn": "13082",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-71NY(XLR) N64324 (13082) XFW to TPA"
   },
   {
    "date": "2026-10-31",
@@ -1110,6 +1624,28 @@
    "text": "Tigerair Taiwan (TTW) A320-271N B-50033 (13469) TLS to MCT"
   },
   {
+   "date": "2026-11-05",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/05/airline-fleet-news-5th-november-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N74751",
+   "msn": "13170",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-252NX N74751 (13170) XFW to TPA"
+  },
+  {
+   "date": "2026-11-06",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/06/airline-fleet-news-6th-november-2026",
+   "airline": "Air Arabia",
+   "airline_code": "ABY",
+   "registration": "A6-ATJ",
+   "msn": "13490",
+   "to": "SHJ",
+   "text": "Air Arabia (ABY) A321-251NX A6-ATJ (13490) XFW to SHJ"
+  },
+  {
    "date": "2026-11-06",
    "site": "mirabel",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/06/airline-fleet-news-6th-november-2026",
@@ -1119,6 +1655,17 @@
    "msn": "55491",
    "to": "CDG",
    "text": "Air France (AFR) A220-371 F-HOZJ (55491) YMX to CDG"
+  },
+  {
+   "date": "2026-11-06",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/06/airline-fleet-news-6th-november-2026",
+   "airline": "Delta Air Lines",
+   "airline_code": "DAL",
+   "registration": "N706DL",
+   "msn": "13647",
+   "to": "IND",
+   "text": "Delta Air Lines (DAL) A321-271NX N706DL (13647) XFW to IND"
   },
   {
    "date": "2026-11-06",
@@ -1152,6 +1699,17 @@
    "msn": "13505",
    "to": "BLR",
    "text": "IndiGo (IGO) A321-251NX VT-NQA (13505) BFM to BLR"
+  },
+  {
+   "date": "2026-11-07",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/07/airline-fleet-news-7th-november-2026",
+   "airline": "Cebu Pacific",
+   "airline_code": "CEB",
+   "registration": "RP-C4137",
+   "msn": "13268",
+   "to": "MNL",
+   "text": "Cebu Pacific (CEB) A321-27NX RP-C4137 (13268) XFW to MNL"
   },
   {
    "date": "2026-11-07",
@@ -1196,6 +1754,17 @@
    "msn": "55497",
    "to": "YRQ",
    "text": "Air Canada (ACA) A220-371 C-FHGY (55497) YMX to YRQ"
+  },
+  {
+   "date": "2026-11-10",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/10/airline-fleet-news-10th-november-2026",
+   "airline": "Etihad Airways",
+   "airline_code": "ETD",
+   "registration": "A6-LRN",
+   "msn": "13307",
+   "to": "AUH",
+   "text": "Etihad Airways (ETD) A321-251NX A6-LRN (13307) XFW to AUH"
   },
   {
    "date": "2026-11-10",
@@ -1308,6 +1877,28 @@
    "text": "Jetstar Airways (JST) A320-251N VH-A5G (13653) TLS to MEL"
   },
   {
+   "date": "2026-11-17",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/17/airline-fleet-news-17th-november-2026",
+   "airline": "MEA \u2013 Middle East Airlines",
+   "airline_code": "MEA",
+   "registration": "OD-XLR",
+   "msn": "13085",
+   "to": "BEY",
+   "text": "MEA \u2013 Middle East Airlines (MEA) A321-271NY (XLR) OD-XLR (13085) XFW to BEY"
+  },
+  {
+   "date": "2026-11-18",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/18/airline-fleet-news-18th-november-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N476AN",
+   "msn": "13430",
+   "to": "VQQ",
+   "text": "American Airlines (AAL) A321-253NX N476AN (13430) XFW to VQQ"
+  },
+  {
    "date": "2026-11-18",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/18/airline-fleet-news-18th-november-2026",
@@ -1375,6 +1966,17 @@
   },
   {
    "date": "2026-11-20",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/20/airline-fleet-news-20th-november-2026",
+   "airline": "British Airways",
+   "airline_code": "BAW",
+   "registration": "G-TNEK",
+   "msn": "13578",
+   "to": "LHR",
+   "text": "British Airways (BAW) A321-251NX G-TNEK (13578) XFW to LHR"
+  },
+  {
+   "date": "2026-11-20",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/20/airline-fleet-news-20th-november-2026",
    "airline": "IndiGo",
@@ -1405,6 +2007,39 @@
    "msn": "13559",
    "to": "AMS",
    "text": "Transavia Airlines (TRA) A321-251NX PH-YHO (13559) TLS to AMS"
+  },
+  {
+   "date": "2026-11-20",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/20/airline-fleet-news-20th-november-2026",
+   "airline": "Turkish Airlines",
+   "airline_code": "THY",
+   "registration": "TC-LRL",
+   "msn": "13594",
+   "to": "IST",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRL (13594) XFW to IST"
+  },
+  {
+   "date": "2026-11-20",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/20/airline-fleet-news-20th-november-2026",
+   "airline": "Uzbekistan Airways",
+   "airline_code": "UZB",
+   "registration": "UK32106",
+   "msn": "13371",
+   "to": "TVT",
+   "text": "Uzbekistan Airways (UZB) A321-253NX UK32106 (13371) XFW to TVT"
+  },
+  {
+   "date": "2026-11-20",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/20/airline-fleet-news-20th-november-2026",
+   "airline": "Wizz Air",
+   "airline_code": "WZZ",
+   "registration": "HA-LRA",
+   "msn": "13138",
+   "to": "BUD",
+   "text": "Wizz Air (WZZ) A321-271NY(XLR) HA-LRA (13138) XFW to BUD"
   },
   {
    "date": "2026-11-21",
@@ -1473,6 +2108,17 @@
    "text": "Sichuan Airlines (CSC) A320-271 B-32TQ (13584) TLS to CTU"
   },
   {
+   "date": "2026-11-25",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/25/airline-fleet-news-25th-november-2026",
+   "airline": "Iberia",
+   "airline_code": "IBE",
+   "registration": "EC-OYZ",
+   "msn": "13579",
+   "to": "MAD",
+   "text": "Iberia (IBE) A321-271NX EC-OYZ (13579) XFW to MAD"
+  },
+  {
    "date": "2026-11-26",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/26/airline-fleet-news-26th-november-2026",
@@ -1506,6 +2152,17 @@
    "text": "Sichuan Airlines (CSC) A320-271N B-32TE (13548) TLS to TFU"
   },
   {
+   "date": "2026-11-26",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/26/airline-fleet-news-26th-november-2026",
+   "airline": "TAP \u2013 Air Portugal",
+   "airline_code": "TAP",
+   "registration": "CS-TVT",
+   "msn": "13638",
+   "to": "LIS",
+   "text": "TAP \u2013 Air Portugal (TAP) A320-251N CS-TVT (13638) XFW to LIS"
+  },
+  {
    "date": "2026-11-27",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026",
@@ -1526,6 +2183,50 @@
    "msn": "13683",
    "to": "AUH",
    "text": "Etihad Airways (ETD) A320-251N A6-EJE (13683) TLS to AUH"
+  },
+  {
+   "date": "2026-11-27",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026",
+   "airline": "Qingdao Airlines",
+   "airline_code": "QDA",
+   "registration": "B-32TH",
+   "msn": "13470",
+   "to": "TAO",
+   "text": "Qingdao Airlines (QDA) A321-271NX B-32TH (13470) XFW to TAO"
+  },
+  {
+   "date": "2026-11-27",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026",
+   "airline": "Swiss",
+   "airline_code": "SWR",
+   "registration": "HB-JPH",
+   "msn": "13309",
+   "to": "ZRH",
+   "text": "Swiss (SWR) A321-271NX HB-JPH (13309) XFW to ZRH"
+  },
+  {
+   "date": "2026-11-27",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026",
+   "airline": "Thai Airways",
+   "airline_code": "THA",
+   "registration": "HS-TON",
+   "msn": "13387",
+   "to": "BKK",
+   "text": "Thai Airways (THA) A321-251NX HS-TON (13387) XFW to BKK"
+  },
+  {
+   "date": "2026-11-27",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026",
+   "airline": "Turkish Airlines",
+   "airline_code": "THY",
+   "registration": "TC-LRK",
+   "msn": "13426",
+   "to": "IST",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRK (13426) XFW to IST"
   },
   {
    "date": "2026-11-28",
@@ -1573,6 +2274,17 @@
   },
   {
    "date": "2026-11-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/30/airline-fleet-news-30th-november-2026",
+   "airline": "Jin Air",
+   "airline_code": "JNA",
+   "registration": "HL8775",
+   "msn": "13407",
+   "to": "ICN",
+   "text": "Jin Air (JNA) A321-272NX HL8775 (13407) XFW to ICN"
+  },
+  {
+   "date": "2026-11-30",
    "site": "mirabel",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/30/airline-fleet-news-30th-november-2026",
    "airline": "National Jet Systems",
@@ -1581,6 +2293,17 @@
    "msn": "55504",
    "to": "CBR",
    "text": "National Jet Systems (NJE) A220-371 VH-X4S (55504) YMX to CBR"
+  },
+  {
+   "date": "2026-11-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/30/airline-fleet-news-30th-november-2026",
+   "airline": "Wizz Air",
+   "airline_code": "WZZ",
+   "registration": "HA-LNF",
+   "msn": "13574",
+   "to": "BUD",
+   "text": "Wizz Air (WZZ) A321-271NX HA-LNF (13574) XFW to BUD"
   },
   {
    "date": "2026-12-01",
@@ -1639,6 +2362,17 @@
   },
   {
    "date": "2026-12-01",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/01/airline-fleet-news-1st-december-2026",
+   "airline": "Icelandair",
+   "airline_code": "ICE",
+   "registration": "TF-IAI",
+   "msn": "13346",
+   "to": "KEF",
+   "text": "Icelandair (ICE) A321-271NX TF-IAI (13346) XFW to KEF"
+  },
+  {
+   "date": "2026-12-01",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/01/airline-fleet-news-1st-december-2026",
    "airline": "JetSMART",
@@ -1647,6 +2381,17 @@
    "msn": "13465",
    "to": "SCL",
    "text": "JetSMART (JAT) A320-271N CC-DOF (13465) BFM to SCL"
+  },
+  {
+   "date": "2026-12-01",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/01/airline-fleet-news-1st-december-2026",
+   "airline": "Royal Jet",
+   "airline_code": "ROJ",
+   "registration": "T7-L513",
+   "msn": "13513",
+   "to": "BSL",
+   "text": "Royal Jet (ROJ) A320-251NCJ T7-L513 (13513) XFW to BSL"
   },
   {
    "date": "2026-12-01",
@@ -1693,6 +2438,17 @@
    "text": "Iberia (IBE) A320-271N EC-OYE (13667) TLS to MAD"
   },
   {
+   "date": "2026-12-03",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/03/airline-fleet-news-3rd-december-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N94750",
+   "msn": "13054",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-252NX N94750 (13054) XFW to TPA"
+  },
+  {
    "date": "2026-12-04",
    "site": "mirabel",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/04/airline-fleet-news-4th-december-2026",
@@ -1726,6 +2482,17 @@
    "text": "Domestic Airlines (DTH) ATR 72-600 7T-VUB (1837) TLS to ALG"
   },
   {
+   "date": "2026-12-04",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/04/airline-fleet-news-4th-december-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N74753",
+   "msn": "13492",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-252NX N74753 (13492) XFW to TPA"
+  },
+  {
    "date": "2026-12-07",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-7th-december-2026",
@@ -1735,6 +2502,17 @@
    "msn": "13710",
    "to": "KHI",
    "text": "airblue (ABQ) A320-251N AP-PAU (13710) TLS to KHI"
+  },
+  {
+   "date": "2026-12-07",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-7th-december-2026",
+   "airline": "easyJet",
+   "airline_code": "EZY",
+   "registration": "G-ZXII",
+   "msn": "13420",
+   "to": "LGW",
+   "text": "easyJet (EZY) A321-251NX G-ZXII (13420) XFW to LGW"
   },
   {
    "date": "2026-12-08",
@@ -1792,6 +2570,17 @@
    "text": "TAAG \u2013 Angola Airlines (DTA) A220-371 D2-TAP (55492) YMX to NBJ"
   },
   {
+   "date": "2026-12-09",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-9th-december-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N54323",
+   "msn": "12979",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-271NY(XLR) N54323 (12979) XFW to TPA"
+  },
+  {
    "date": "2026-12-10",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-10th-december-2026",
@@ -1804,6 +2593,17 @@
   },
   {
    "date": "2026-12-11",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026",
+   "airline": "American Airlines",
+   "airline_code": "AAL",
+   "registration": "N310NY",
+   "msn": "12766",
+   "to": "DFW",
+   "text": "American Airlines (AAL) A321-253NY(XLR) N310NY (12766) XFW to DFW"
+  },
+  {
+   "date": "2026-12-11",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026",
    "airline": "Colorful Guizhou Airlines",
@@ -1812,6 +2612,17 @@
    "msn": "13729",
    "to": "KWE",
    "text": "Colorful Guizhou Airlines (CGZ) A320-251N B-32UH (13729) TLS to KWE"
+  },
+  {
+   "date": "2026-12-11",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026",
+   "airline": "Delta Air Lines",
+   "airline_code": "DAL",
+   "registration": "N702DH",
+   "msn": "13257",
+   "to": "IND",
+   "text": "Delta Air Lines (DAL) A321-271NX N702DH (13257) XFW to IND"
   },
   {
    "date": "2026-12-11",
@@ -1859,6 +2670,28 @@
   },
   {
    "date": "2026-12-11",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026",
+   "airline": "TAP \u2013 Air Portugal",
+   "airline_code": "TAP",
+   "registration": "CS-TVU",
+   "msn": "13640",
+   "to": "LIS",
+   "text": "TAP \u2013 Air Portugal (TAP) A320-251N CS-TVU (13640) XFW to LIS"
+  },
+  {
+   "date": "2026-12-11",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026",
+   "airline": "Turkish Airlines",
+   "airline_code": "THY",
+   "registration": "TC-LRM",
+   "msn": "13558",
+   "to": "IST",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRM (13558) XFW to IST"
+  },
+  {
+   "date": "2026-12-11",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026",
    "airline": "United Airlines",
@@ -1870,6 +2703,17 @@
   },
   {
    "date": "2026-12-12",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/12/airline-fleet-news-12th-december-2026",
+   "airline": "Air Canada",
+   "airline_code": "ACA",
+   "registration": "C-GXBS",
+   "msn": "13056",
+   "to": "YQG",
+   "text": "Air Canada (ACA) A321-271NY(XLR) C-GXBS (13056) XFW to YQG"
+  },
+  {
+   "date": "2026-12-12",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/12/airline-fleet-news-12th-december-2026",
    "airline": "Azul Linhas Aereas",
@@ -1878,6 +2722,17 @@
    "msn": "2126",
    "to": "CNF",
    "text": "Azul Linhas Aereas (AZU) A330-941 PR-ANR (2126) TLS to CNF"
+  },
+  {
+   "date": "2026-12-12",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/12/airline-fleet-news-12th-december-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-NHY",
+   "msn": "13135",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A321-251NX VT-NHY (13135) XFW to DEL"
   },
   {
    "date": "2026-12-13",
@@ -1933,6 +2788,17 @@
    "msn": "1833",
    "to": "YUL",
    "text": "Hydro-Quebec (HYD) ATR 72-600 F-WNUC (1833) TLS to YUL"
+  },
+  {
+   "date": "2026-12-14",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/14/airline-fleet-news-14th-december-2026",
+   "airline": "Riyadh Air",
+   "airline_code": "RXI",
+   "registration": "HZ-RXFA",
+   "msn": "13561",
+   "to": "JED",
+   "text": "Riyadh Air (RXI) A321-251NX HZ-RXFA (13561) XFW to JED"
   },
   {
    "date": "2026-12-14",
@@ -2024,6 +2890,17 @@
   },
   {
    "date": "2026-12-16",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/16/airline-fleet-news-16th-december-2026",
+   "airline": "Etihad Airways",
+   "airline_code": "ETD",
+   "registration": "A6-LRO",
+   "msn": "13269",
+   "to": "AUH",
+   "text": "Etihad Airways (ETD) A321-251NX(LR) A6-LRO (13269) XFW to AUH"
+  },
+  {
+   "date": "2026-12-16",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/16/airline-fleet-news-16th-december-2026",
    "airline": "JetSMART",
@@ -2090,6 +2967,17 @@
   },
   {
    "date": "2026-12-17",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/17/airline-fleet-news-17th-december-2026",
+   "airline": "Starlux Airlines",
+   "airline_code": "SJX",
+   "registration": "B-58214",
+   "msn": "13386",
+   "to": "TPE",
+   "text": "Starlux Airlines (SJX) A321-252NX B-58214 (13386) XFW to TPE"
+  },
+  {
+   "date": "2026-12-17",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/17/airline-fleet-news-17th-december-2026",
    "airline": "Wizz Air",
@@ -2112,6 +3000,17 @@
   },
   {
    "date": "2026-12-18",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/18/airline-fleet-news-18th-december-2026",
+   "airline": "Cathay Pacific",
+   "airline_code": "CFA",
+   "registration": "B-HQF",
+   "msn": "13500",
+   "to": "HKG",
+   "text": "Cathay Pacific (CFA) A321-251NX B-HQF (13500) XFW to HKG"
+  },
+  {
+   "date": "2026-12-18",
    "site": "mobile",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/18/airline-fleet-news-18th-december-2026",
    "airline": "Delta Air Lines",
@@ -2131,6 +3030,17 @@
    "msn": "13535",
    "to": "DEL",
    "text": "IndiGo (IGO) A321-251NX VT-NQF (13535) BFM to DEL"
+  },
+  {
+   "date": "2026-12-18",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/18/airline-fleet-news-18th-december-2026",
+   "airline": "VietJetAir",
+   "airline_code": "VJC",
+   "registration": "VN-A204",
+   "msn": "13253",
+   "to": "HAN",
+   "text": "VietJetAir (VJC) A321-271NX VN-A204 (13253) XFW to HAN"
   },
   {
    "date": "2026-12-18",
@@ -2178,6 +3088,17 @@
   },
   {
    "date": "2026-12-19",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/19/airline-fleet-news-19th-december-2026",
+   "airline": "Air Canada",
+   "airline_code": "ACA",
+   "registration": "C-GXBU",
+   "msn": "13096",
+   "to": "YQG",
+   "text": "Air Canada (ACA) A321-271NY(XLR) C-GXBU (13096) XFW to YQG"
+  },
+  {
+   "date": "2026-12-19",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/19/airline-fleet-news-19th-december-2026",
    "airline": "Hong Kong Express",
@@ -2197,6 +3118,17 @@
    "msn": "820",
    "to": "MNL",
    "text": "Philippine Airlines (PAL) A350-1041 RP-C3551 (820) TLS to MNL"
+  },
+  {
+   "date": "2026-12-21",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/21/airline-fleet-news-21st-december-2026",
+   "airline": "AJet",
+   "airline_code": "TKJ",
+   "registration": "TC-VVA",
+   "msn": "13484",
+   "to": "SAW",
+   "text": "AJet (TKJ) A321-271NX TC-VVA (13484) XFW to SAW"
   },
   {
    "date": "2026-12-21",
@@ -2254,6 +3186,61 @@
    "text": "flynas (KNE) A320-251N HZ-XY24 (13448) BFM to RUH"
   },
   {
+   "date": "2026-12-22",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/22/airline-fleet-news-22nd-december-2026",
+   "airline": "Kuwait Airways",
+   "airline_code": "KAC",
+   "registration": "9K-AQD",
+   "msn": "13229",
+   "to": "KWI",
+   "text": "Kuwait Airways (KAC) A321-251NX 9K-AQD (13229) XFW to KWI"
+  },
+  {
+   "date": "2026-12-22",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/22/airline-fleet-news-22nd-december-2026",
+   "airline": "Saudia",
+   "airline_code": "SVA",
+   "registration": "HZ-ASBG",
+   "msn": "13471",
+   "to": "JED",
+   "text": "Saudia (SVA) A321-253NY(XLR) HZ-ASBG (13471) XFW to JED"
+  },
+  {
+   "date": "2026-12-22",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/22/airline-fleet-news-22nd-december-2026",
+   "airline": "Sichuan Airlines",
+   "airline_code": "CSC",
+   "registration": "B-32TP",
+   "msn": "13519",
+   "to": "TFU",
+   "text": "Sichuan Airlines (CSC) A321-271NX B-32TP (13519) XFW to TFU"
+  },
+  {
+   "date": "2026-12-22",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/22/airline-fleet-news-22nd-december-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N74754",
+   "msn": "13412",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-252NX N74754 (13412) XFW to TPA"
+  },
+  {
+   "date": "2026-12-22",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/22/airline-fleet-news-22nd-december-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N14577",
+   "msn": "13442",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-271NX N14577 (13442) XFW to TPA"
+  },
+  {
    "date": "2026-12-23",
    "site": "mirabel",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026",
@@ -2263,6 +3250,17 @@
    "msn": "55474",
    "to": "YRQ",
    "text": "Air Canada (ACA) A220-371 C-FHGK (55474) YMX to YRQ"
+  },
+  {
+   "date": "2026-12-23",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026",
+   "airline": "Air Canada",
+   "airline_code": "ACA",
+   "registration": "C-GXBX",
+   "msn": "13150",
+   "to": "YQG",
+   "text": "Air Canada (ACA) A321-271NY(XLR) C-GXBX (13150) XFW to YQG"
   },
   {
    "date": "2026-12-23",
@@ -2298,6 +3296,17 @@
    "text": "Etihad Airways (ETD) A320-251N A6-EJG (13761) TLS to AUH"
   },
   {
+   "date": "2026-12-23",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026",
+   "airline": "Viva",
+   "airline_code": "VIV",
+   "registration": "XA-VWC",
+   "msn": "13570",
+   "to": "MTY",
+   "text": "Viva (VIV) A321-271NX XA-VWC (13570) XFW to MTY"
+  },
+  {
    "date": "2026-12-24",
    "site": "mirabel",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026",
@@ -2321,6 +3330,39 @@
   },
   {
    "date": "2026-12-24",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-NZG",
+   "msn": "13569",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A320-251N VT-NZG (13569) XFW to DEL"
+  },
+  {
+   "date": "2026-12-24",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026",
+   "airline": "Thai Airways",
+   "airline_code": "THA",
+   "registration": "HS-TOC",
+   "msn": "12972",
+   "to": "BKK",
+   "text": "Thai Airways (THA) A321-251NX HS-TOC (12972) XFW to BKK"
+  },
+  {
+   "date": "2026-12-24",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026",
+   "airline": "Turkish Airlines",
+   "airline_code": "THY",
+   "registration": "TC-LRJ",
+   "msn": "13389",
+   "to": "IST",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRJ (13389) XFW to IST"
+  },
+  {
+   "date": "2026-12-24",
    "site": "toulouse",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026",
    "airline": "Uzbekistan Airways",
@@ -2329,9 +3371,217 @@
    "msn": "833",
    "to": "SAW",
    "text": "Uzbekistan Airways (UZB) A350-941 UK35000 (833) TLS to SAW"
+  },
+  {
+   "date": "2026-12-28",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/28/airline-fleet-news-28th-december-2026",
+   "airline": "Air Cairo",
+   "airline_code": "MSC",
+   "registration": "SU-BWQ",
+   "msn": "13748",
+   "to": "CAI",
+   "text": "Air Cairo (MSC) A320-251N SU-BWQ (13748) TLS to CAI"
+  },
+  {
+   "date": "2026-12-28",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/28/airline-fleet-news-28th-december-2026",
+   "airline": "Druk Air",
+   "airline_code": "DRK",
+   "registration": "A5-JPW",
+   "msn": "13786",
+   "to": "PBH",
+   "text": "Druk Air (DRK) A320-251N A5-JPW (13786) TLS to PBH"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026",
+   "airline": "Air France",
+   "airline_code": "AFR",
+   "registration": "F-HUVZ",
+   "msn": "836",
+   "to": "CDG",
+   "text": "Air France (AFR) A350-941 F-HUVZ (836) TLS to CDG"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "mobile",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026",
+   "airline": "+ Delta Air Lines",
+   "airline_code": "DAL",
+   "registration": "N354DU",
+   "msn": "55516",
+   "to": "MSP",
+   "text": "+ Delta Air Lines (DAL) A220-371 N354DU (55516) BFM to MSP"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026",
+   "airline": "+ Hainan Airlines",
+   "airline_code": "CHH",
+   "registration": "B-32SP",
+   "msn": "13533",
+   "to": "HAK",
+   "text": "+ Hainan Airlines (CHH) A321-251NX B-32SP (13533) XFW to HAK"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026",
+   "airline": "Icelandair",
+   "airline_code": "ICE",
+   "registration": "TF-IAF",
+   "msn": "12987",
+   "to": "KEF",
+   "text": "Icelandair (ICE) A321-271NX(LR) TF-IAF (12987) XFW to KEF"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026",
+   "airline": "IndiGo",
+   "airline_code": "IGO",
+   "registration": "VT-NZC",
+   "msn": "13723",
+   "to": "DEL",
+   "text": "IndiGo (IGO) A320-271N VT-NZC (13723) TLS to DEL"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "mobile",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026",
+   "airline": "JetSMART",
+   "airline_code": "JAT",
+   "registration": "CC-DOG",
+   "msn": "13436",
+   "to": "SCL",
+   "text": "JetSMART (JAT) A320-271N CC-DOG (13436) BFM to SCL"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026",
+   "airline": "Swiss",
+   "airline_code": "SWR",
+   "registration": "HB-JDN",
+   "msn": "13576",
+   "to": "ZRH",
+   "text": "Swiss (SWR) A320-271N HB-JDN (13576) XFW to ZRH"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "easyJet Europe",
+   "airline_code": "EJU",
+   "registration": "OE-LUO",
+   "msn": "13749",
+   "to": "BER",
+   "text": "easyJet Europe (EJU) A320-251N OE-LUO (13749) TLS to BER"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "mobile",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "flynas",
+   "airline_code": "KNE",
+   "registration": "HZ-XY22",
+   "msn": "13456",
+   "to": "RUH",
+   "text": "flynas (KNE) A320-251N HZ-XY22 (13456) BFM to RUH"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "Gulf Air",
+   "airline_code": "GFA",
+   "registration": "A9C-XI",
+   "msn": "13607",
+   "to": "BAH",
+   "text": "Gulf Air (GFA) A321-253NX A9C-XI (13607) XFW to BAH"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "Jin Air",
+   "airline_code": "JNA",
+   "registration": "HL8776",
+   "msn": "13495",
+   "to": "GMP",
+   "text": "Jin Air (JNA) A321-272NX HL8776 (13495) XFW to GMP"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "KLM Royal Dutch Airlines",
+   "airline_code": "KLM",
+   "registration": "PH-ZNB",
+   "msn": "834",
+   "to": "AMS",
+   "text": "KLM Royal Dutch Airlines (KLM) A350-941 PH-ZNB (834) TLS to AMS"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "Lufthansa",
+   "airline_code": "DLH",
+   "registration": "D-AIFB",
+   "msn": "811",
+   "to": "MUC",
+   "text": "Lufthansa (DLH) A350-1041 D-AIFB (811) TLS to MUC"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "Philippine Airlines",
+   "airline_code": "PAL",
+   "registration": "RP-C3552",
+   "msn": "839",
+   "to": "MNL",
+   "text": "Philippine Airlines (PAL) A350-1041 RP-C3552 (839) TLS to MNL"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "hamburg",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "Thai Airways",
+   "airline_code": "THA",
+   "registration": "HS-TOK",
+   "msn": "13207",
+   "to": "BKK",
+   "text": "Thai Airways (THA) A321-251NX HS-TOK (13207) XFW to BKK"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "toulouse",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026",
+   "airline": "United Airlines",
+   "airline_code": "UAL",
+   "registration": "N64758",
+   "msn": "13685",
+   "to": "TPA",
+   "text": "United Airlines (UAL) A321-252NX N64758 (13685) TLS to TPA"
   }
  ],
  "first_flights": [
+  {
+   "date": "2026-09-01",
+   "site": "hamburg",
+   "registration": "N308NY",
+   "test_registration": "D-AXXP",
+   "airline": "American Airlines",
+   "msn": "12605",
+   "text": "American Airlines (AAL) A321-253NY N308NY (12605) made its first flight at Hamburg (XFW) as D-AXXP.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-1st-september-2026"
+  },
   {
    "date": "2026-09-01",
    "site": "toulouse",
@@ -2344,6 +3594,16 @@
   },
   {
    "date": "2026-09-01",
+   "site": "hamburg",
+   "registration": "VT-NOX",
+   "test_registration": "D-AXXF",
+   "airline": "IndiGo",
+   "msn": "13589",
+   "text": "IndiGo (IGO) A321-251NX VT-NOX (13589) made its first flight at Hamburg (XFW) as D-AXXF.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-1st-september-2026"
+  },
+  {
+   "date": "2026-09-01",
    "site": "mirabel",
    "registration": "N3310J",
    "test_registration": "C-FPBD",
@@ -2351,6 +3611,26 @@
    "msn": "55464",
    "text": "JetBlue Airways (JBU) A220-371 N3310J (55464) made its first flight at Mirabel (YMX) as C-FPBD.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-1st-september-2026"
+  },
+  {
+   "date": "2026-09-02",
+   "site": "hamburg",
+   "registration": "N74751",
+   "test_registration": "D-AXXA",
+   "airline": "United Airlines",
+   "msn": "13170",
+   "text": "United Airlines (UAL) A321-251NX N74751 (13170) made its first flight at Hamburg (XFW) as D-AXXA.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-2nd-september-2026"
+  },
+  {
+   "date": "2026-09-03",
+   "site": "hamburg",
+   "registration": "SU-BWO",
+   "test_registration": "D-AUAA",
+   "airline": "Air Cairo",
+   "msn": "13489",
+   "text": "Air Cairo (MSC) A320-251N SU-BWO (13489) made its first flight at Hamburg (XFW) as D-AUAA.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-4th-september-2026"
   },
   {
    "date": "2026-09-04",
@@ -2393,6 +3673,26 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-3rd-september-2026"
   },
   {
+   "date": "2026-09-04",
+   "site": "hamburg",
+   "registration": "HA-LNC",
+   "test_registration": "D-AZAH",
+   "airline": "Wizz Air",
+   "msn": "13415",
+   "text": "Wizz Air (WZZ) A321-271NX HA-LNC (13415) made its first flight at Hamburg (XFW) as D-AZAH.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-3rd-september-2026"
+  },
+  {
+   "date": "2026-09-07",
+   "site": "hamburg",
+   "registration": "G-ZXIJ",
+   "test_registration": "D-AZYB",
+   "airline": "easyJet",
+   "msn": "13633",
+   "text": "easyJet (EZY) A321-251NX G-ZXIJ (13633) made its first flight at Hamburg (XFW) as D-AZYB.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-7th-september-2026"
+  },
+  {
    "date": "2026-09-08",
    "site": "mobile",
    "registration": "N617DN",
@@ -2411,6 +3711,36 @@
    "msn": "13479",
    "text": "IndiGo (IGO) A321-251NX VT-NOZ (13479) made its first flight at Toulouse (TLS) as F-WXXM.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-8th-september-2026"
+  },
+  {
+   "date": "2026-09-08",
+   "site": "hamburg",
+   "registration": "9V-NCO",
+   "test_registration": "D-AZWG",
+   "airline": "Scoot",
+   "msn": "13496",
+   "text": "Scoot (TGW) A321-271NX 9V-NCO (13496) made its first flight at Hamburg (XFW) as D-AZWG.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-8th-september-2026"
+  },
+  {
+   "date": "2026-09-08",
+   "site": "hamburg",
+   "registration": "HS-TOH",
+   "test_registration": "D-AVZV",
+   "airline": "Thai Airways",
+   "msn": "13136",
+   "text": "Thai Airways (THA) A321-251NX HS-TOH (13136) made its first flight at Hamburg (XFW) as D-AVZV.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-8th-september-2026"
+  },
+  {
+   "date": "2026-09-09",
+   "site": "hamburg",
+   "registration": "SX-NBA",
+   "test_registration": "D-AZWY",
+   "airline": "Aegean Airlines",
+   "msn": "13358",
+   "text": "Aegean Airlines (AEE) A321-271NX SX-NBA (13358) made its first flight at Hamburg (XFW) as D-AZWY.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-9th-september-2026"
   },
   {
    "date": "2026-09-09",
@@ -2444,6 +3774,26 @@
   },
   {
    "date": "2026-09-10",
+   "site": "hamburg",
+   "registration": "N475AN",
+   "test_registration": "D-AVXW",
+   "airline": "American Airlines",
+   "msn": "13397",
+   "text": "American Airlines (AAL) A321-253NX N475AN (13397) made its first flight at Hamburg (XFW) as D-AVXW, A321-253NY N307NY (12571) made its first flight at Hamburg (XFW) as D-AXXS and ferried B777-323ER N722AN (31547 / 1095) from Miami (MIA) to San Salvador (SAL) for cabin refit.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-10th-september-2026"
+  },
+  {
+   "date": "2026-09-10",
+   "site": "hamburg",
+   "registration": "N307NY",
+   "test_registration": "D-AXXS",
+   "airline": "American Airlines",
+   "msn": "12571",
+   "text": "American Airlines (AAL) A321-253NX N475AN (13397) made its first flight at Hamburg (XFW) as D-AVXW, A321-253NY N307NY (12571) made its first flight at Hamburg (XFW) as D-AXXS and ferried B777-323ER N722AN (31547 / 1095) from Miami (MIA) to San Salvador (SAL) for cabin refit.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-10th-september-2026"
+  },
+  {
+   "date": "2026-09-10",
    "site": "toulouse",
    "registration": "HA-LDZ",
    "test_registration": "F-WWSF",
@@ -2470,6 +3820,16 @@
    "airline": "Jet2",
    "msn": "13362",
    "text": "Jet2 (EXS) A321-251NX G-JZEE (13362) made its first flight at Mobile (BFM) as F-WZMS.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-11th-september-2026"
+  },
+  {
+   "date": "2026-09-11",
+   "site": "hamburg",
+   "registration": "B-32RM",
+   "test_registration": "D-AVYW",
+   "airline": "Shenzhen Airlines",
+   "msn": "13517",
+   "text": "Shenzhen Airlines (CSZ) A321-251NX B-32RM (13517) made its first flight at Hamburg (XFW) as D-AVYW.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-11th-september-2026"
   },
   {
@@ -2534,6 +3894,26 @@
   },
   {
    "date": "2026-09-15",
+   "site": "hamburg",
+   "registration": "SX-NAY",
+   "test_registration": "D-AZWV",
+   "airline": "Aegean Airlines",
+   "msn": "13462",
+   "text": "Aegean Airlines (AEE) A321-271NX SX-NAY (13462) made its first flight at Hamburg (XFW) as D-AZWV.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-15th-september-2026"
+  },
+  {
+   "date": "2026-09-15",
+   "site": "hamburg",
+   "registration": "VT-NON",
+   "test_registration": "D-AVXH",
+   "airline": "IndiGo",
+   "msn": "13283",
+   "text": "IndiGo (IGO) A321-251NX VT-NON (13283) made its first flight at Hamburg (XFW) as D-AVXH.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-15th-september-2026"
+  },
+  {
+   "date": "2026-09-15",
    "site": "toulouse",
    "registration": "B-50031",
    "test_registration": "F-WWDG",
@@ -2564,6 +3944,16 @@
   },
   {
    "date": "2026-09-16",
+   "site": "hamburg",
+   "registration": "PH-AXV",
+   "test_registration": "D-AVYU",
+   "airline": "KLM Royal Dutch Airlines",
+   "msn": "13516",
+   "text": "KLM Royal Dutch Airlines (KLM) A321-252NX PH-AXV (13516) made its first flight at Hamburg (XFW) as D-AVYU.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-16th-september-2026"
+  },
+  {
+   "date": "2026-09-16",
    "site": "toulouse",
    "registration": "TC-RGC",
    "test_registration": "F-WXXO",
@@ -2571,6 +3961,16 @@
    "msn": "13423",
    "text": "Pegasus (PGT) A321-251NX TC-RGC (13423) made its first flight at Toulouse (TLS) as F-WXXO.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-16th-september-2026"
+  },
+  {
+   "date": "2026-09-17",
+   "site": "hamburg",
+   "registration": "OE-LXG",
+   "test_registration": "D-AUAC",
+   "airline": "Austrian Airlines",
+   "msn": "13556",
+   "text": "Austrian Airlines (AUA) A320-251N OE-LXG (13556) made its first flight at Hamburg (XFW) as D-AUAC.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-17th-september-2026"
   },
   {
    "date": "2026-09-17",
@@ -2594,11 +3994,31 @@
   },
   {
    "date": "2026-09-21",
+   "site": "hamburg",
+   "registration": "VP-BTN",
+   "test_registration": "D-AYAR",
+   "airline": "Azerbaijan Airlines",
+   "msn": "13267",
+   "text": "Azerbaijan Airlines (AHY) A321-251NX VP-BTN (13267) made its first flight at Hamburg (XFW) as D-AYAR.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-21st-september-2026"
+  },
+  {
+   "date": "2026-09-21",
    "site": "mobile",
    "registration": "N618DN",
    "test_registration": "F-WZMU",
    "airline": "Delta Air Lines",
    "msn": "13314",
+   "text": "Delta Air Lines (DAL) A321-271NX\u2019s N618DN (13314) made its first flight at Mobile (BFM) as F-WZMU and N704DV (13379) made its first flight at Hamburg (XFW) as D-AYAB.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-21st-september-2026"
+  },
+  {
+   "date": "2026-09-21",
+   "site": "hamburg",
+   "registration": "N704DV",
+   "test_registration": "D-AYAB",
+   "airline": "Delta Air Lines",
+   "msn": "13379",
    "text": "Delta Air Lines (DAL) A321-271NX\u2019s N618DN (13314) made its first flight at Mobile (BFM) as F-WZMU and N704DV (13379) made its first flight at Hamburg (XFW) as D-AYAB.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-21st-september-2026"
   },
@@ -2614,12 +4034,32 @@
   },
   {
    "date": "2026-09-22",
+   "site": "hamburg",
+   "registration": "B-18127",
+   "test_registration": "D-AYAG",
+   "airline": "China Airlines",
+   "msn": "13400",
+   "text": "China Airlines (CAL) A321-271NX B-18127 (13400) made its first flight at Hamburg (XFW) as D-AYAG.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-22nd-september-2026"
+  },
+  {
+   "date": "2026-09-22",
    "site": "mirabel",
    "registration": "9A-CAW",
    "test_registration": "C-FOVL",
    "airline": "Croatia Airlines",
    "msn": "55478",
    "text": "Croatia Airlines (CTN) A220-371 9A-CAW (55478) made its first flight at Mirabel (YMX) as C-FOVL.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-22nd-september-2026"
+  },
+  {
+   "date": "2026-09-22",
+   "site": "hamburg",
+   "registration": "A6-LRM",
+   "test_registration": "D-AVZX",
+   "airline": "Etihad Airways",
+   "msn": "13206",
+   "text": "Etihad Airways (ETD) A321-251NX A6-LRM (13206) made its first flight at Hamburg (XFW) as D-AVZX.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-22nd-september-2026"
   },
   {
@@ -2673,6 +4113,26 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-23rd-september-2026"
   },
   {
+   "date": "2026-09-23",
+   "site": "hamburg",
+   "registration": "HS-TOQ",
+   "test_registration": "D-AYAH",
+   "airline": "Thai Airways",
+   "msn": "13454",
+   "text": "Thai Airways (THA) A321-251NX HS-TOQ (13454) made its first flight at Hamburg (XFW) as D-AYAH.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-23rd-september-2026"
+  },
+  {
+   "date": "2026-09-23",
+   "site": "hamburg",
+   "registration": "VN-A204",
+   "test_registration": "D-AZAT",
+   "airline": "VietJetAir",
+   "msn": "13253",
+   "text": "VietJetAir (VJC) A321-271NX VN-A204 (13253) made its first flight at Hamburg (XFW) as D-AZAT.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-23rd-september-2026"
+  },
+  {
    "date": "2026-09-24",
    "site": "mobile",
    "registration": null,
@@ -2701,6 +4161,16 @@
    "msn": "815",
    "text": "Starlux Airlines (SJX) A350-1041 B-58556 (815) made its first flight at Toulouse (TLS) as F-WZFG.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-24th-september-2026"
+  },
+  {
+   "date": "2026-09-25",
+   "site": "hamburg",
+   "registration": "C-GXER",
+   "test_registration": null,
+   "airline": "Air Canada",
+   "msn": "13074",
+   "text": "Air Canada (ACA) A321-271NY C-GXER (13074) made its first flight at Hamburg (XFW) D-AZAB.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-25th-september-2026"
   },
   {
    "date": "2026-09-25",
@@ -2764,6 +4234,16 @@
   },
   {
    "date": "2026-09-29",
+   "site": "hamburg",
+   "registration": "EI-KDL",
+   "test_registration": "D-AZAN",
+   "airline": "Air Astana",
+   "msn": "13547",
+   "text": "Air Astana (KZR) A321-271NX EI-KDL (13547) made its first flight at Hamburg (XFW) as D-AZAN.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-29th-september-2026"
+  },
+  {
+   "date": "2026-09-29",
    "site": "toulouse",
    "registration": "F-WXLD",
    "test_registration": null,
@@ -2813,6 +4293,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-1st-october-2026"
   },
   {
+   "date": "2026-10-01",
+   "site": "hamburg",
+   "registration": "B-32TR",
+   "test_registration": "D-AVYP",
+   "airline": "Sichuan Airlines",
+   "msn": "13608",
+   "text": "Sichuan Airlines (CSC) A321-271NX B-32TR (13608) made its first flight at Hamburg (XFW) as D-AVYP.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-1st-october-2026"
+  },
+  {
    "date": "2026-10-02",
    "site": "mirabel",
    "registration": "C-FPBQ",
@@ -2820,6 +4310,16 @@
    "airline": "Airbus",
    "msn": "55487",
    "text": "Airbus (AIB) A220-371 C-FPBQ (55487) made its first flight at Mirabel (YMX) and ferried A320-271N F-WWDH (TC-NDY) (13384) from Francazal (LFBF) to Toulouse (TLS) for AJet (TKJ).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-2nd-october-2026"
+  },
+  {
+   "date": "2026-10-02",
+   "site": "hamburg",
+   "registration": "VT-NOQ",
+   "test_registration": "D-AZWE",
+   "airline": "IndiGo",
+   "msn": "13324",
+   "text": "IndiGo (IGO) A321-251NX VT-NOQ (13324) made its first flight at Hamburg (XFW) as D-AZWE.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/02/airline-fleet-news-2nd-october-2026"
   },
   {
@@ -2864,6 +4364,16 @@
   },
   {
    "date": "2026-10-05",
+   "site": "hamburg",
+   "registration": "N706DH",
+   "test_registration": "D-AZYQ",
+   "airline": "Delta Air Lines",
+   "msn": "13647",
+   "text": "Delta Air Lines (DAL) A321-271NX N706DH (13647) made its first flight at Hamburg (XFW) as D-AZYQ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/07/airline-fleet-news-5th-october-2026"
+  },
+  {
+   "date": "2026-10-05",
    "site": "toulouse",
    "registration": "D-AIFA",
    "test_registration": "F-WZNY",
@@ -2891,6 +4401,26 @@
    "msn": "13224",
    "text": "Volaris (VOI) A320-271N XA-TVF (13224) made its first flight at Mobile (BFM) as F-WZKU.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/07/airline-fleet-news-5th-october-2026"
+  },
+  {
+   "date": "2026-10-06",
+   "site": "hamburg",
+   "registration": "JA29LR",
+   "test_registration": "D-AYAI",
+   "airline": "Jetstar Japan",
+   "msn": "13485",
+   "text": "Jetstar Japan (JJP) A321-251NX JA29LR (13485) made its first flight at Hamburg (XFW) as D-AYAI.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/07/airline-fleet-news-6th-october-2026"
+  },
+  {
+   "date": "2026-10-07",
+   "site": "hamburg",
+   "registration": "N479AN",
+   "test_registration": "D-AZYA",
+   "airline": "American Airlines",
+   "msn": "13623",
+   "text": "American Airlines (AAL) A321-253NX N479AN (13623) made its first flight at Hamburg (XFW) as D-AZYA and ferried A319-115 N70020 (6263) from San Salvador (SAL) to Miami (MIA) after cabin refit.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/07/airline-fleet-news-7th-october-2026"
   },
   {
    "date": "2026-10-07",
@@ -2923,6 +4453,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/07/airline-fleet-news-7th-october-2026"
   },
   {
+   "date": "2026-10-07",
+   "site": "hamburg",
+   "registration": "JA30LR",
+   "test_registration": "D-AVZC",
+   "airline": "Jetstar Japan",
+   "msn": "13486",
+   "text": "Jetstar Japan (JJP) A321-251NX JA30LR (13486) made its first flight at Hamburg (XFW) as D-AVZC.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/07/airline-fleet-news-7th-october-2026"
+  },
+  {
    "date": "2026-10-08",
    "site": "mobile",
    "registration": "C-GPQR",
@@ -2930,6 +4470,16 @@
    "airline": "Airbus",
    "msn": "55496",
    "text": "Airbus (AIB) A220-371 C-GPQR (55496) made its first flight at Mobile (BFM) and ferried A321-271NX F-WWSF (HA-LDZ) from Toulouse (TLS) to Francazal (LFBF) for Wizz Air (WZZ).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/08/airline-fleet-news-8th-october-2026"
+  },
+  {
+   "date": "2026-10-08",
+   "site": "hamburg",
+   "registration": "RP-C4137",
+   "test_registration": "D-AVZT",
+   "airline": "Cebu Pacific",
+   "msn": "13268",
+   "text": "Cebu Pacific (CEB) A321-271NX RP-C4137 (13268) made its first flight at Hamburg (XFW) as D-AVZT.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/08/airline-fleet-news-8th-october-2026"
   },
   {
@@ -2943,6 +4493,26 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/08/airline-fleet-news-8th-october-2026"
   },
   {
+   "date": "2026-10-08",
+   "site": "hamburg",
+   "registration": "XA-VWB",
+   "test_registration": "D-AZYW",
+   "airline": "Viva",
+   "msn": "13437",
+   "text": "Viva (VIV) A321-271NX XA-VWB (13437) made its first flight at Hamburg (XFW) as D-AZYW.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/08/airline-fleet-news-8th-october-2026"
+  },
+  {
+   "date": "2026-10-09",
+   "site": "hamburg",
+   "registration": "N478AN",
+   "test_registration": "D-AZYD",
+   "airline": "American Airlines",
+   "msn": "13526",
+   "text": "American Airlines (AAL) A321-253NX N478AN (13526) made its first flight at Hamburg (XFW) as D-AZYD.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/10/airline-fleet-news-10th-october-2026"
+  },
+  {
    "date": "2026-10-09",
    "site": "toulouse",
    "registration": "SU-GGK",
@@ -2950,6 +4520,16 @@
    "airline": "EgyptAir",
    "msn": "806",
    "text": "EgyptAir (MSR) A350-941 SU-GGK (806) made its first flight at Toulouse (TLS) as F-WWBW.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/10/airline-fleet-news-10th-october-2026"
+  },
+  {
+   "date": "2026-10-09",
+   "site": "hamburg",
+   "registration": "VT-IOZ",
+   "test_registration": "D-AUAF",
+   "airline": "IndiGo",
+   "msn": "13671",
+   "text": "IndiGo (IGO) A320-251N VT-IOZ (13671) made its first flight at Hamburg (XFW) as D-AUAF.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/10/airline-fleet-news-10th-october-2026"
   },
   {
@@ -2973,6 +4553,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-12th-october-2026"
   },
   {
+   "date": "2026-10-12",
+   "site": "hamburg",
+   "registration": "N64324",
+   "test_registration": "D-AVXI",
+   "airline": "United Airlines",
+   "msn": "13082",
+   "text": "United Airlines (UAL) A321-271NY(XLR) N64324 (13082) made its first flight at Hamburg (XFW) as D-AVXI.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-12th-october-2026"
+  },
+  {
    "date": "2026-10-14",
    "site": "toulouse",
    "registration": "VT-JRP",
@@ -2980,6 +4570,16 @@
    "airline": "Air India",
    "msn": "802",
    "text": "Air India (AIC) A350-1041 VT-JRP (802) made its first flight at Toulouse (TLS) as F-WZND.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-14th-october-2026"
+  },
+  {
+   "date": "2026-10-14",
+   "site": "hamburg",
+   "registration": "OD-XLR",
+   "test_registration": "D-AVZZ",
+   "airline": "MEA \u2013 Middle East Airlines",
+   "msn": "13085",
+   "text": "MEA \u2013 Middle East Airlines (MEA) A321-271NY(XLR) OD-XLR (13085) made its first flight at Hamburg (XFW) as D-AVZZ.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-14th-october-2026"
   },
   {
@@ -2994,12 +4594,32 @@
   },
   {
    "date": "2026-10-15",
+   "site": "hamburg",
+   "registration": "A6-ATJ",
+   "test_registration": "D-AZXD",
+   "airline": "Air Arabia",
+   "msn": "13490",
+   "text": "Air Arabia (ABY) A321-251NX A6-ATJ (13490) made its first flight at Hamburg (XFW) as D-AZXD.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-15th-october-2026"
+  },
+  {
+   "date": "2026-10-15",
    "site": "mirabel",
    "registration": "F-HOZI",
    "test_registration": "C-FOYB",
    "airline": "Air France",
    "msn": "55482",
    "text": "Air France (AFR) A220-371 F-HOZI (55482) made its first flight at Mirabel (YMX) as C-FOYB.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-15th-october-2026"
+  },
+  {
+   "date": "2026-10-15",
+   "site": "hamburg",
+   "registration": "N311NY",
+   "test_registration": "D-AZWQ",
+   "airline": "American Airlines",
+   "msn": "12740",
+   "text": "American Airlines (AAL) A321-253NY(XLR) N311NY (12740) made its first flight at Hamburg (XFW) as D-AZWQ.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-15th-october-2026"
   },
   {
@@ -3021,6 +4641,26 @@
    "msn": "13085",
    "text": "MEA \u2013 Middle East Airlines (MEA) A330-941 OD-MEH (13085) made its first flight at Toulouse (TLS) as F-WWYZ.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-15th-october-2026"
+  },
+  {
+   "date": "2026-10-15",
+   "site": "hamburg",
+   "registration": "HS-TOO",
+   "test_registration": "D-AZWJ",
+   "airline": "Thai Airways",
+   "msn": "13405",
+   "text": "Thai Airways (THA) A321-251NX HS-TOO (13405) made its first flight at Hamburg (XFW) as D-AZWJ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-15th-october-2026"
+  },
+  {
+   "date": "2026-10-16",
+   "site": "hamburg",
+   "registration": "B-HQE",
+   "test_registration": "D-AVSI",
+   "airline": "Cathay Pacific",
+   "msn": "13424",
+   "text": "Cathay Pacific (CPA) A321-251NX B-HQE (13424) made its first flight at Hamburg (XFW) as D-AVSI.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-16th-october-2026"
   },
   {
    "date": "2026-10-16",
@@ -3051,6 +4691,16 @@
    "msn": "13392",
    "text": "JetSMART (JAT) A320-271N\u2019s CC-DOB (13265) as F-WZMF and CC-DOD (13392) as F-WZMY made their first flights at Mobile (BFM).",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-16th-october-2026"
+  },
+  {
+   "date": "2026-10-17",
+   "site": "hamburg",
+   "registration": "N477AN",
+   "test_registration": "D-AYAU",
+   "airline": "American Airlines",
+   "msn": "13565",
+   "text": "American Airlines (AAL) A321-253NX N477AN (13565) made its first flight at Hamburg (XFW) as D-AYAU and ferried A320-232 N667AW (1710) from Fort Worth (DFW) to San Salvador (SAL) for cabin refit.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/18/airline-fleet-news-17th-october-2026"
   },
   {
    "date": "2026-10-19",
@@ -3113,6 +4763,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/19/airline-fleet-news-19th-october-2026"
   },
   {
+   "date": "2026-10-19",
+   "site": "hamburg",
+   "registration": "HA-LRA",
+   "test_registration": "D-AZAQ",
+   "airline": "Wizz Air",
+   "msn": "13138",
+   "text": "Wizz Air (WZZ) A321-271NY(XLR) HA-LRA (13138) made its first flight at Hamburg (XFW) as D-AZAQ and ferried A321-231 HA-LXW (7947) from storage at Katowice (KTW) to Ostrava (OSR).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/19/airline-fleet-news-19th-october-2026"
+  },
+  {
    "date": "2026-10-20",
    "site": "toulouse",
    "registration": "D-ANRR",
@@ -3144,6 +4804,16 @@
   },
   {
    "date": "2026-10-21",
+   "site": "hamburg",
+   "registration": "B-18126",
+   "test_registration": "D-AZAS",
+   "airline": "China Airlines",
+   "msn": "13088",
+   "text": "China Airlines (CAL) A321-271NX B-18126 (13088) made its first flight at Hamburg (XFW) as D-AZAS and ferried A330-302 B-18306 (675) from Taipei (TPE) to Bangkok (BKK).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/21/airline-fleet-news-21st-october-2026"
+  },
+  {
+   "date": "2026-10-21",
    "site": "toulouse",
    "registration": null,
    "test_registration": "F-WWID",
@@ -3170,6 +4840,16 @@
    "airline": "Airbus",
    "msn": "55499",
    "text": "Airbus (AIB) A220-371 C-GPOS (55499) made its first flight at Mobile (BFM).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/22/airline-fleet-news-22nd-october-2026"
+  },
+  {
+   "date": "2026-10-22",
+   "site": "hamburg",
+   "registration": "A6-LRN",
+   "test_registration": "D-AVZY",
+   "airline": "Etihad Airways",
+   "msn": "13307",
+   "text": "Etihad Airways (ETD) A321-251NX A6-LRN (13307) made its first flight at Hamburg (XFW) as D-AVZY.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/22/airline-fleet-news-22nd-october-2026"
   },
   {
@@ -3204,6 +4884,16 @@
   },
   {
    "date": "2026-10-22",
+   "site": "hamburg",
+   "registration": "HB-JPH",
+   "test_registration": "D-AZAZ",
+   "airline": "Swiss",
+   "msn": "13309",
+   "text": "Swiss (SWR) A321-271NX HB-JPH (13309) made its first flight at Hamburg (XFW) as D-AZAZ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/22/airline-fleet-news-22nd-october-2026"
+  },
+  {
+   "date": "2026-10-22",
    "site": "mirabel",
    "registration": "D2-TAQ",
    "test_registration": "C-FOYF",
@@ -3231,6 +4921,26 @@
    "msn": "13310",
    "text": "JetSMART (JAT) A320-271N CC-DOC (13310) made its first flight at Mobile (BFM) as F-WZMN.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/10/23/airline-fleet-news-23rd-october-2026"
+  },
+  {
+   "date": "2026-10-23",
+   "site": "hamburg",
+   "registration": "XA-WTA",
+   "test_registration": "D-AYAM",
+   "airline": "Volaris",
+   "msn": "13579",
+   "text": "Volaris (VOI) A321-271NX XA-WTA (13579) made its first flight at Hamburg (XFW) as D-AYAM.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/10/23/airline-fleet-news-23rd-october-2026"
+  },
+  {
+   "date": "2026-10-26",
+   "site": "hamburg",
+   "registration": "N476AN",
+   "test_registration": "D-AZWN",
+   "airline": "American Airlines",
+   "msn": "13430",
+   "text": "American Airlines (AAL) A321-253NX N476AN (13430) made its first flight at Hamburg (XFW) as D-AZWN.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-26th-october-2026"
   },
   {
    "date": "2026-10-26",
@@ -3303,6 +5013,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-29th-october-2026"
   },
   {
+   "date": "2026-10-29",
+   "site": "hamburg",
+   "registration": "TC-LRL",
+   "test_registration": "D-AXXQ",
+   "airline": "Turkish Airlines",
+   "msn": "13594",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRL (13594) made its first flight at Hamburg (XFW) as D-AXXQ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/01/airline-fleet-news-29th-october-2026"
+  },
+  {
    "date": "2026-11-02",
    "site": "toulouse",
    "registration": "AP-BQA",
@@ -3330,6 +5050,16 @@
    "airline": "Airbus",
    "msn": "55495",
    "text": "Airbus (AIB) A220-371 C-FPDR (55495) made its first flight at Mirabel (YMX).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/03/airline-fleet-news-3rd-november-2026"
+  },
+  {
+   "date": "2026-11-03",
+   "site": "hamburg",
+   "registration": "G-TNEK",
+   "test_registration": "D-AZXK",
+   "airline": "British Airways",
+   "msn": "13578",
+   "text": "British Airways (BAW) A321-251NX G-TNEK (13578) made its first flight at Hamburg (XFW) as D-AZXK.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/03/airline-fleet-news-3rd-november-2026"
   },
   {
@@ -3364,6 +5094,16 @@
   },
   {
    "date": "2026-11-05",
+   "site": "hamburg",
+   "registration": "T7-L513",
+   "test_registration": "D-AUAD",
+   "airline": "Royal Jet",
+   "msn": "13513",
+   "text": "Royal Jet (ROJ) A320-251N(CJ) T7-L513 (13513) made its first flight at Hamburg (XFW) as D-AUAD.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/05/airline-fleet-news-5th-november-2026"
+  },
+  {
+   "date": "2026-11-05",
    "site": "toulouse",
    "registration": "PH-HYO",
    "test_registration": "F-WWSM",
@@ -3373,6 +5113,26 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/05/airline-fleet-news-5th-november-2026"
   },
   {
+   "date": "2026-11-06",
+   "site": "hamburg",
+   "registration": "N702DH",
+   "test_registration": "D-AVZP",
+   "airline": "Delta Air Lines",
+   "msn": "13257",
+   "text": "Delta Air Lines (DAL) A321-271NX N702DH (13257) made its first flight at Hamburg (XFW) as D-AVZP.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/06/airline-fleet-news-6th-november-2026"
+  },
+  {
+   "date": "2026-11-06",
+   "site": "hamburg",
+   "registration": "UK32106",
+   "test_registration": "D-AZAL",
+   "airline": "Uzbekistan Airways",
+   "msn": "13371",
+   "text": "Uzbekistan Airways (UZB) A321-253NX(LR) UK32106 (13371) made its first flight at Hamburg (XFW) as D-AZAL.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/06/airline-fleet-news-6th-november-2026"
+  },
+  {
    "date": "2026-11-07",
    "site": "toulouse",
    "registration": "TC-NDZ",
@@ -3380,6 +5140,16 @@
    "airline": "AJet",
    "msn": "13419",
    "text": "AJet (TKJ) A320-271N TC-NDZ (13419) made its first flight at Toulouse (TLS) as F-WWDT.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/07/airline-fleet-news-7th-november-2026"
+  },
+  {
+   "date": "2026-11-07",
+   "site": "hamburg",
+   "registration": "N310NY",
+   "test_registration": "D-AXXE",
+   "airline": "American Airlines",
+   "msn": "12766",
+   "text": "American Airlines (AAL) A321-253NY(XLR) N310NY (12766) made its first flight at Hamburg (XFW) as D-AXXE.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/07/airline-fleet-news-7th-november-2026"
   },
   {
@@ -3400,6 +5170,26 @@
    "airline": "Frontier Airlines",
    "msn": "13313",
    "text": "Frontier Airlines (FFT) A321-271NX N685FR (13313) made its first flight at Mobile (BFM) as F-WZMQ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/09/airline-fleet-news-9th-november-2026"
+  },
+  {
+   "date": "2026-11-09",
+   "site": "hamburg",
+   "registration": "HL8775",
+   "test_registration": "D-AVYD",
+   "airline": "Jin Air",
+   "msn": "13407",
+   "text": "Jin Air (JNA) A321-272NX HL8775 (13407) made its first flight at Hamburg (XFW) as D-AVYD.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/09/airline-fleet-news-9th-november-2026"
+  },
+  {
+   "date": "2026-11-09",
+   "site": "hamburg",
+   "registration": "B-32TH",
+   "test_registration": "D-AZYY",
+   "airline": "Qingdao Airlines",
+   "msn": "13470",
+   "text": "Qingdao Airlines (QDA) A321-271NX B-32TH (13470) made its first flight at Hamburg (XFW) as D-AZYY.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/09/airline-fleet-news-9th-november-2026"
   },
   {
@@ -3444,6 +5234,16 @@
   },
   {
    "date": "2026-11-11",
+   "site": "hamburg",
+   "registration": "C-GXBS",
+   "test_registration": "D-AVXJ",
+   "airline": "Air Canada",
+   "msn": "13056",
+   "text": "Air Canada (ACA) A321-271NY(XLR) C-GXBS (13056) made its first flight at Hamburg (XFW) as D-AVXJ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/11/airline-fleet-news-11th-november-2026"
+  },
+  {
+   "date": "2026-11-11",
    "site": "toulouse",
    "registration": "B-32UC",
    "test_registration": "F-WWIO",
@@ -3470,6 +5270,16 @@
    "airline": "LATAM Airlines Brasil",
    "msn": "13311",
    "text": "LATAM Airlines Brasil (TAM) A321-271NX PS-LBU (13311) made its first flight at Mobile (BFM) as F-WZMM.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/11/airline-fleet-news-11th-november-2026"
+  },
+  {
+   "date": "2026-11-11",
+   "site": "hamburg",
+   "registration": "CS-TVT",
+   "test_registration": "D-AUAE",
+   "airline": "TAP \u2013 Air Portugal",
+   "msn": "13638",
+   "text": "TAP \u2013 Air Portugal (TAP) A320-251N CS-TVT (13638) made its first flight at Hamburg (XFW) as D-AUAE.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/11/airline-fleet-news-11th-november-2026"
   },
   {
@@ -3530,6 +5340,36 @@
    "airline": "Malaysia Airlines",
    "msn": "2141",
    "text": "Malaysia Airlines (MAS) A330-941 9M-MNR (2141) made its first flight at Toulouse (TLS) as F-WWYJ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/13/airline-fleet-news-13th-november-2026"
+  },
+  {
+   "date": "2026-11-13",
+   "site": "hamburg",
+   "registration": "TC-LRK",
+   "test_registration": "D-AZYF",
+   "airline": "Turkish Airlines",
+   "msn": "13426",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRK (13426) made its first flight at Hamburg (XFW) as D-AZYF.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/13/airline-fleet-news-13th-november-2026"
+  },
+  {
+   "date": "2026-11-13",
+   "site": "hamburg",
+   "registration": "N94750",
+   "test_registration": "D-AVYJ",
+   "airline": "United Airlines",
+   "msn": "13054",
+   "text": "United Airlines (UAL) A321-252NX\u2019s N94750 (13054) as D-AVYJ, N74753 (13492) as D-AZAM made their first flights at Hamburg (XFW), B737 MAX 9 N17493 (43497 / 9914) made its first flight at Renton (RNT), ferried to Boeing Field (BFI) and ferried A319-131 N818UA (882) from Denver (DEN) to Victorville (VCV) for part-out.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/13/airline-fleet-news-13th-november-2026"
+  },
+  {
+   "date": "2026-11-13",
+   "site": "hamburg",
+   "registration": "N74753",
+   "test_registration": "D-AZAM",
+   "airline": "United Airlines",
+   "msn": "13492",
+   "text": "United Airlines (UAL) A321-252NX\u2019s N94750 (13054) as D-AVYJ, N74753 (13492) as D-AZAM made their first flights at Hamburg (XFW), B737 MAX 9 N17493 (43497 / 9914) made its first flight at Renton (RNT), ferried to Boeing Field (BFI) and ferried A319-131 N818UA (882) from Denver (DEN) to Victorville (VCV) for part-out.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/13/airline-fleet-news-13th-november-2026"
   },
   {
@@ -3623,6 +5463,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/16/airline-fleet-news-16th-november-2026"
   },
   {
+   "date": "2026-11-16",
+   "site": "hamburg",
+   "registration": "HS-TON",
+   "test_registration": "D-AYAA",
+   "airline": "Thai Airways",
+   "msn": "13387",
+   "text": "Thai Airways (THA) A321-251NX HS-TON (13387) made its first flight at Hamburg (XFW) as D-AYAA.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/16/airline-fleet-news-16th-november-2026"
+  },
+  {
    "date": "2026-11-17",
    "site": "mobile",
    "registration": "CC-DOF",
@@ -3660,6 +5510,16 @@
    "airline": "United Airlines",
    "msn": "13602",
    "text": "United Airlines (UAL) A321-252NX N74756 (13602) made its first flight at Toulouse (TLS) as F-WWSK.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/18/airline-fleet-news-18th-november-2026"
+  },
+  {
+   "date": "2026-11-18",
+   "site": "hamburg",
+   "registration": "HA-LNF",
+   "test_registration": "D-AZXQ",
+   "airline": "Wizz Air",
+   "msn": "13574",
+   "text": "Wizz Air (WZZ) A321-271NX HA-LNF (13574) made its first flight at Hamburg (XFW) as D-AZXQ.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/18/airline-fleet-news-18th-november-2026"
   },
   {
@@ -3703,6 +5563,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/19/airline-fleet-news-19th-november-2026"
   },
   {
+   "date": "2026-11-19",
+   "site": "hamburg",
+   "registration": "VT-NHY",
+   "test_registration": "D-AVYZ",
+   "airline": "IndiGo",
+   "msn": "13135",
+   "text": "IndiGo (IGO) A321-251NX VT-NHY (13135) made its first flight at Hamburg (XFW) as D-AVYZ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/19/airline-fleet-news-19th-november-2026"
+  },
+  {
    "date": "2026-11-20",
    "site": "mirabel",
    "registration": "9A-CAY",
@@ -3710,6 +5580,16 @@
    "airline": "Croatia Airlines",
    "msn": "55507",
    "text": "Croatia Airlines (CTN) A220-371 9A-CAY (55507) made its first flight at Mirabel (YMX) as C-FPAG.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/20/airline-fleet-news-20th-november-2026"
+  },
+  {
+   "date": "2026-11-20",
+   "site": "hamburg",
+   "registration": "TF-IAI",
+   "test_registration": "D-AZYL",
+   "airline": "Icelandair",
+   "msn": "13346",
+   "text": "Icelandair (ICE) A321-271NX TF-IAI (13346) made its first flight at Hamburg (XFW) as D-AZYL.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/20/airline-fleet-news-20th-november-2026"
   },
   {
@@ -3804,6 +5684,16 @@
   },
   {
    "date": "2026-11-26",
+   "site": "hamburg",
+   "registration": "G-ZXII",
+   "test_registration": "D-AVYS",
+   "airline": "easyJet",
+   "msn": "13420",
+   "text": "easyJet (EZY) A321-251NX G-ZXII (13420) made its first flight at Hamburg (XFW) as D-AVYS.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/26/airline-fleet-news-26th-november-2026"
+  },
+  {
+   "date": "2026-11-26",
    "site": "toulouse",
    "registration": "HZ-ASBG",
    "test_registration": "F-WWAJ",
@@ -3823,6 +5713,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/26/airline-fleet-news-26th-november-2026"
   },
   {
+   "date": "2026-11-26",
+   "site": "hamburg",
+   "registration": "N54323",
+   "test_registration": "D-AXXZ",
+   "airline": "United Airlines",
+   "msn": "12979",
+   "text": "United Airlines (UAL) A321-271NY(XLR) N54323 (12979) made its first flight at Hamburg (XFW) as D-AXXZ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/26/airline-fleet-news-26th-november-2026"
+  },
+  {
    "date": "2026-11-27",
    "site": "toulouse",
    "registration": "VT-JRQ",
@@ -3830,6 +5730,16 @@
    "airline": "Air India",
    "msn": "831",
    "text": "Air India (AIC) A350-1041 VT-JRQ (831) made its first flight at Toulouse (TLS) as F-WZGT.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026"
+  },
+  {
+   "date": "2026-11-27",
+   "site": "hamburg",
+   "registration": null,
+   "test_registration": "D-AZWX",
+   "airline": "Hainan Airlines",
+   "msn": "13533",
+   "text": "Hainan Airlines (CHH) A321-251NX B-**** (13533) made its first flight at Hamburg (XFW) as D-AZWX.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026"
   },
   {
@@ -3850,6 +5760,16 @@
    "airline": "Jin Air",
    "msn": "13609",
    "text": "Jin Air (JNA) A321-272NX HL8777 (13609) made its first flight at Toulouse (TLS) as F-WWAM.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026"
+  },
+  {
+   "date": "2026-11-27",
+   "site": "hamburg",
+   "registration": "9K-AQD",
+   "test_registration": "D-AVXG",
+   "airline": "Kuwait Airways",
+   "msn": "13229",
+   "text": "Kuwait Airways (KAC) A321-251NX 9K-AQD (13229) made its first flight at Hamburg (XFW) as D-AVXG.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/11/27/airline-fleet-news-27th-november-2026"
   },
   {
@@ -3934,6 +5854,16 @@
   },
   {
    "date": "2026-12-01",
+   "site": "hamburg",
+   "registration": "A6-LRO",
+   "test_registration": "D-AVYH",
+   "airline": "Etihad Airways",
+   "msn": "13269",
+   "text": "Etihad Airways (ETD) A320-251N A6-EJF (13735) made its first flight at Toulouse (TLS) as F-WWDM and A321-251NX(LR) A6-LRO (13269) made its first flight at Hamburg (XFW) as D-AVYH.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/01/airline-fleet-news-1st-december-2026"
+  },
+  {
+   "date": "2026-12-01",
    "site": "toulouse",
    "registration": "B-KKS",
    "test_registration": "F-WWSU",
@@ -3973,6 +5903,16 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/01/airline-fleet-news-1st-december-2026"
   },
   {
+   "date": "2026-12-01",
+   "site": "hamburg",
+   "registration": "TC-LRM",
+   "test_registration": "D-AZXO",
+   "airline": "Turkish Airlines",
+   "msn": "13558",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRM (13558) made its first flight at Hamburg (XFW) as D-AZXO.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/01/airline-fleet-news-1st-december-2026"
+  },
+  {
    "date": "2026-12-02",
    "site": "mobile",
    "registration": "C-GIXY",
@@ -3990,6 +5930,26 @@
    "airline": "flynas",
    "msn": "13448",
    "text": "flynas (KNE) A320-251N HZ-XY24 (13448) made its first flight at Mobile (BFM) as F-WZLZ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/02/airline-fleet-news-2nd-december-2026"
+  },
+  {
+   "date": "2026-12-02",
+   "site": "hamburg",
+   "registration": "HZ-RXFA",
+   "test_registration": "D-AZWL",
+   "airline": "Riyadh Air",
+   "msn": "13561",
+   "text": "Riyadh Air (RXI) A321-251NX HZ-RXFA (13561) made its first flight at Hamburg (XFW) as D-AZWL.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/02/airline-fleet-news-2nd-december-2026"
+  },
+  {
+   "date": "2026-12-02",
+   "site": "hamburg",
+   "registration": "CS-TVU",
+   "test_registration": "D-AUAM",
+   "airline": "TAP \u2013 Air Portugal",
+   "msn": "13640",
+   "text": "TAP \u2013 Air Portugal (TAP) A320-251N CS-TVU (13640) made its first flight at Hamburg (XFW) as D-AUAM.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/02/airline-fleet-news-2nd-december-2026"
   },
   {
@@ -4124,6 +6084,16 @@
   },
   {
    "date": "2026-12-08",
+   "site": "hamburg",
+   "registration": "N74754",
+   "test_registration": "D-AYAV",
+   "airline": "United Airlines",
+   "msn": "13412",
+   "text": "United Airlines (UAL) A321-252NX N74754 (13412) made its first flight at Hamburg (XFW) as D-AYAV, A321-271NX N14577 (13442) made its first flight at Mobile (BFM) as F-WZLJ and B737 MAX 9 N17495 (***** / 9932) made its first flight at Renton (RNT) and ferried to Boeing Field (BFI).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-8th-december-2026"
+  },
+  {
+   "date": "2026-12-08",
    "site": "mobile",
    "registration": "N14577",
    "test_registration": "F-WZLJ",
@@ -4144,12 +6114,32 @@
   },
   {
    "date": "2026-12-09",
+   "site": "hamburg",
+   "registration": "C-GXBU",
+   "test_registration": "D-AVZS",
+   "airline": "Air Canada",
+   "msn": "13096",
+   "text": "Air Canada (ACA) A220-371 C-FHGK (55474) made its first flight at Mirabel (YMX) and A321-271NY(XLR)\u2019s C-GXBU (13096) made its first flight at Hamburg (XFW) as D-AVZS, C-GXEA (13487) made its first flight at Toulouse (TLS) as F-WWSH.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-9th-december-2026"
+  },
+  {
+   "date": "2026-12-09",
    "site": "toulouse",
    "registration": "C-GXEA",
    "test_registration": "F-WWSH",
    "airline": "Air Canada",
    "msn": "13487",
    "text": "Air Canada (ACA) A220-371 C-FHGK (55474) made its first flight at Mirabel (YMX) and A321-271NY(XLR)\u2019s C-GXBU (13096) made its first flight at Hamburg (XFW) as D-AVZS, C-GXEA (13487) made its first flight at Toulouse (TLS) as F-WWSH.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-9th-december-2026"
+  },
+  {
+   "date": "2026-12-09",
+   "site": "hamburg",
+   "registration": "TC-VVA",
+   "test_registration": "D-AZXU",
+   "airline": "AJet",
+   "msn": "13484",
+   "text": "AJet (TKJ) A321-271NX TC-VVA (13484) made its first flight at Hamburg (XFW) as D-AZXU.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-9th-december-2026"
   },
   {
@@ -4183,6 +6173,36 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-9th-december-2026"
   },
   {
+   "date": "2026-12-09",
+   "site": "hamburg",
+   "registration": "B-32TP",
+   "test_registration": "D-AZXP",
+   "airline": "Sichuan Airlines",
+   "msn": "13519",
+   "text": "Sichuan Airlines (CSC) A321-271NX B-32TP (13519) made its first flight at Hamburg (XFW) as D-AZXP.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-9th-december-2026"
+  },
+  {
+   "date": "2026-12-10",
+   "site": "hamburg",
+   "registration": "B-HQF",
+   "test_registration": "D-AYAW",
+   "airline": "Cathay Pacific",
+   "msn": "13500",
+   "text": "Cathay Pacific (CPA) A321-251NX B-HQF (13500) made its first flight at Hamburg (XFW) as D-AYAW.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-10th-december-2026"
+  },
+  {
+   "date": "2026-12-10",
+   "site": "hamburg",
+   "registration": "N707DV",
+   "test_registration": "D-AZXH",
+   "airline": "Delta Air Lines",
+   "msn": "13503",
+   "text": "Delta Air Lines (DAL) A321-271NX N707DV (13503) made its first flight at Hamburg (XFW) as D-AZXH.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-10th-december-2026"
+  },
+  {
    "date": "2026-12-10",
    "site": "mobile",
    "registration": "N684FR",
@@ -4190,6 +6210,16 @@
    "airline": "Frontier Airlines",
    "msn": "13315",
    "text": "Frontier Airlines (FFT) A321-271NX N684FR (13315) made its first flight at Mobile (BFM) as F-WZMX.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-10th-december-2026"
+  },
+  {
+   "date": "2026-12-10",
+   "site": "hamburg",
+   "registration": "TC-LRJ",
+   "test_registration": "D-AYAL",
+   "airline": "Turkish Airlines",
+   "msn": "13389",
+   "text": "Turkish Airlines (THY) A321-271NX TC-LRJ (13389) made its first flight at Hamburg (XFW) as D-AYAL and B787-9 TC-LMG (65097 / 1349) made its first flight at Charleston (CHS).",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-10th-december-2026"
   },
   {
@@ -4204,12 +6234,42 @@
   },
   {
    "date": "2026-12-11",
+   "site": "hamburg",
+   "registration": "C-GXBX",
+   "test_registration": "D-AZWS",
+   "airline": "Air Canada",
+   "msn": "13150",
+   "text": "Air Canada (ACA) A321-271NY(XLR) C-GXBX (13150) made its first flight at Hamburg (XFW) as D-AZWS.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026"
+  },
+  {
+   "date": "2026-12-11",
    "site": "toulouse",
    "registration": "A5-JPW",
    "test_registration": "F-WWDO",
    "airline": "Drukair",
    "msn": "13786",
    "text": "Drukair (DRK) A320-251N A5-JPW (13786) made its first flight at Toulouse (TLS) as F-WWDO.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026"
+  },
+  {
+   "date": "2026-12-11",
+   "site": "hamburg",
+   "registration": "EC-OYY",
+   "test_registration": "D-AZWU",
+   "airline": "Iberia",
+   "msn": "13524",
+   "text": "Iberia (IBE) A321-271NX EC-OYY (13524) made its first flight at Hamburg (XFW) as D-AZWU.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026"
+  },
+  {
+   "date": "2026-12-11",
+   "site": "hamburg",
+   "registration": "VT-NZC",
+   "test_registration": "D-AUAG",
+   "airline": "IndiGo",
+   "msn": "13569",
+   "text": "IndiGo (IGO) A320-251N VT-NZC (13569) made its first flight at Hamburg (XFW) as D-AUAG.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026"
   },
   {
@@ -4230,6 +6290,16 @@
    "airline": "Myanmar Airways International",
    "msn": "1836",
    "text": "Myanmar Airways International (MMA) ATR 72-600 XY-ANF (1836) made its first flight at Toulouse (TLS) as F-WWEG.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026"
+  },
+  {
+   "date": "2026-12-11",
+   "site": "hamburg",
+   "registration": "HB-JDN",
+   "test_registration": "D-AUAH",
+   "airline": "Swiss",
+   "msn": "13576",
+   "text": "Swiss (SWR) A320-271N HB-JDN (13576) made its first flight at Hamburg (XFW) as D-AUAH.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026"
   },
   {
@@ -4260,6 +6330,16 @@
    "airline": "Etihad Airways",
    "msn": "13761",
    "text": "Etihad Airways (ETD) A320-251N A6-EJG (13761) made its first flight at Toulouse (TLS) as F-WWDC.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/12/airline-fleet-news-12th-december-2026"
+  },
+  {
+   "date": "2026-12-12",
+   "site": "hamburg",
+   "registration": "HZ-ASBD",
+   "test_registration": "D-AXXV",
+   "airline": "Saudia",
+   "msn": "13106",
+   "text": "Saudia (SVA) A321-253NY(XLR) HZ-ASBD (13106) made its first flight at Hamburg (XFW) as D-AXXV.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/12/airline-fleet-news-12th-december-2026"
   },
   {
@@ -4343,6 +6423,36 @@
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/16/airline-fleet-news-16th-december-2026"
   },
   {
+   "date": "2026-12-16",
+   "site": "hamburg",
+   "registration": "TF-IAF",
+   "test_registration": "D-AZAR",
+   "airline": "Icelandair",
+   "msn": "12987",
+   "text": "Icelandair (ICE) A321-271NX(LR) TF-IAF (12987) made its first flight at Hamburg (XFW) as D-AZAR.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/16/airline-fleet-news-16th-december-2026"
+  },
+  {
+   "date": "2026-12-16",
+   "site": "hamburg",
+   "registration": "HS-TOC",
+   "test_registration": "D-AZXT",
+   "airline": "Thai Airways",
+   "msn": "12972",
+   "text": "Thai Airways (THA) A321-251NX HS-TOC (12972) made its first flight at Hamburg (XFW) as D-AZXT and ferried B787-8 HS-TQJ (34926 / 093) from Haikou (HAK) to Bangkok (BKK) after cabin refit and painting, prior to entering service.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/16/airline-fleet-news-16th-december-2026"
+  },
+  {
+   "date": "2026-12-16",
+   "site": "hamburg",
+   "registration": "XA-VWC",
+   "test_registration": "D-AZXI",
+   "airline": "Viva",
+   "msn": "13570",
+   "text": "Viva (VIV) A321-271NX XA-VWC (13570) made its first flight at Hamburg (XFW) as D-AZXI.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/16/airline-fleet-news-16th-december-2026"
+  },
+  {
    "date": "2026-12-17",
    "site": "mobile",
    "registration": "C-GPCA",
@@ -4364,12 +6474,32 @@
   },
   {
    "date": "2026-12-17",
+   "site": "hamburg",
+   "registration": "A9C-XI",
+   "test_registration": "D-AVYK",
+   "airline": "Gulf Air",
+   "msn": "13607",
+   "text": "Gulf Air (GFA) A321-253NX A9C-XI (13607) made its first flight at Hamburg (XFW) as D-AVYK.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/17/airline-fleet-news-17th-december-2026"
+  },
+  {
+   "date": "2026-12-17",
    "site": "toulouse",
    "registration": "VT-NZH",
    "test_registration": "F-WWDK",
    "airline": "IndiGo",
    "msn": "13771",
    "text": "IndiGo (IGO) A320-251N VT-NZH (13771) made its first flight at Toulouse (TLS) as F-WWDK.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/17/airline-fleet-news-17th-december-2026"
+  },
+  {
+   "date": "2026-12-17",
+   "site": "hamburg",
+   "registration": "JY-RAP",
+   "test_registration": "D-AZYI",
+   "airline": "Royal Jordanian",
+   "msn": "12962",
+   "text": "Royal Jordanian (RJA) A321-271NX JY-RAP (12962) made its first flight at Hamburg (XFW) as D-AZYI.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/17/airline-fleet-news-17th-december-2026"
   },
   {
@@ -4381,6 +6511,26 @@
    "msn": "2156",
    "text": "Virgin Atlantic Airways (VIR) A330-941 G-VLJB (2156) made its first flight at Toulouse (TLS) as F-WWYN",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/17/airline-fleet-news-17th-december-2026"
+  },
+  {
+   "date": "2026-12-17",
+   "site": "hamburg",
+   "registration": "HA-LNG",
+   "test_registration": "D-AVXU",
+   "airline": "Wizz Air",
+   "msn": "13590",
+   "text": "Wizz Air (WZZ) A321-271NX HA-LNG (13590) made its first flight at Hamburg (XFW) as D-AVXU.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/17/airline-fleet-news-17th-december-2026"
+  },
+  {
+   "date": "2026-12-18",
+   "site": "hamburg",
+   "registration": "B-18128",
+   "test_registration": "D-AZXB",
+   "airline": "China Airlines",
+   "msn": "13245",
+   "text": "China Airlines (CAL) A321-271NX B-18128 (13245) made its first flight at Hamburg (XFW) as D-AZXB.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/18/airline-fleet-news-18th-december-2026"
   },
   {
    "date": "2026-12-18",
@@ -4420,6 +6570,16 @@
    "airline": "Air Canada",
    "msn": "55477",
    "text": "Air Canada (ACA) A220-371 C-FHGQ (55477) made its first flight at Mirabel (YMX).",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/20/airline-fleet-news-20th-december-2026"
+  },
+  {
+   "date": "2026-12-20",
+   "site": "hamburg",
+   "registration": "HS-TOK",
+   "test_registration": "D-AZAC",
+   "airline": "Thai Airways",
+   "msn": "13207",
+   "text": "Thai Airways (THA) A321-251NX HS-TOK (13207) made its first flight at Hamburg (XFW) as D-AZAC.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/20/airline-fleet-news-20th-december-2026"
   },
   {
@@ -4474,6 +6634,26 @@
   },
   {
    "date": "2026-12-23",
+   "site": "hamburg",
+   "registration": "VT-NLE",
+   "test_registration": "D-AVYG",
+   "airline": "IndiGo",
+   "msn": "13094",
+   "text": "IndiGo (IGO) A321-251NX\u2019s VT-NQI (13529) made its first flight at Mobile (BFM) as F-WZLX, VT-NOS (13666) made its first flight at Toulouse (TLS) as F-WXXJ and A321-253NY(XLR) VT-NLE (13094) made its first flight at Hamburg (XFW) as D-AVYG.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026"
+  },
+  {
+   "date": "2026-12-23",
+   "site": "hamburg",
+   "registration": "HL8776",
+   "test_registration": "D-AYAK",
+   "airline": "Jin Air",
+   "msn": "13495",
+   "text": "Jin Air (JNA) A321-272NX HL8776 (13495) made its first flight at Hamburg (XFW) as D-AYAK.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026"
+  },
+  {
+   "date": "2026-12-23",
    "site": "toulouse",
    "registration": "SX-OBV",
    "test_registration": "F-WKAA",
@@ -4481,6 +6661,56 @@
    "msn": "1842",
    "text": "Olympic Air (OAL) ATR 72-600 SX-OBV (1842) made its first flight at Toulouse (TLS) as F-WKAA.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026"
+  },
+  {
+   "date": "2026-12-23",
+   "site": "hamburg",
+   "registration": "VH-OGH",
+   "test_registration": "D-AZWK",
+   "airline": "Qantas",
+   "msn": "13159",
+   "text": "Qantas (QFA) A321-271NY(XLR) VH-OGH (13159) made its first flight at Hamburg (XFW) as D-AZWK.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026"
+  },
+  {
+   "date": "2026-12-23",
+   "site": "hamburg",
+   "registration": "HZ-ASAR",
+   "test_registration": "D-AVZG",
+   "airline": "Saudia",
+   "msn": "13635",
+   "text": "Saudia (SVA) A321-251NX HZ-ASAR (13635) made its first flight at Hamburg (XFW) as D-AVZG.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/23/airline-fleet-news-23rd-december-2026"
+  },
+  {
+   "date": "2026-12-24",
+   "site": "hamburg",
+   "registration": "VP-BTS",
+   "test_registration": "D-AVXO",
+   "airline": "Azerbaijan Airlines",
+   "msn": "13450",
+   "text": "Azerbaijan Airlines (AHY) A321-251NX VP-BTS (13450) made its first flight at Hamburg (XFW) as D-AVXO.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026"
+  },
+  {
+   "date": "2026-12-24",
+   "site": "hamburg",
+   "registration": "B-32TV",
+   "test_registration": "D-AVYO",
+   "airline": "China Southern Airlines",
+   "msn": "13610",
+   "text": "China Southern Airlines (CSN) A321-251NX B-32TV (13610) made its first flight at Hamburg (XFW) as D-AVYO.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026"
+  },
+  {
+   "date": "2026-12-24",
+   "site": "hamburg",
+   "registration": "VT-NZE",
+   "test_registration": "D-AUAL",
+   "airline": "IndiGo",
+   "msn": "13618",
+   "text": "IndiGo (IGO) A320-251N\u2019s VT-NZE (13618) made its first flight at Hamburg (XFW) as D-AUAL and VT-NZI (13766) made its first flight at Toulouse (TLS) as F-WWIY.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/24/airline-fleet-news-24th-december-2026"
   },
   {
    "date": "2026-12-24",
@@ -4511,6 +6741,86 @@
    "msn": "1807",
    "text": "Maldivian (DQA) ATR 42-600 8Q-IA* (1807) made its first flight at Toulouse (TLS) as F-WWLW.",
    "source_url": "https://philsairlinefleetnews.co.uk/2026/12/26/airline-fleet-news-26th-december-2026"
+  },
+  {
+   "date": "2026-12-28",
+   "site": "toulouse",
+   "registration": "JA224P",
+   "test_registration": "F-WWBI",
+   "airline": "Peach",
+   "msn": "13568",
+   "text": "Peach (APJ) A320-251N JA224P (13568) made its first flight at Toulouse (TLS) as F-WWBI.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/28/airline-fleet-news-28th-december-2026"
+  },
+  {
+   "date": "2026-12-28",
+   "site": "toulouse",
+   "registration": "TC-RGE",
+   "test_registration": "F-WXXD",
+   "airline": "Pegasus Airlines",
+   "msn": "13753",
+   "text": "Pegasus Airlines (PGT) A321-251NX TC-RGE (13753) made its first flight at Toulouse (TLS) as F-WXXD.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/28/airline-fleet-news-28th-december-2026"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "hamburg",
+   "registration": "N705DH",
+   "test_registration": "D-AXXI",
+   "airline": "Delta Air Lines",
+   "msn": "13567",
+   "text": "Delta Air Lines (DAL) A321-271NX N705DH (13567) made its first flight at Hamburg (XFW) as D-AXXI.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026"
+  },
+  {
+   "date": "2026-12-29",
+   "site": "mirabel",
+   "registration": "VH-X4P",
+   "test_registration": "C-FPBZ",
+   "airline": "+ National Jet Systems",
+   "msn": "55488",
+   "text": "+ National Jet Systems (NJS) A220-371 VH-X4P (55488) made its first flight at Mirabel (YMX) as C-FPBZ.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/29/airline-fleet-news-29th-december-2026"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "hamburg",
+   "registration": "D-ANLF",
+   "test_registration": "D-AYAC",
+   "airline": "Condor",
+   "msn": "13540",
+   "text": "Condor (CFG) A321-271NX D-ANLF (13540) made its first flight at Hamburg (XFW) as D-AYAC.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "toulouse",
+   "registration": "AP-BQP",
+   "test_registration": "F-WWDD",
+   "airline": "Fly Jinnah",
+   "msn": "13795",
+   "text": "Fly Jinnah (FJL) A320-251N AP-BQP (13795) made its first flight at Toulouse (TLS) as F-WWDD.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "hamburg",
+   "registration": "D-ANDO",
+   "test_registration": "D-AUAK",
+   "airline": "K5 Aviation",
+   "msn": "13642",
+   "text": "K5 Aviation (KAY) A320-251NCJ D-ANDO (13642) made its first flight at Hamburg (XFW) as D-AUAK.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026"
+  },
+  {
+   "date": "2026-12-30",
+   "site": "toulouse",
+   "registration": "A7-AJI",
+   "test_registration": "F-WWSE",
+   "airline": "Qatar Airways",
+   "msn": "13677",
+   "text": "Qatar Airways (QTR) A321-251NX A7-AJI (13677) made its first flight at Toulouse (TLS) as F-WWSE.",
+   "source_url": "https://philsairlinefleetnews.co.uk/2026/12/30/airline-fleet-news-30th-december-2026"
   }
  ]
 }

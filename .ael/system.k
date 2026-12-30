@@ -544,6 +544,7 @@ impl.Bind(ref.component("site_build")) {
         impl.glob("scripts/check_google_tag.py"),
         impl.glob("scripts/check_signup_layout.py"),
         impl.glob("scripts/pages_*.py"),
+        impl.glob("scripts/customer_pages.py"),
         impl.glob("scripts/pages_analytics.js"),
     ]
 }

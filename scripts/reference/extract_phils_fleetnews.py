@@ -56,6 +56,10 @@ FAL_AIRPORTS = {
     "LFBO": "toulouse",
     "YMX": "mirabel",
     "CYMX": "mirabel",
+    # Hamburg-Finkenwerder: the A320 family FAL. XFW is the airport code used
+    # in Phil's delivery and first-flight rows; EDHI is its ICAO code.
+    "XFW": "hamburg",
+    "EDHI": "hamburg",
 }
 
 

@@ -369,6 +369,7 @@ struct FileStats {
     points_kept: u64,
     points_rejected: u64,
     bytes_in: u64,
+    unreadable: bool,
     /// Origin/destination observed for this file's aircraft (one file = one
     /// aircraft's full trace for the day).
     od: OdState,
@@ -1061,6 +1062,7 @@ fn main() {
     eprintln!("parsing {} files for {} circles", files.len(), areas.len());
     let t0 = std::time::Instant::now();
     let (mut in_bytes, mut total_points, mut kept, mut rejected) = (0u64, 0u64, 0u64, 0u64);
+    let mut unreadable = 0u64;
     let mut partitions: Vec<(DayFeatures, HashMap<String, OdState>)> =
         areas.iter().map(|_| Default::default()).collect();
     // Bound transient allocations and preserve sorted file order across workers.
@@ -1081,6 +1083,7 @@ fn main() {
                     points_kept: 0,
                     points_rejected: 0,
                     bytes_in: size,
+                    unreadable: false,
                     od: OdState::default(),
                 };
                 match read_gzip(path) {
@@ -1094,7 +1097,10 @@ fn main() {
                             airport_index.as_ref(),
                         );
                     }
-                    Err(e) => eprintln!("warning: cannot read {}: {e}", path.display()),
+                    Err(e) => {
+                        stats.unreadable = true;
+                        eprintln!("warning: cannot read {}: {e}", path.display());
+                    }
                 }
                 (stats, buckets)
             })
@@ -1105,6 +1111,9 @@ fn main() {
             total_points += stats.points_total;
             kept += stats.points_kept;
             rejected += stats.points_rejected;
+            if stats.unreadable {
+                unreadable += 1;
+            }
             for (id, feats) in buckets {
                 let (merged, od_by_icao) = &mut partitions[id];
                 if stats.od.saw_ground || stats.od.dep_airport.is_some() {
@@ -1156,6 +1165,7 @@ fn main() {
         total_points,
         kept,
         rejected,
+        unreadable,
         kept as usize,
         daily_rows,
         secs,
@@ -1190,14 +1200,15 @@ fn serde_json_like_summary(
     total: u64,
     kept: u64,
     rejected: u64,
+    unreadable: u64,
     rows: usize,
     daily_rows: usize,
     secs: f64,
 ) -> String {
     format!(
         "{{\"files\":{files},\"bytes_in\":{bytes},\"points_total\":{total},\
-\"points_kept\":{kept},\"points_rejected\":{rejected},\"rows\":{rows},\
-\"daily_aircraft\":{daily_rows},\"seconds\":{secs:.3}}}"
+\"points_kept\":{kept},\"points_rejected\":{rejected},\"unreadable\":{unreadable},\
+\"rows\":{rows},\"daily_aircraft\":{daily_rows},\"seconds\":{secs:.3}}}"
     )
 }
 
@@ -1308,6 +1319,7 @@ mod tests {
             points_kept: 0,
             points_rejected: 0,
             bytes_in: 0,
+            unreadable: false,
             od: OdState::default(),
         }
     }
