@@ -1,4 +1,4 @@
-"""Generate tier-scoped LFBO feeds. Preserve build vintages outside Hugo."""
+"""Generate tier-scoped assembly site feeds. Preserve build vintages outside Hugo."""
 
 import argparse
 import hashlib
@@ -127,12 +127,13 @@ def publish(tier, cutoff, root=ROOT):
             else None
         )
     result["tier"] = tier
-    result["methodology"] = "lfbo-1"
+    result.update(_SITE.metadata())
+    result["methodology"] = f"{_SITE.icao.lower()}-1"
     delivery_ref = root / "data/reference/phils/deliveries.json"
     reference = json.loads(delivery_ref.read_text()) if delivery_ref.exists() else {}
     result["delivery_conversion"] = conversion(
         result["aircraft"], reference, result["as_of"],
-        _SITE.id if root == ROOT else "toulouse",
+        _SITE.id,
     )
     result["attribution"] = "Derived from adsb.lol historical archives, ODbL 1.0"
     end = result["as_of"]
@@ -188,7 +189,8 @@ def publish(tier, cutoff, root=ROOT):
             "minimum_circuit_seconds": 300,
             "aged_after_days": 30,
             "flight_leg_date": "departure archive day, or observation day for unpaired arrivals",
-            "scope": "LFBO candidates. No confirmation of production or delivery from ADS-B alone.",
+            **_SITE.metadata(),
+            "scope": f"{_SITE.icao} candidates. No confirmation of production or delivery from ADS-B alone.",
         },
     )
     pl.DataFrame(result["daily"], infer_schema_length=None).write_parquet(
@@ -283,6 +285,7 @@ def publish(tier, cutoff, root=ROOT):
     dump(
         api / "manifest.json",
         {
+            **_SITE.metadata(),
             "revision": revision,
             "as_of": end,
             "tier": tier,

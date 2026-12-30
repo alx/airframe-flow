@@ -1,4 +1,4 @@
-"""Chronological LFBO production proxies. Results are hypotheses, never deliveries."""
+"""Chronological site production proxies. Results are hypotheses, never deliveries."""
 
 from calendar import monthrange
 from collections import Counter, defaultdict
@@ -9,7 +9,7 @@ from statistics import correlation, median
 # configured default), so this script is not tied to Toulouse.
 from siteconfig import active_site  # noqa: E402
 HOME = active_site().icao
-TEST = "airbus_test_experimental"
+TEST_IDENTITIES = active_site().test_identities
 BELUGA = "beluga_transport"
 parse = date.fromisoformat
 
@@ -262,7 +262,7 @@ def analyze(coverage, by_day, history, refs=(), context=None):
                 continue
             local = (
                 dep == arr == HOME
-                and identity == TEST
+                and identity in TEST_IDENTITIES
                 and leg["duration_seconds"] >= 300
             )
             if local:

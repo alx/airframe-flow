@@ -8,7 +8,7 @@ Reads the daily tiers, joins them with the aircraft registry, and produces:
 
 Every figure here is a direct observation or an explicitly labelled aggregate.
 Nothing is interpolated. Candidate test flights are ADS-B-derived candidates,
-not official Airbus flight-test statistics.
+not official manufacturer flight-test statistics.
 
 Usage:
     python3 scripts/processing/calculate_metrics.py
@@ -162,6 +162,7 @@ def compute(daily_dir: Path, registry_path: Path,
             "ground_aircraft": set(),
         } for d in covered
     }
+    test_ids = _SITE.test_identities
     for row in rows:
         rec = dict(zip(cols, row, strict=True))
         d = rec["date"]
@@ -179,17 +180,13 @@ def compute(daily_dir: Path, registry_path: Path,
         if identity in ("airbus_test_experimental", "beluga_transport"):
             bucket["airbus_candidates"].add(rec["icao"])
 
-            # Both indicators need the same question answered: did it FLY?
-            # Proximity to LFBO is not a flight - 93% of test-candidate
-            # aircraft-days never took off - so this uses the shared
-            # looks_like_flight() predicate rather than a copy per indicator.
-            # Copying it is what let the Beluga rule drift to flag-only and
-            # under-count by ~7x.
-            if looks_like_flight(rec) and (identity == "beluga_transport" or (rec["min_dist_km"] is not None and rec["min_dist_km"] <= 3.0)):
-                if identity == "airbus_test_experimental":
-                    bucket["test_flight_candidates"].add(rec["icao"])
-                if identity == "beluga_transport":
-                    bucket["beluga_movements"].add(rec["icao"])
+        # Keep the legacy Airbus series separate from site-wide test counts.
+        if looks_like_flight(rec):
+            if (identity in test_ids and rec["min_dist_km"] is not None
+                    and rec["min_dist_km"] <= 3.0):
+                bucket["test_flight_candidates"].add(rec["icao"])
+            if identity == "beluga_transport":
+                bucket["beluga_movements"].add(rec["icao"])
         if rec["was_on_ground"]:
             bucket["ground_aircraft"].add(rec["icao"])
 

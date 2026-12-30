@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from datetime import UTC, datetime
 
 import polars as pl
-from industrial import TEST, days, shift
+from industrial import TEST_IDENTITIES, days, shift
 
 
 def reported(rows, end, first):
@@ -134,12 +134,12 @@ def inventory_snapshot(result, coverage, legs, history, refs, folder):
     }
     flown = {leg["icao"] for day in legs.values() for leg in day}
     test_legs = {
-        leg["leg_id"] for day in legs.values() for leg in day if leg["identity"] == TEST
+        leg["leg_id"] for day in legs.values() for leg in day if leg["identity"] in TEST_IDENTITIES
     }
     candidates = {
         r["icao"]: r
         for r in history
-        if r["identity"] == TEST
+        if r["identity"] in TEST_IDENTITIES
         and r["date"] >= shift(end, -13)
         and r["actype"] != "A337"
         and r["family"] in families

@@ -54,6 +54,16 @@ class Site:
     data_dir: Path
     base_path: str
     active: bool
+    manufacturers: tuple[str, ...] = ()
+    status: str = "research"
+
+    @property
+    def test_identities(self) -> frozenset[str]:
+        return frozenset(manufacturer_rules(m)["test_identity"] for m in self.manufacturers)
+
+    def metadata(self) -> dict:
+        return dict(airport=self.icao, manufacturers=list(self.manufacturers),
+                    programmes=list(self.programmes), status=self.status)
 
     # --- paths -------------------------------------------------------------
     @property
@@ -154,6 +164,10 @@ def _raw_sites() -> dict:
     return doc
 
 
+def manufacturer_rules(name: str) -> dict:
+    return _raw_sites()["manufacturers"][name]
+
+
 def site_ids() -> list[str]:
     return sorted(_raw_sites().get("sites", {}))
 
@@ -183,6 +197,8 @@ def load_site(site_id: str) -> Site:
         data_dir=data_dir,
         base_path=raw.get("base_path", "/"),
         active=bool(raw.get("active", True)),
+        manufacturers=tuple(raw.get("manufacturers", ())),
+        status=raw.get("status", "research"),
     )
 
 

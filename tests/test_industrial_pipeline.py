@@ -3,6 +3,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import polars as pl
@@ -114,6 +115,35 @@ class TestIndustrial(unittest.TestCase):
             last_dep_airport="LFBO",
         )
         self.assertFalse(any(x["quality"] != "partial" for x in reconstruct([r])))
+
+    def test_boeing_site_metrics_and_cohort(self):
+        from siteconfig import load_site
+        site = load_site("renton")
+        candidate = dict(row(), actype="B38M", family="737 MAX", registration="N123",
+                         callsign="BOE123", identity="boeing_test_experimental",
+                         boundaries=CIRCUIT.replace("LFBO", site.icao))
+        registry = dict(icao="abc123", actype="B38M", category="test_candidate",
+                        confidence="HIGH", identity=candidate["identity"])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "daily"
+            data.mkdir()
+            path = root / "registry.parquet"
+            pl.DataFrame([registry]).write_parquet(path)
+            pl.DataFrame([candidate]).write_parquet(data / (DAY + ".parquet"))
+            with patch("calculate_metrics._SITE", site):
+                metrics = compute(data, path)["daily"].to_dicts()[0]
+            self.assertEqual(metrics["test_flight_candidates"], 1)
+            self.assertEqual(metrics["airbus_candidates"], 0)
+
+        coverage = {shift(DAY, n): "full" for n in range(-30, 2)}
+        outbound = dict(candidate, date=shift(DAY, 1), boundaries=EXIT.replace("LFBO", site.icao))
+        records = [candidate, outbound]
+        legs = {r["date"]: list(reconstruct([r])) for r in records}
+        with patch("industrial.HOME", site.icao), patch("industrial.TEST_IDENTITIES", site.test_identities):
+            result = analyze(coverage, legs, records)
+        self.assertEqual(result["daily"][-2]["entrants"], 1)
+        self.assertEqual(result["daily"][-1]["exits"], 1)
 
     def test_cohort(self):
         c = {shift(DAY, n): "full" for n in range(-30, 4)}

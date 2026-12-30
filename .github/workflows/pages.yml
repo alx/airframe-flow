@@ -32,9 +32,18 @@ jobs:
       - name: Fetch the rolling data release
         env:
           GH_TOKEN: ${{ github.token }}
+          NATIVE: ${{ vars.AIRFRAME_NATIVE_RELEASE }}
         run: |
-          gh release download toulouse-build --repo alx/girard-davila.net \
-            --pattern toulouse-airbus-monitoring.tar.gz --output "$RUNNER_TEMP/tracker.tar.gz"
+          if [[ "$NATIVE" == "1" ]]; then
+            cd "$RUNNER_TEMP"
+            gh release download data-v1 --repo "$GITHUB_REPOSITORY" \
+              --pattern toulouse-airbus-monitoring.tar.gz --pattern SHA256SUMS
+            sha256sum --check SHA256SUMS
+            mv toulouse-airbus-monitoring.tar.gz tracker.tar.gz
+          else
+            gh release download toulouse-build --repo alx/girard-davila.net \
+              --pattern toulouse-airbus-monitoring.tar.gz --output "$RUNNER_TEMP/tracker.tar.gz"
+          fi
       - name: Prepare the multi-site bundle
         id: bundle
         env:

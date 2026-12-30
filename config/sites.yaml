@@ -1,4 +1,4 @@
-# Sites tracked by the Airbus Monitoring portal.
+# Sites tracked by the Airframe Flow portal.
 #
 # One entry per airport whose industrial activity is observed. The processing
 # pipeline and the site build read this file, so adding a location is a data
@@ -24,11 +24,24 @@ schema_version: 1
 
 default_site: toulouse
 
+# Only explicitly monitored constructors contribute to site metrics. The
+# assembly registry also includes research lines at these same airports.
+manufacturers:
+  Airbus:
+    test_identity: airbus_test_experimental
+    registration_prefixes: [F-WW, F-WZ]
+    callsign_prefixes: [AIB, ABK, FWZ, FWX]
+  Boeing:
+    test_identity: boeing_test_experimental
+    callsign_prefixes: [BOE]
+
 sites:
   toulouse:
     name: "Toulouse-Blagnac"
     short_name: "Toulouse"
     icao: LFBO
+    manufacturers: [Airbus]
+    status: published
     lat: 43.6291
     lon: 1.3638
     radius_km: 30
@@ -46,6 +59,8 @@ sites:
     name: "Montréal-Mirabel"
     short_name: "Mirabel"
     icao: CYMX
+    manufacturers: [Airbus]
+    status: published
     lat: 45.6795
     lon: -74.0387
     radius_km: 30
@@ -72,6 +87,8 @@ sites:
     name: "Mobile, Alabama"
     short_name: "Mobile"
     icao: KBFM
+    manufacturers: [Airbus]
+    status: published
     lat: 30.6268
     lon: -88.0681
     radius_km: 30
@@ -100,6 +117,8 @@ sites:
     name: "Renton Municipal"
     short_name: "Renton"
     icao: KRNT
+    manufacturers: [Boeing]
+    status: backfill
     lat: 47.4931
     lon: -122.2158
     radius_km: 30
@@ -116,6 +135,8 @@ sites:
     name: "Everett Paine Field"
     short_name: "Everett"
     icao: KPAE
+    manufacturers: [Boeing]
+    status: backfill
     lat: 47.9063
     lon: -122.2816
     radius_km: 30

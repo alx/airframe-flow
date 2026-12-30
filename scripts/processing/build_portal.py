@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the portal data for /airbus-monitoring/ (the multi-site landing).
+"""Write the portal data for Airframe Flow (the multi-site landing).
 
 The portal is rendered by Hugo with the same layouts and CSS as the sites it
 lists; this script only produces the numbers. Each site's headline figures come
@@ -85,14 +85,19 @@ def site_economy(site) -> dict | None:
 
 
 def landing_rows(rows):
-    """Keep the portal Airbus-only while other manufacturers are validated.
+    """Only show delivery estimates for published sites and their manufacturers.
 
     Round positive estimates half up and derive gaps from displayed counts.
     Leave source reports and frozen forecasts untouched.
     """
+    published = {site.id: site.manufacturers for site in map(sc.load_site, sc.site_ids())
+                 if site.active and site.status == "published"}
+    worldwide = {maker for makers in published.values() for maker in makers}
     result = []
     for row in rows:
-        if row["maker"] != "Airbus":
+        key = row.get("site") or "worldwide"
+        permitted = worldwide if key == "worldwide" else published.get(key, ())
+        if row["maker"] not in permitted:
             continue
         item = row.copy()
         expected = row.get("expected")
@@ -130,8 +135,7 @@ def main() -> int:
     tiering.add_tier_args(ap)
     args = ap.parse_args()
     cutoff = tiering.resolve_cutoff(args)
-    # Toulouse first (the original, most complete site), then the rest.
-    ids = sorted(sc.site_ids(), key=lambda x: (x != "toulouse", x))
+    ids = sorted(sc.site_ids(), key=lambda x: (sc.load_site(x).status != "published", x))
     sites = []
     for sid in ids:
         site = sc.load_site(sid)
@@ -142,7 +146,7 @@ def main() -> int:
             "name": site.name,
             "short_name": site.short_name,
             "icao": site.icao,
-            "programmes": list(site.programmes),
+            **site.metadata(),
             "base_path": site.base_path.rstrip("/") + "/",
             "beluga": site.beluga,
             "has_data": stats is not None,
@@ -156,11 +160,9 @@ def main() -> int:
     phases = {code: phase for phase, entries in registry["phases"].items() for code in entries}
     assembly = []
     for code, airport in registry["airports"].items():
-        if "Airbus" not in airport["lines"]:
-            continue
         observations = samples.get(code, [])
         assembly.append({
-            "icao": code, "name": airport["name"], "lines": {"Airbus": airport["lines"]["Airbus"]},
+            "icao": code, "name": airport["name"], "lines": airport["lines"],
             "ground": any(row["ground"] for row in observations),
             "low": any(row["low"] for row in observations),
             "samples": len(observations), "phase": phases.get(code),
@@ -186,6 +188,7 @@ def main() -> int:
         "[params]\n"
         "  portal = true\n"
         '  siteName = "Airframe Flow"\n'
+        '  description = "Aircraft testing and delivery signals across final assembly sites."\n'
     )
 
     ready = [s["id"] for s in sites if s["has_data"]]

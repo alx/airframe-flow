@@ -1,0 +1,17 @@
+{
+  "Airbus": {
+    "source": "https://www.aerotime.aero/articles/airbus-aircraft-deliveries-orders-october-2026",
+    "monthly": {
+      "2026-01": 19,
+      "2026-02": 35,
+      "2026-03": 60,
+      "2026-04": 67,
+      "2026-05": 81,
+      "2026-06": 89,
+      "2026-07": 67,
+      "2026-08": 57,
+      "2026-09": 72,
+      "2026-10": 74
+    }
+  }
+}

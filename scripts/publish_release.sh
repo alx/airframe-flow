@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# publish_release.sh: publish the toulouse build to alx/girard-davila.net as a
+# publish_release.sh: publish the multi-site build to alx/girard-davila.net as a
 # rolling GitHub release asset, then TRIGGER THE DEPLOY.
 #
 # deploy.yml fetches this asset at Pages-deploy time and places it at
-# public/toulouse-airbus-monitoring/ (the site deploys via Actions from main;
+# public/airframe-flow/ (the site deploys via Actions from main;
 # gh-pages is not served).
 #
 # Uploading the asset alone does NOT publish anything: the workflow runs on a
@@ -40,6 +40,7 @@ WORKFLOW="${DEPLOY_WORKFLOW:-Deploy to GitHub Pages}"
 TRACKER_WORKFLOW="${TRACKER_WORKFLOW:-pages.yml}"
 ASSET="toulouse-airbus-monitoring.tar.gz"
 STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
 
 [[ -d "$SRC" ]] || { echo "publish: missing build $SRC (run make tier-public)" >&2; exit 1; }
 command -v gh >/dev/null || { echo "publish: gh CLI required" >&2; exit 1; }
@@ -52,12 +53,32 @@ if [[ "${WEEKLY_ARCHIVES:-0}" == "1" ]]; then
     cutoff="$(date -u -d '7 days ago' +%F)"
     "${PYTHON:-$ROOT/.venv/bin/python3}" "$HERE/validation/validate_public_bundle.py" \
         "$STAGE/$ASSET" --tier public --cutoff "$cutoff"
+
+    # Only mirror verified public builds into this repository.
+    (cd "$STAGE" && sha256sum "$ASSET" > SHA256SUMS)
+    if gh release view data-v1 --repo "$TRACKER_REPO" >/dev/null 2>&1; then
+        gh release upload data-v1 "$STAGE/$ASSET" "$STAGE/SHA256SUMS" \
+            --repo "$TRACKER_REPO" --clobber
+    else
+        gh release create data-v1 "$STAGE/$ASSET" "$STAGE/SHA256SUMS" \
+            --repo "$TRACKER_REPO" --target main --title "Airframe Flow · public data v1" \
+            --notes "Rolling delayed bundle. Contains adsb.lol historical data under ODbL 1.0. See LICENSE-DATA.md and each site's api/v1/latest.json."
+    fi
+    # Track the last native upload, never a dry run or subscriber snapshot.
+    history="$ROOT/data/manifests/public-events"
+    mkdir -p "$history"
+    for snapshot in "$SRC"/*/api/v1/events.json; do
+        slug="${snapshot#"$SRC"/}"
+        previous="$history/${slug%%/*}.json"
+        cp -f "$snapshot" "$previous.tmp"
+        mv -f "$previous.tmp" "$previous"
+    done
 fi
 
 # Rolling release: create once (tag anchored at main), then replace the asset.
 if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
     gh release create "$TAG" --repo "$REPO" --target main \
-        --title "Toulouse tracker build (rolling)" \
+        --title "Airframe Flow mirror (rolling)" \
         --notes "Rolling asset consumed by deploy.yml; updated by the scheduled daily pipeline. Do not delete."
 fi
 gh release upload "$TAG" "$STAGE/$ASSET" --repo "$REPO" --clobber

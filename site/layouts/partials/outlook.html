@@ -9,7 +9,7 @@
       <div class="value"><strong>{{ .expected }}</strong> aircraft</div>
       <p class="note">{{ partial "source-link.html" (dict "href" .source "text" (printf "%v delivered" .delivered)) }} YTD through {{ .through }}</p>
     </article>
-    {{ else }}<p>No recent Airbus reports available.</p>{{ end }}
+    {{ else }}<p>No recent manufacturer reports available.</p>{{ end }}
   </div>
   {{ with .sites }}
     <details><summary>Assembly site estimates</summary>

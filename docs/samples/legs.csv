@@ -1,0 +1,3 @@
+leg_id,date,icao,registration,actype,dep_airport,arr_airport,quality,dep_ts,arr_ts
+example-1,2026-03-01,000001,F-WWXX,A359,LFBO,LFBO,paired,1772355600,1772359200
+example-2,2026-03-02,000001,F-WWXX,A359,LFBO,,partial,1772442000,
