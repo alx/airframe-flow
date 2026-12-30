@@ -196,7 +196,7 @@ def build(cutoff, root=ROOT):
     source = (_SITE.build_daily) if root == ROOT else (root / "data/derived/daily")
     files = daily_files(source, cutoff)
     rules = load_rules(root / "config/classification_rules.yaml")
-    families = {r["code"]: r["family"] for key, types in rules.items()
+    families = {r["code"]: str(r["family"]) for key, types in rules.items()
                 if key.endswith("_types") and isinstance(types, list)
                 for r in types if isinstance(r, dict) and "family" in r}
     coverage, rows, history = {}, [], []
