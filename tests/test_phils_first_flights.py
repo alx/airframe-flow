@@ -58,7 +58,10 @@ class FirstFlightTests(unittest.TestCase):
         ]
         out = match_first_flights(self.summary, registry)
         self.assertNotIn("a", out)  # reused test registration; different MSNs
-        self.assertNotIn("b", out)  # Hamburg, not the Mirabel aircraft
+        # Hamburg (XFW) is now a FAL site: D-AVZS matches the Hamburg row
+        # (MSN 13096), not the Mirabel aircraft.
+        self.assertEqual(out["b"]["site"], "hamburg")
+        self.assertEqual(out["b"]["msn"], "13096")
         self.assertEqual(out["c"]["site"], "mirabel")
         self.assertEqual(out["d"]["site"], "toulouse")
         self.assertEqual(out["d"]["matched_on"], "F-WWSH")
