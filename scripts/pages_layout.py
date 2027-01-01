@@ -67,8 +67,10 @@ def source_assets(root):
 
 def install(root):
     if __package__:
+        from . import personal
         from .pages_watch import render
     else:
+        import personal
         from pages_watch import render
     tags = source_assets(root)
     (root / REPORTS).write_bytes(CSS)
@@ -92,6 +94,8 @@ def install(root):
         from airframe_directory import install as directory
         from airframe_detail import install as profiles
         from airport_layout import install as airports
+    dashboard = personal.install(root)
     directory(root)
     profiles(root)
     airports(root)
+    personal.shortcuts(root, dashboard)

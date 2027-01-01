@@ -108,7 +108,7 @@ def render(root, source):
     banner = f'''<header class="hero"><div>
       <p class="hero-kicker">Airbus &amp; Boeing</p>
       <h1>Aircraft production monitor</h1>
-      <div class="watch-links"><a href="#cta-h">Get email alerts</a>{serial}
+      <div class="watch-links"><a href="/dashboard/">My dashboard</a><a href="#cta-h">Get email alerts</a>{serial}
       </div></div>{plan[0] if plan else ""}</header>'''
     source = source[:hero.start()] + banner + watch(root, sites, end) + source[hero.end():]
     # Keep original IDs and report content, including native fragment navigation.

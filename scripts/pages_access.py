@@ -57,6 +57,8 @@ def navigation(portal):
 
 
 PAGES = {
+    "dashboard": ("My dashboard", "Follow aircraft, programmes and airports. Saved in this browser only.",
+                  "<!--personal-->"),
     "pricing": ("Pricing", "Explore public data for free or request a quote for a specific fleet.",
                 f"""<section><h2>Public access</h2><strong>€0</strong>
 <ul><li>Delivery monitor and forecasts</li><li>Airport maps and aircraft histories</li>
@@ -206,7 +208,7 @@ def install(root, base, tag, extra_pages=None):
 <title>{title} | Airframe Flow</title><link rel="canonical" href="{url}">
 <meta name="description" content="{intro}"><link rel="stylesheet" href="/{PUBLIC_FILE}"></head>
 <body>{public_content(slug, title, intro, cards)}
-<footer><div><a href="/toulouse/methodology/">Methodology</a>
+<footer><div><a href="/dashboard/">My dashboard</a> <a href="/toulouse/methodology/">Methodology</a>
 <a href="/privacy/">Privacy</a></div></footer></body></html>""")
         entry = ET.SubElement(tree.getroot(), tag + "url")
         ET.SubElement(entry, tag + "loc").text = url
@@ -216,5 +218,5 @@ def install(root, base, tag, extra_pages=None):
         if 'http-equiv="refresh"' not in source.lower():
             source = apply_header(source, page.parent.relative_to(root).parts, menu, labels)
         if 'site-footer' in source:
-            source = source.replace('</footer>', f'<div class="wrap" style="padding-block:1rem;display:flex;flex-wrap:wrap;gap:16px">{team_links()} {LINKS}</div></footer>')
+            source = source.replace('</footer>', f'<div class="wrap" style="padding-block:1rem;display:flex;flex-wrap:wrap;gap:16px">{team_links()} {LINKS} <a href="/dashboard/">My dashboard</a></div></footer>')
         page.write_text(source)

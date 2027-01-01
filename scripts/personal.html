@@ -1,0 +1,31 @@
+<div id="personal" hidden>
+  <div id="save-warning" role="alert" hidden>Browser storage is unavailable. Changes last only until you leave this page.</div>
+  <div id="summary" role="status"></div>
+  <section id="updates" hidden>
+    <div class="line"><h2>What changed</h2><button id="review">Mark all reviewed</button></div>
+    <p>Changes since you followed or last reviewed each item.</p>
+    <div id="news"></div>
+  </section>
+  <section id="following" hidden>
+    <div class="line"><h2>Following</h2><button id="add-items">Add to watchlist ↓</button></div>
+    <div id="tiles"></div>
+  </section>
+  <section id="picker">
+    <h2>Build your watchlist</h2>
+    <p>Choose an airport, a tracked programme at a site, or an aircraft by serial number.</p>
+    <div class="filters">
+      <div role="group" aria-label="Record type">
+        <button aria-pressed="true">Airports</button><button aria-pressed="false">Programmes</button><button aria-pressed="false">Aircraft</button>
+      </div>
+      <input type="search" aria-label="Search watchlist catalogue" placeholder="Search airport or code">
+    </div>
+    <div id="matches" role="status"></div>
+    <div id="results"></div>
+    <button id="more" hidden>Show more</button>
+  </section>
+  <details><summary>About your data</summary>
+    <p>Dates are UTC. Airport figures count candidate test flights, while programmes show open cases by aircraft family at each site. A departure is not proof of delivery. Daily changes cover up to 90 published dates. Gaps can hide activity.</p>
+    <p>Aircraft are matched by manufacturer and serial number. New evidence can revise older observations. Followed items and their last reviewed figures stay in this browser. Removing an item deletes its saved figures.</p>
+  </details>
+</div>
+<noscript>Enable JavaScript to save your watchlist, or <a href="/airframes/">browse aircraft histories</a>.</noscript>
