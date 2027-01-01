@@ -168,6 +168,19 @@ article>section>a{overflow-wrap:anywhere;margin-top:auto;padding-top:1rem}articl
 """
 
 
+def public_content(slug, title, intro, cards):
+    kind = slug.split('/')[0]
+    if slug.startswith('blog/'):
+        kind = 'post'
+    parent = '<a href="/blog/">← Industry blog</a>' if kind == 'post' else '<a href="/">← Production monitor</a>'
+    return (f'<main class="public {kind}"><div class="mast">{parent}<h1>{title}</h1>'
+            f'<p>{intro}</p></div><article>{cards}</article></main>')
+
+
+PUBLIC_STYLE = (STYLE + Path(__file__).with_name('public.css').read_text()).encode()
+PUBLIC_FILE = 'public-' + hashlib.sha256(PUBLIC_STYLE).hexdigest()[:12] + '.css'
+
+
 def install(root, base, tag, extra_pages=None):
     sitemap = root / "sitemap.xml"
     tree = ET.parse(sitemap)
@@ -175,6 +188,7 @@ def install(root, base, tag, extra_pages=None):
     menu = navigation(portal)
     labels = airport_labels(portal)
     (root / NAV_FILE).write_bytes(NAV_CSS)
+    (root / PUBLIC_FILE).write_bytes(PUBLIC_STYLE)
     for slug, (title, intro, cards) in (PAGES | (extra_pages or {})).items():
         url = base + slug + "/"
         folder = root / slug
@@ -190,8 +204,8 @@ def install(root, base, tag, extra_pages=None):
         (folder / "index.html").write_text(f"""<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} | Airframe Flow</title><link rel="canonical" href="{url}">
-<meta name="description" content="{intro}"><style>{STYLE}</style></head>
-<body><main><h1>{title}</h1><p>{intro}</p><article>{cards}</article></main>
+<meta name="description" content="{intro}"><link rel="stylesheet" href="/{PUBLIC_FILE}"></head>
+<body>{public_content(slug, title, intro, cards)}
 <footer><div><a href="/toulouse/methodology/">Methodology</a>
 <a href="/privacy/">Privacy</a></div></footer></body></html>""")
         entry = ET.SubElement(tree.getroot(), tag + "url")

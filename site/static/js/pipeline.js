@@ -32,7 +32,7 @@
 
   const summaryMeasures = {
     test_flight_candidates: "Test candidates",
-    airbus_candidates: "Airbus candidates",
+    airbus_candidates: "Industrial candidates",
     unique_aircraft: "All aircraft",
   };
 
@@ -251,7 +251,7 @@
       inbound: "Beluga arrivals",
       entrants: "New entries",
       exits: "Outbound candidates",
-      background: "Other LFBO flights",
+      background: "Other local flights",
     })) add(select, "option", name).value = key;
     const period = add(add(tools, "label", "Compare "), "select");
     for (const n of [7, 28]) add(period, "option", n + " days").value = n;
@@ -357,7 +357,7 @@
     add(
       target,
       "p",
-      "Based on observed LFBO test circuits and outbound flights. An exit does not confirm delivery. Weekly totals require seven full-trace days. Each entry day also needs 30 preceding covered days. Dashes indicate insufficient evidence.",
+      "Based on observed local test circuits and outbound flights. An exit does not confirm delivery. Weekly totals require seven full-trace days. Each entry day also needs 30 preceding covered days. Dashes indicate insufficient evidence.",
     );
     if (r.coverage !== "full" || data.daily.length < 31)
       add(

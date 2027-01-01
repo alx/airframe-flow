@@ -1,0 +1,75 @@
+body .af-local {gap:4px 8px;align-items:center;font-size:14px;max-width:1040px;margin:12px auto}
+body .af-local strong {margin-right:6px;color:#0b3251}
+body .af-local :is(a,summary) {padding:7px 9px;border-radius:6px;color:#254d69;text-decoration:none}
+body .af-local :is(a,summary):hover,body .af-local a[aria-current] {background:#e5f5f2;color:#006658}
+body .af-local details div {border-radius:8px;box-shadow:0 10px 24px #102b4614;min-width:210px}
+body #landing:not(.portal) .hero,body .programmes .hero,main>section.hero>div.wrap,main .page .page-header,main .briefing .briefing-head {
+ background:linear-gradient(112deg,#071d35,#103956);color:white;
+ border:0;border-radius:14px;padding:26px 4%;margin-block:14px 22px
+}
+main>section.hero {padding:0;background:transparent}
+main>section.hero>div.wrap,main .briefing .briefing-head {width:min(calc(100% - 40px),1040px);margin-inline:auto}
+main .page {padding-top:0}
+main :is(.hero,.page-header,.briefing-head) h1,body #landing .hero h1 {
+ font:680 clamp(28px,3.8vw,42px)/1.13 system-ui,sans-serif;letter-spacing:-.04em;margin:6px 0;color:white
+}
+main :is(.hero,.page-header,.briefing-head) :is(p,span,a),body #landing .hero .hero-sub {color:#dae9f4;font-size:15px;line-height:1.55;margin:6px 0 0}
+main :is(.hero,.briefing-head) .hero-kicker,main .briefing .briefing-head p,body #landing .hero-kicker {color:#8ff0dc;font:650 12px/1.5 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+main .hero .hero-kicker span {font:inherit;color:inherit}
+main .site-actions {display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
+main .site-actions a {font-weight:600;color:#8ff0dc;text-decoration:none;font-size:14px}
+main .site-actions a:hover {text-decoration:underline}
+#landing .coverage-audit {font-size:14px;color:#465e73;background:#f4f8fc;padding:16px;border-radius:8px;line-height:1.65;margin:15px 0}
+#landing .coverage-audit details {margin:8px 0}
+#landing .coverage-audit summary {cursor:pointer}
+#landing:not(.portal) .period {border-top:0;padding:0 0 12px}
+#landing:not(.portal) .signals article {border-radius:12px;background:#f1f6fa;--ink:#12486d}
+#landing:not(.portal) .signals article+article {background:#edf8f6;--ink:#08685e}
+main nav[aria-label="Airframe history"] p {margin:0;font-size:14px}
+main nav[aria-label="Airframe history"] a {color:#096980;font-weight:600}
+body #pipeline {padding-top:0}
+#pipeline .inventory {margin-bottom:26px}
+#pipeline .inventory>div {display:flex;gap:8px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#pipeline .inventory :is(span,p) {font-size:14px;color:#49627a}
+#pipeline .inventory dl {display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+#pipeline .inventory dl div {background:#f1f6fa;padding:18px;border-radius:10px}
+#pipeline .inventory dl div:first-child {background:#e4f5f1;color:#07695e}
+#pipeline .inventory dt {font-size:14px;font-weight:550}
+#pipeline .inventory dd {margin:6px 0 0;font:650 32px/1.2 system-ui}
+#pipeline .inventory-table {overflow:auto;max-height:420px}
+#pipeline .inventory-table table {width:100%;text-align:left;white-space:nowrap;font-size:14px}
+#pipeline .inventory-table :is(td,th) {padding:10px 8px;border-bottom:1px solid #d5e0eb}
+#pipeline .inventory-table thead th {position:sticky;top:0;background:white}
+#pipeline .coverage-warning {padding:14px;background:#fff2d6;color:#684707}
+@media(max-width:760px){
+ body .af-local {gap:3px;justify-content:center;margin:8px auto;width:calc(100% - 24px);font-size:13px}
+ body .af-local :is(a,summary) {padding:7px}
+ body .af-local details[open] {width:100%}
+ body .af-local details[open] div {display:grid;grid-template-columns:1fr 1fr}
+ #pipeline .inventory dl {grid-template-columns:1fr 1fr}
+ #pipeline .inventory dl div {padding:12px}
+ #pipeline .inventory dd {font-size:26px}
+ main .site-actions {gap:4px 14px}
+ main .site-actions a {font-size:13px}
+ main :is(.hero,.page-header,.briefing-head) :is(p,span,a),body #landing .hero .hero-sub {font-size:14px}
+}
+main .programmes h2,main .programmes legend,main .page-content h2,main #pipeline h2 {font:650 clamp(20px,2.4vw,25px)/1.25 system-ui,sans-serif;letter-spacing:-.025em}
+main .programmes .stamp {border-top:0;padding-top:0}
+main #pipeline .inventory details {background:white;border-radius:10px}
+main #pipeline .inventory summary {color:#075e74;cursor:pointer}
+[data-dashboard="aircraft"] .filter-bar input[type=search] {width:min(100%,520px);min-width:0;padding:13px;font-size:16px}
+[data-dashboard="aircraft"] tr[data-ready] td {vertical-align:top}
+[data-dashboard="aircraft"] tr[data-ready] details {max-width:22em;white-space:normal;overflow-wrap:anywhere}
+[data-dashboard="aircraft"] tr[data-ready] summary {color:#075e74;cursor:pointer;font:600 14px/1.5 system-ui}
+@media(max-width:850px) {
+ [data-dashboard="aircraft"] .data-table:has(tr[data-ready]) thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ [data-dashboard="aircraft"] .data-table:has(tr[data-ready]) tbody {display:block}
+ [data-dashboard="aircraft"] tr[data-ready] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;padding:14px 0;border-top:1px solid #d5e0eb}
+ [data-dashboard="aircraft"] .data-table tr[data-ready] td {min-width:0;position:static;box-shadow:none;padding:0;border:none;text-align:left;overflow-wrap:anywhere;white-space:normal}
+ [data-dashboard="aircraft"] tr[data-ready] td:before {display:block;content:attr(data-label);font:500 12px/1.6 system-ui;color:#506981}
+ [data-dashboard="aircraft"] tr[data-ready] td:first-child a {font-weight:700;font-size:15px}
+ [data-dashboard="aircraft"] tr[data-ready] td:nth-child(4) {grid-column:1/-1;grid-row:4}
+ [data-dashboard="aircraft"] tr[data-ready] td:nth-child(4):has(details):before {display:none}
+ [data-dashboard="aircraft"] tr[data-ready] td:nth-child(5) {grid-column:span 2}
+ [data-dashboard="aircraft"] tr[data-ready] .conf {font-size:10px;padding-inline:3px;white-space:normal}
+}

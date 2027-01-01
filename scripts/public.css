@@ -1,0 +1,64 @@
+body {background:white;color:#102b46;font:16px/1.55 system-ui,sans-serif}
+main.public,footer div {width:min(calc(100% - 40px),1040px)}
+.public {padding:24px 0 36px}
+.public .mast {background:linear-gradient(112deg,#071d35,#103956);color:white;padding:26px 4%;border-radius:14px}
+.public .mast a {color:#8ff0dc;font-size:14px;text-decoration:none}
+.public h1 {font-size:clamp(30px,4vw,46px);margin:14px 0 8px;letter-spacing:-.04em}
+.public .mast p {margin:0;color:#d4e6f4;max-width:70ch}
+.public article {margin-top:22px;gap:18px}
+.public article>section {min-width:0;padding:clamp(20px,3vw,30px);box-shadow:0 3px 14px #14375306}
+.public h2 {letter-spacing:-.025em;line-height:1.28}
+.public a {color:#095b8b;text-decoration:none}
+.public a:hover {text-decoration:underline}
+.public article>section>a {padding:11px 15px;border-radius:6px;background:#eff6fc;align-self:start;font-size:15px}
+.public article>p {font-size:14px;color:#516982;margin:0}
+.public article>section:not(.scenario) p:not(.byline),.public li {color:#435c74}
+.public article>section:not(.scenario)>p:last-of-type {margin-bottom:20px}
+.pricing article,.contact article,.customers article {grid-template-columns:repeat(2,minmax(0,1fr))}
+.pricing article strong {color:#103956;font-size:30px;margin-top:8px;letter-spacing:-.04em}
+.pricing li {margin:6px 0}
+.pricing article>section:last-child {border-top:4px solid #087667}
+.pricing article>section:last-child a {background:#075e56;color:white}
+.customers .scenario {background:#0d304e}
+.customers .scenario output {color:#8ff0dc}
+.daily article {grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.daily nav {grid-column:1/-1;display:flex;justify-content:space-between;font-size:14px;gap:10px}
+.daily nav a {padding:8px}
+.daily strong {font-size:44px;line-height:1.2;color:#123551;margin-top:14px}
+.daily small {color:#087065;font-weight:600;margin-top:4px}
+.daily dl {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #d5deed;padding-top:14px}
+.daily dt {font-size:13px;color:#506981}
+.daily dd {margin:0;font-size:20px;font-weight:600}
+.blog article,.post article {display:block}
+.blog article>section {border:0;border-bottom:1px solid #d6e0ea;border-radius:0;box-shadow:none;padding:22px 0;display:grid;grid-template-columns:23% 1fr;gap:8px 24px}
+.blog article .byline {grid-row:1/3;line-height:1.7}
+.blog article time {display:block;color:#102b46}
+.blog h2 a {color:#123551}
+.blog article>section p {margin:0!important}
+.post .mast {background:white;padding:10px 0 22px;color:#102b46;border-bottom:1px solid #d6e0ea;border-radius:0}
+.post .mast p {color:#425d76;font-size:19px}
+.post .mast a {color:#087667}
+.post {max-width:780px}
+.post article .story {padding:0;box-shadow:none;border:0;font-size:17px}
+.post .story h2 {margin:16px 0 10px}
+.story table {font-size:14px;border-collapse:collapse}
+.story th,.story td {border-bottom:1px solid #d6e2eb;padding:9px}
+.story caption {text-align:left;color:#087667;font-weight:600}
+footer {border-top:1px solid #dae5ef}
+@media(max-width:800px){
+ .pricing article,.contact article,.customers article,.daily article,.blog article>section {grid-template-columns:1fr}
+ .public {padding:12px 0 24px}
+ .public .mast {padding:20px}
+ .post .mast {padding-inline:0}
+ .blog article .byline {grid-row:auto}
+ .blog article time {display:inline}
+ .daily nav {gap:4px;font-size:13px}
+ .daily nav a {padding:8px 0}
+ .daily article {gap:12px}
+ .daily article>section {display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 10px;padding:16px}
+ .daily h2 {grid-column:1/-1}
+ .daily strong {grid-row:2/4;grid-column:2;margin:0;font-size:34px}
+ .daily dl {grid-column:1/-1;margin:8px 0;padding-top:8px}
+ .daily article>section>a {grid-column:1/-1;justify-self:start;padding:8px 12px}
+ .customers .scenario {grid-row:1}
+}
