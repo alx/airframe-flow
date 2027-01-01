@@ -219,12 +219,20 @@
     // --- header ---
     var header = el("div", { class: "ad-header" });
     header.appendChild(el("h1", { class: "ad-title" }, [
-      el("span", { class: "ad-reg" }, [a.registration || a.icao || "Unknown"]),
+      el("span", { class: "ad-reg" }, [a.registration || "Unidentified airframe"]),
       a.actype ? el("span", { class: "ad-type" }, [a.actype]) : null
     ]));
+    var conf = (a.confidence || "UNKNOWN").toUpperCase();
     header.appendChild(el("div", { class: "ad-badges" }, [
       el("span", { class: "badge badge-cat" }, [(a.category || "other").replace(/_/g, " ")]),
-      el("span", { class: "badge badge-conf-" + (a.confidence || "UNKNOWN") }, ["Classification · " + (a.confidence || "UNKNOWN")])
+      el("a", {
+        class: "badge badge-conf-" + conf,
+        href: "../../methodology/",
+        title: "How classification confidence is assigned: " +
+          "CONFIRMED = trade-press or registry match, HIGH = strong signal evidence, " +
+          "PROBABLE = consistent evidence, POSSIBLE = weak evidence, UNKNOWN = inconclusive. " +
+          "Opens the methodology."
+      }, ["Classification · " + conf])
     ]));
     var calls = (a.callsigns || "").split("|").filter(Boolean).slice(0, 6).join(", ");
     header.appendChild(el("div", { class: "ad-hex" }, [
@@ -282,10 +290,12 @@
     // destinations outside Toulouse are real observations, not guesses).
     host.appendChild(evidence);
     if (itin) {
-      var routesPanel = el("details", {}, [
+      var routesPanel = el("details", { open: "" }, [
         el("summary", {}, ["Activity periods and routes"])
       ]);
       host.appendChild(routesPanel);
+      var mapSvg = renderMap(data.map);
+      if (mapSvg) routesPanel.appendChild(mapSvg);
 
       routesPanel.appendChild(el("div", { class: "stats" }, [
         stat("First observed", itin.first_seen || "—"),
@@ -362,6 +372,20 @@
       }
     }
 
+    // --- related aircraft + compare ---
+    var related = data.related || [];
+    if (related.length) {
+      host.appendChild(el("h2", { class: "section-title" }, ["Other " + (a.actype || "aircraft") + " at this site"]));
+      var relRow = el("div", { class: "chip-row related-row" });
+      related.forEach(function (r) {
+        relRow.appendChild(el("a", { class: "ap-chip", href: r.icao + "/" },
+          [r.registration || ("ICAO " + r.icao)]));
+      });
+      relRow.appendChild(el("a", { class: "ap-chip compare-chip",
+        href: "../../aircraft/#compare-two-aircraft" }, ["Compare aircraft →"]));
+      host.appendChild(relRow);
+    }
+
     // --- event timeline ---
     host.appendChild(el("h2", { class: "section-title" },
       ["Event timeline (" + events.length + ")"]));
@@ -374,8 +398,83 @@
     }
   }
 
+  // Route map: equirectangular projection auto-fitted to the observed airports,
+  // with a simplified world coastline (world-outline.js) for geographic context.
+  function renderMap(map) {
+    if (!map || !map.points || !map.points.length) return null;
+    var pts = map.points;
+    // Project to SVG space: x = lon, y = -lat (north up), matching the outline.
+    var proj = pts.map(function (p) { return { x: p.lon, y: -p.lat, p: p }; });
+    var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    proj.forEach(function (q) {
+      if (q.x < minX) minX = q.x;
+      if (q.x > maxX) maxX = q.x;
+      if (q.y < minY) minY = q.y;
+      if (q.y > maxY) maxY = q.y;
+    });
+    // Pad the viewport; enforce a minimum span so a single airport does not
+    // zoom to a single point. Keep the aspect from the data.
+    var spanX = Math.max(maxX - minX, 6), spanY = Math.max(maxY - minY, 6);
+    var padX = spanX * 0.25 + 1, padY = spanY * 0.25 + 1;
+    var vbX = minX - padX, vbY = minY - padY;
+    var vbW = spanX + 2 * padX, vbH = spanY + 2 * padY;
+    var NS = "http://www.w3.org/2000/svg";
+    function svgEl(tag, attrs) {
+      var n = document.createElementNS(NS, tag);
+      if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      return n;
+    }
+    var svg = svgEl("svg", {
+      class: "route-map", viewBox: vbX + " " + vbY + " " + vbW + " " + vbH,
+      role: "img", "aria-label": "Map of airports this aircraft was observed at",
+      preserveAspectRatio: "xMidYMid meet"
+    });
+    // Stroke widths in data units so they stay visible at any zoom.
+    var unit = Math.max(vbW, vbH) / 300;
+    if (window.WORLD_OUTLINE) {
+      svg.appendChild(svgEl("path", {
+        d: window.WORLD_OUTLINE, class: "map-land",
+        "stroke-width": unit * 0.6, fill: "none"
+      }));
+    }
+    var home = null;
+    proj.forEach(function (q) { if (q.p.home) home = q; });
+    // Routes from the home field to every other observed airport.
+    if (home) {
+      proj.forEach(function (q) {
+        if (q === home) return;
+        svg.appendChild(svgEl("line", {
+          x1: home.x, y1: home.y, x2: q.x, y2: q.y,
+          class: "map-route", "stroke-width": unit * 0.5
+        }));
+      });
+    }
+    proj.forEach(function (q) {
+      var total = (q.p.dep || 0) + (q.p.arr || 0);
+      var r = unit * (q.p.home ? 3.2 : 1.6 + Math.min(Math.sqrt(total), 12) * 0.25);
+      svg.appendChild(svgEl("circle", {
+        cx: q.x, cy: q.y, r: r,
+        class: q.p.home ? "map-dot map-home" : "map-dot"
+      }));
+      var label = svgEl("text", {
+        x: q.x, y: q.y - r - unit * 1.2, class: "map-label",
+        "text-anchor": "middle", "font-size": unit * 3.4
+      });
+      label.textContent = q.p.icao;
+      svg.appendChild(label);
+    });
+    var wrap = el("div", { class: "route-map-wrap" });
+    wrap.appendChild(svg);
+    var note = el("p", { class: "itin-note" }, [
+      "Observed airports, projected equirectangularly. Dot size reflects departure " +
+      "and arrival counts. ADS-B coverage is incomplete; a missing airport was not " +
+      "necessarily never visited."]);
+    wrap.appendChild(note);
+    return wrap;
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { calendarDays };
+    module.exports = { calendarDays, renderMap };
     return;
   }
   if (document.readyState === "loading") {
