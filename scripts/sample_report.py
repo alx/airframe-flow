@@ -1,5 +1,5 @@
 """Publish the Brevo one-off sample using only the staged Pages edition."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -52,8 +52,10 @@ def figures(root, portal, day):
     region = portal.xpath('//*[@aria-label="Reported assembly site activity"]')[0]
     period = region.xpath('preceding::h3[1]')[0].text_content()
     start, end = [date.fromisoformat(x) for x in re.findall(r"\d{4}-\d\d-\d\d", period)]
-    if end < start or end > day:
-        raise ValueError("Invalid reported activity period")
+    # Fleet news and ADS-B have separate publication lags and labelled windows.
+    today = datetime.now(timezone.utc).date()
+    if end < start or end > today or day > today:
+        raise ValueError(f"Invalid reported activity period {start}..{end}, ADS-B {day}, UTC {today}")
     counts = {}
     for tr in region.xpath('.//tbody/tr'):
         name, first, deliveries = [c.text_content().strip() for c in tr.xpath('./th|./td')]
@@ -78,9 +80,10 @@ def figures(root, portal, day):
     return start, end, rows
 
 
-def render(path, day, period, rows, outlook, forecast):
+def render(path, day, period, rows, outlook, forecast, *, edition=None):
+    edition = edition or day
     c = Canvas(str(path), pagesize=(595, 842), invariant=1)
-    c.setTitle("Airbus delivery report | " + day.isoformat())
+    c.setTitle("Airbus delivery report | " + edition.isoformat())
     c.setAuthor("Airframe Flow")
 
     def box(x, y, w, h, color):
@@ -96,7 +99,7 @@ def render(path, day, period, rows, outlook, forecast):
     box(0, 0, 595, 125, NAVY)
     box(40, 25, 4, 13, "#54D7C2")
     label(52, 36, "AIRFRAME FLOW", 11, "#FFFFFF", True)
-    label(555, 36, "SAMPLE   /   " + day.strftime("%d %b %Y").upper(), 10, "#BBD0FF", True, True)
+    label(555, 36, "SAMPLE   /   " + edition.strftime("%d %b %Y").upper(), 10, "#BBD0FF", True, True)
     label(40, 79, "Airbus delivery report", 29, "#FFFFFF", True)
     label(40, 103, "Commercial aircraft   /   Three assembly sites   /   Independent research", 11, "#DDE7FF")
     label(40, 159, "Reported first flights and deliveries", 17, NAVY, True)
@@ -168,7 +171,8 @@ def build(root):
     outlook = window[0].text_content().split("UTC")[0].replace("Experimental", "").strip() if window else ""
     path = root / "sample/report.pdf"
     path.parent.mkdir(exist_ok=True)
-    render(path, day, f"{start} to {end}", rows, outlook, feed["forecast"])
+    render(path, day, f"{start} to {end}", rows, outlook, feed["forecast"],
+           edition=max(day, end))
     validate(path, day)
     print(f"Verified {path} for {day}")
 
