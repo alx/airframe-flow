@@ -86,6 +86,9 @@ def install(root):
             page.write_text(updated)
     if __package__:
         from .airframe_directory import install as directory
+        from .airframe_detail import install as profiles
     else:
         from airframe_directory import install as directory
+        from airframe_detail import install as profiles
     directory(root)
+    profiles(root)
