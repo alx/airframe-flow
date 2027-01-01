@@ -1,0 +1,57 @@
+main.dashboard article {display:block}
+#personal {color:#102b46;font-variant-numeric:tabular-nums}
+#personal [hidden],.personal-tools [hidden] {display:none!important}
+#personal section {padding:0 0 24px;margin:0 0 24px;border-bottom:1px solid #d6e2eb}
+#personal h2 {margin:0;font-size:23px}
+#personal p {font-size:15px;color:#49627a;margin:5px 0 14px}
+#personal small {display:block;color:#506981;font-size:14px;line-height:1.55}
+#personal .line,#personal .filters,#personal .choice {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#personal .line,#personal .filters {flex-wrap:wrap}
+#personal :is(button,input),.personal-tools button {border:1px solid #bed2de;border-radius:7px;background:white;color:#174e6e;font:600 14px/1.35 system-ui;cursor:pointer;min-height:42px;padding:8px 14px}
+#personal button:hover {background:#e8f4fa}
+#personal button[aria-pressed=true]:not([data-key]),#personal #review {background:#0d3655;color:white;border-color:#0d3655}
+#personal button[data-key] {background:#e5f6ef;color:#075e54;border-color:#c3e3da;white-space:nowrap;min-width:110px}
+#personal button[data-key][aria-pressed=true] {background:white;color:#07695e;border-color:#308878}
+#personal :focus-visible,.personal-tools :focus-visible {outline:3px solid #109981;outline-offset:3px}
+#personal input {width:min(100%,410px);min-width:0;font-size:16px;font-weight:400;cursor:text;height:46px;color:#102b46}
+#personal .filters>div {display:flex;gap:5px}
+#personal .filters {padding:16px;background:#f1f6fa;border-radius:10px}
+#personal .choice {border-bottom:1px solid #dce5ef;padding:16px 4px}
+#personal .choice:last-child {border-bottom:0}
+#personal .choice small {margin-top:4px}
+#personal .choice a,#personal .tile a,#personal .event a {color:#103956;font-size:18px;overflow-wrap:anywhere;letter-spacing:-.02em}
+#personal #matches {margin-top:14px;font-size:13px;font-weight:600;color:#526b81}
+#personal #summary:not(:empty) {font-size:14px;font-weight:600;color:#07695e;margin:0 0 12px}
+#personal #tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px;margin-top:12px}
+#personal .tile {display:flex;flex-direction:column;align-items:start;gap:3px;border:1px solid #cddce8;padding:18px 20px;border-radius:12px;box-shadow:0 4px 12px #16375108;overflow-wrap:anywhere}
+#personal .tile p {font-weight:550;color:#163751;margin:2px 0 8px}
+#personal .tile button {padding:9px 0 0;border:none;font-size:13px;color:#49627a;background:none;margin-top:auto;min-height:32px}
+#personal .tile button:hover {text-decoration:underline}
+#personal .trend {height:42px;width:100%;display:flex;gap:5px;align-items:end}
+#personal .trend span {flex:1;background:#93c7c1;border-radius:3px 3px 0 0}
+#personal .trend span:last-child {background:#077468}
+#personal .trend span.gap {background:repeating-linear-gradient(45deg,#d9e3eb 0 3px,transparent 3px 6px)}
+#personal .event {background:#f1f7fa;border-left:3px solid #087667;border-radius:0 8px 8px 0;padding:14px 18px;margin:10px 0;overflow-wrap:anywhere}
+#personal .event p {color:#1d415c;margin-bottom:0}
+#personal .flags,#personal #save-warning {color:#87460d}
+#personal #save-warning {background:#fff5da;padding:14px;border-radius:8px;margin-bottom:20px}
+#personal summary {color:#155175;cursor:pointer;font-weight:600}
+.personal-tools {display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:14px 0}
+.personal-tools button {background:#8ff0dc;color:#08243e;border:0}
+.personal-tools button[aria-pressed=true] {background:#e4f6ef}
+main .personal-tools a,#msn-profile header .personal-tools a {font-size:14px;color:#fff;font-weight:600;margin:0}
+.personal-tools small:empty {display:none}
+@media(max-width:850px) {
+ #personal .filters input {width:100%}
+ #personal .filters {padding:10px}
+}
+@media(max-width:550px) {
+ #personal h2 {font-size:20px}
+ #personal .filters>div {width:100%;gap:3px}
+ #personal .filters button {font-size:13px;flex:auto;padding-inline:4px}
+ #personal button[data-key] {padding-inline:7px;min-width:86px;font-size:13px}
+ #personal .choice small {font-size:13px}
+ #personal .choice a {font-size:16px}
+ #personal .choice {padding:14px 0}
+ #personal .line button {font-size:13px;padding:7px}
+}
