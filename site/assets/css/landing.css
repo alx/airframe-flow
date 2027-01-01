@@ -50,6 +50,17 @@
 #landing .hero h1 { font: 650 clamp(32px, 4vw, 48px)/1.1 var(--font); }
 #landing .hero-kicker { color: #80dfef; line-height: 1.5; }
 #landing .hero-sub { color: #dae8f4; max-width: 54ch; }
+/* Hero call-to-action: one primary, one secondary, plus a trust line. */
+#landing .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 14px; }
+#landing .hero-cta a {
+  display: inline-block; padding: 11px 20px; border-radius: 8px;
+  font-weight: 600; font-size: 15px; text-decoration: none;
+}
+#landing .hero-cta .btn-primary { background: #4da3ff; color: #06263f; }
+#landing .hero-cta .btn-primary:hover, #landing .hero-cta .btn-primary:focus-visible { background: #6fb6ff; }
+#landing .hero-cta .btn-secondary { background: transparent; color: #eaf4fd; border: 1px solid #5f89b0; }
+#landing .hero-cta .btn-secondary:hover, #landing .hero-cta .btn-secondary:focus-visible { background: #12395c; border-color: #8fb8dd; }
+#landing .hero-trust { color: #9fc3de; font-size: 13px; margin: 0; letter-spacing: .2px; }
 #landing.portal .hero > div { max-width: 63%; }
 .plan {
   width: 36%; height: 100%; position: absolute; right: 1%; top: 0;
@@ -61,6 +72,8 @@
 .report-nav {
   display: flex; flex-wrap: wrap; background: #103958;
   border-top: 1px solid #335571; padding-inline: 2%;
+  /* Stay reachable on a long page; sits just under the sticky site header. */
+  position: sticky; top: 60px; z-index: 40;
 }
 .report-nav a { color: white; font-weight: 600; font-size: 14px; padding: 13px 2%; }
 .report-nav a:hover, .report-nav a:focus-visible { background: #19527c; }
@@ -186,5 +199,3 @@
   }
   #monitor table:not(.monitor-metrics) th:first-child { width: 42%; max-width: none; }
 }
-
-#landing .hero a.demo-link { display:inline-block; margin-top:14px; color:#fff; font-weight:600; text-decoration:underline; text-underline-offset:4px; }

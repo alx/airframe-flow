@@ -106,12 +106,114 @@ class TestTemplateMetadata(unittest.TestCase):
 
     def test_placeholders_are_all_substituted(self):
         # A placeholder left unreplaced would leak '__DESC__' into the page.
-        import inspect
-        src = inspect.getsource(_ga.main)
-        for token in ("__TITLE__", "__DESC__", "__CANONICAL__",
-                      "__HEX__", "__DATA__"):
+        # Substitution lives in render_page (called by main), so scan the whole
+        # module rather than one function: any .replace("__TOKEN__") counts.
+        src = (_ROOT / "scripts" / "processing" / "generate_aircraft_pages.py").read_text()
+        for token in ("__TITLE__", "__DESC__", "__CANONICAL__", "__OGIMAGE__",
+                      "__AIRPORT__", "__HEX__", "__NOSCRIPT__", "__DATA__"):
             self.assertIn(f'.replace("{token}"', src,
                           f"{token} is never substituted")
+        # And every placeholder that appears in SHELL must be substituted.
+        import re
+        for token in set(re.findall(r"__[A-Z]+__", _ga.SHELL)):
+            self.assertIn(f'.replace("{token}"', src,
+                          f"{token} is in SHELL but never substituted")
+
+
+class TestRouteMapData(unittest.TestCase):
+    """build_map turns an itinerary into airport points for the detail-page map."""
+
+    def setUp(self):
+        self.coords = {
+            "LFBO": (43.6291, 1.3638, "Toulouse-Blagnac"),
+            "EDHI": (53.5353, 9.8356, "Hamburg-Finkenwerder"),
+            "EGNR": (53.1781, -2.9778, "Hawarden"),
+        }
+
+    def test_home_flagged_and_counts_aggregated(self):
+        itin = {
+            "departure_airports": {"LFBO": 10, "EDHI": 4},
+            "arrival_airports": {"EDHI": 6, "EGNR": 2},
+            "observed_elsewhere": ["LFBO"],
+        }
+        m = _ga.build_map(itin, "LFBO", self.coords["LFBO"], self.coords)
+        by_code = {p["icao"]: p for p in m["points"]}
+        self.assertTrue(by_code["LFBO"]["home"])
+        self.assertFalse(by_code["EDHI"]["home"])
+        self.assertEqual((by_code["EDHI"]["dep"], by_code["EDHI"]["arr"]), (4, 6))
+        self.assertEqual((by_code["EGNR"]["dep"], by_code["EGNR"]["arr"]), (0, 2))
+
+    def test_airport_without_coords_is_skipped(self):
+        itin = {"departure_airports": {"ZZZZ": 3, "LFBO": 1}, "arrival_airports": {}}
+        m = _ga.build_map(itin, "LFBO", self.coords["LFBO"], self.coords)
+        codes = {p["icao"] for p in m["points"]}
+        self.assertNotIn("ZZZZ", codes)
+        self.assertIn("LFBO", codes)
+
+    def test_home_added_even_without_routes(self):
+        m = _ga.build_map({"departure_airports": {}, "arrival_airports": {}},
+                          "LFBO", self.coords["LFBO"], self.coords)
+        self.assertTrue(any(p["home"] for p in m["points"]))
+
+    def test_no_itinerary_returns_none(self):
+        self.assertIsNone(_ga.build_map(None, "LFBO", self.coords["LFBO"], self.coords))
+
+
+class TestRelatedAircraft(unittest.TestCase):
+    def test_excludes_self_and_caps_at_five(self):
+        rec = {"icao": "aaa", "actype": "A337"}
+        by_type = {"A337": [
+            {"icao": "aaa", "registration": "F-AAA", "actype": "A337"},
+            {"icao": "bbb", "registration": "F-BBB", "actype": "A337"},
+            {"icao": "ccc", "registration": None, "actype": "A337"},
+            {"icao": "ddd", "registration": "F-DDD", "actype": "A337"},
+            {"icao": "eee", "registration": "F-EEE", "actype": "A337"},
+            {"icao": "fff", "registration": "F-FFF", "actype": "A337"},
+            {"icao": "ggg", "registration": "F-GGG", "actype": "A337"},
+        ]}
+        out = _ga.related_aircraft(rec, by_type)
+        self.assertNotIn("aaa", [r["icao"] for r in out])
+        self.assertEqual(len(out), 5)
+
+    def test_registered_first(self):
+        rec = {"icao": "aaa", "actype": "A337"}
+        by_type = {"A337": [
+            {"icao": "ccc", "registration": None, "actype": "A337"},
+            {"icao": "bbb", "registration": "F-BBB", "actype": "A337"},
+        ]}
+        out = _ga.related_aircraft(rec, by_type)
+        self.assertEqual(out[0]["icao"], "bbb")
+
+    def test_no_type_returns_empty(self):
+        self.assertEqual(_ga.related_aircraft({"icao": "aaa"}, {}), [])
+
+
+class TestNoscriptAndTitle(unittest.TestCase):
+    def test_noscript_lists_key_facts_and_pluralises(self):
+        rec = {"registration": "F-GXLO", "actype": "A337"}
+        itin = {"first_seen": "2026-01-03", "last_seen": "2026-12-23"}
+        one = _ga.build_noscript(rec, itin, [{"date": "2026-01-03"}])
+        self.assertIn("F-GXLO", one)
+        self.assertIn("1 recorded event", one)
+        self.assertNotIn("1 recorded events", one)
+        many = _ga.build_noscript(rec, itin, [{"date": "x"}, {"date": "y"}])
+        self.assertIn("2 recorded events", many)
+
+    def test_unidentified_airframe_label(self):
+        rec = {"actype": "A337"}
+        out = _ga.build_noscript(rec, None, [])
+        self.assertIn("Unidentified airframe", out)
+
+    def test_render_page_title_includes_type_and_hex_in_desc(self):
+        rec = {"icao": "395d6e", "registration": "F-GXLO", "actype": "A337"}
+        html = _ga.render_page(rec, [], None, {}, {}, (43.6, 1.3, "Toulouse"))
+        self.assertIn("<title>F-GXLO (A337)", html)
+        self.assertIn("(ICAO 395d6e)", html)
+
+    def test_render_page_unidentified_title(self):
+        rec = {"icao": "896740", "registration": None, "actype": None}
+        html = _ga.render_page(rec, [], None, {}, {}, (43.6, 1.3, "Toulouse"))
+        self.assertIn("<title>Unidentified airframe", html)
 
 
 class TestNewsletterForm(unittest.TestCase):
