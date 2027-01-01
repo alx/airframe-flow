@@ -32,7 +32,7 @@ def prepare(root, url):
         raise ValueError("Expected a multi-list signup form")
     replacement = embed(url)
     static = Path(__file__).resolve().parents[1] / "site/static"
-    for asset in ("js/detail.js", "css/detail.css"):
+    for asset in ("js/detail.js", "js/world-outline.js", "css/detail.css"):
         for target in root.glob("*/" + asset):
             shutil.copyfile(static / asset, target)
     count = 0

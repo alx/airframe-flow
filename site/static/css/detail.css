@@ -52,7 +52,18 @@ a:hover { text-decoration: underline; }
 .badge-conf-POSSIBLE { border-color: var(--text-dim); color: var(--text-dim); }
 .badge-conf-UNKNOWN { border-color: var(--border); color: var(--text-faint); }
 .ad-hex { color: var(--text-faint); font-size: 13px; font-family: var(--mono); }
-.ad-firstflight { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+/* Trade-press first flight is the most shareable fact on the page: give it a
+   callout card instead of muted 13px text. */
+.ad-firstflight {
+  margin-top: 12px; padding: 10px 14px; font-size: 14px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-2); border-radius: var(--radius);
+  color: var(--text-dim);
+}
+.ad-firstflight strong { color: var(--text); font-weight: 600; }
+/* Confidence badge is now a link to the methodology; keep it reading like a badge. */
+a.badge { text-decoration: none; cursor: help; }
+a.badge:hover { text-decoration: underline; }
 
 /* ---------- evidence + stats ---------- */
 .evidence {
@@ -172,4 +183,29 @@ a:hover { text-decoration: underline; }
 .heat-quarter button, .day-heading { scroll-margin-block:90px 12px }
 @media (max-width:400px) {
   .heat-key { gap:4px 7px; font-size:11px }
+}
+
+/* --- route map (org UI/UX) --- */
+.route-map-wrap { margin: 14px 0 6px; }
+.route-map {
+  display: block; width: 100%; height: auto;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.route-map .map-land { stroke: var(--text-faint); opacity: .5; }
+.route-map .map-route { stroke: var(--accent); opacity: .35; }
+.route-map .map-dot { fill: var(--accent); stroke: #fff; stroke-width: .8; }
+.route-map .map-home { fill: var(--accent-2); }
+.route-map .map-label { fill: var(--text); font-family: var(--mono); font-weight: 500; }
+
+/* --- related aircraft row --- */
+.related-row { margin: 10px 0 4px; }
+.related-row .ap-chip { text-decoration: none; color: var(--accent); }
+.related-row .ap-chip:hover { background: var(--surface-2); text-decoration: underline; }
+.related-row .compare-chip { border-color: var(--accent); font-weight: 600; }
+
+/* --- noscript fallback --- */
+.noscript-detail {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; color: var(--text-dim);
 }

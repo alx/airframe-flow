@@ -70,6 +70,7 @@ SHELL = """<!doctype html>
 </div></header>
 <main class="site-main"><div class="wrap">
 <div id="detail" data-icao="__HEX__"></div>
+__NOSCRIPT__
 </div></main>
 <section class="detail-cta"><div class="wrap">
 <div class="cta">
@@ -92,6 +93,7 @@ SHELL = """<!doctype html>
 <p>ADS-B-derived data from the adsb.lol historical archive (ODbL). Not official Airbus flight data.</p>
 </div></footer>
 <script type="application/json" id="ac-data">__DATA__</script>
+<script src="../../js/world-outline.js"></script>
 <script src="../../js/detail.js"></script>
 </body>
 </html>
@@ -122,6 +124,126 @@ def compact_events(rows):
 
 def esc(text):
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def _count(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+def build_map(itin, home_code, home, coords):
+    """Airport points for the detail-page route map: the home field plus every
+    airport this aircraft was observed at, with departure/arrival counts."""
+    if not itin:
+        return None
+    home_code = (home_code or "").upper()
+    counts = defaultdict(lambda: [0, 0])  # icao -> [departures, arrivals]
+    for field, slot in (("departure_airports", 0), ("arrival_airports", 1)):
+        for code, n in (itin.get(field) or {}).items():
+            counts[code.upper()][slot] += _count(n)
+    for code in itin.get("observed_elsewhere") or []:
+        counts.setdefault(code.upper(), [0, 0])
+    if home_code:
+        counts.setdefault(home_code, [0, 0])
+    points = []
+    for code, (dep, arr) in sorted(counts.items()):
+        latlon = coords.get(code)
+        if not latlon:
+            continue
+        points.append({
+            "icao": code,
+            "lat": latlon[0],
+            "lon": latlon[1],
+            "name": latlon[2],
+            "home": code == home_code,
+            "dep": dep,
+            "arr": arr,
+        })
+    # Fall back to the site coordinates if the home code has no reference entry.
+    if home_code and not any(p["home"] for p in points) and home and home[0] is not None:
+        dep, arr = counts.get(home_code, [0, 0])
+        points.insert(0, {"icao": home_code, "lat": home[0], "lon": home[1],
+                          "name": home[2], "home": True, "dep": dep, "arr": arr})
+    if not points:
+        return None
+    return {"points": points}
+
+
+def related_aircraft(rec, by_type):
+    """Up to 5 other aircraft of the same type at this site (registered first).
+
+    Sorts the candidates itself so the result does not depend on the order the
+    caller stored them in.
+    """
+    icao = rec.get("icao")
+    actype = rec.get("actype")
+    if not actype:
+        return []
+    candidates = sorted(
+        (o for o in by_type.get(actype, []) if o.get("icao") != icao),
+        key=lambda r: (not r.get("registration"), r.get("registration") or r.get("icao", "")))
+    out = []
+    for other in candidates:
+        out.append({"icao": other.get("icao"),
+                    "registration": other.get("registration"),
+                    "actype": other.get("actype")})
+        if len(out) >= 5:
+            break
+    return out
+
+
+def render_page(rec, events, itin, airport_coords, by_type, home):
+    """Assemble one detail page: embedded data + noscript fallback + metadata."""
+    icao = rec.get("icao")
+    payload = {
+        "aircraft": rec,
+        "events": events,
+        "itinerary": itin,
+        "map": build_map(itin, _SITE.icao, home, airport_coords),
+        "related": related_aircraft(rec, by_type),
+    }
+    data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    reg = rec.get("registration")
+    actype = rec.get("actype") or ""
+    # A bare ICAO hex means nothing to a human; label unidentified airframes
+    # so the <title> and H1 stay meaningful. The hex stays in the body and the
+    # canonical URL. The type stays in the title whenever it is known.
+    human = (reg or "Unidentified airframe") + (f" ({actype})" if actype else "")
+    title = esc(human)
+    # Absolute canonical/social metadata. Without these, 9k+ detail pages
+    # were invisible to search engines and social previews.
+    canonical = f"{SITE_URL}/aircraft/{icao}/"
+    desc = (f"Observed activity for {human} (ICAO {icao}) around __AIRPORT__: "
+            "identity evidence, observations and detected industrial events.")
+    return (SHELL.replace("__TITLE__", title)
+                    .replace("__DESC__", esc(desc))
+                    .replace("__AIRPORT__", esc(_SITE.short_name))
+                    .replace("__CANONICAL__", canonical)
+                    .replace("__OGIMAGE__", f"{SITE_URL}/img/social-preview.svg")
+                    .replace("__HEX__", icao)
+                    .replace("__NOSCRIPT__", build_noscript(rec, itin, events))
+                    .replace("__DATA__", data))
+
+
+def build_noscript(rec, itin, events):
+    """Server-rendered key facts for visitors without JavaScript."""
+    reg = rec.get("registration") or "Unidentified airframe"
+    actype = rec.get("actype") or ""
+    bits = [f"<strong>{esc(reg)}</strong>"]
+    if actype:
+        bits.append(esc(actype))
+    if itin:
+        if itin.get("first_seen"):
+            bits.append("first seen " + esc(str(itin["first_seen"])))
+        if itin.get("last_seen"):
+            bits.append("last seen " + esc(str(itin["last_seen"])))
+    n = len(events)
+    bits.append(f"{n} recorded event" + ("" if n == 1 else "s"))
+    body = " · ".join(bits)
+    return ('<noscript><p class="noscript-detail">Interactive charts and the route '
+            'map require JavaScript. Key facts: ' + body + '.</p></noscript>')
 
 
 def main():
@@ -157,6 +279,28 @@ def main():
             for row in csv.DictReader(fh):
                 by_icao[row.get("icao", "")].append(row)
 
+    # Airport coordinates for the detail-page route map. The reference file is
+    # a ~72k-airport dump; index only the codes this site's itineraries use.
+    airport_coords: dict[str, tuple[float, float, str]] = {}
+    ref_airports = ROOT / "data" / "reference" / "airports.json"
+    if ref_airports.exists():
+        try:
+            for row in json.loads(ref_airports.read_text(encoding="utf-8")):
+                code = (row.get("icao") or "").strip().upper()
+                if code and row.get("lat") is not None and row.get("lon") is not None:
+                    airport_coords[code] = (float(row["lat"]), float(row["lon"]),
+                                            row.get("name") or code)
+        except (json.JSONDecodeError, OSError, ValueError) as exc:
+            print(f"could not read airports.json: {exc}", file=sys.stderr)
+
+    # Related aircraft: up to 5 others of the same type at this site, registered
+    # ones first, so a reader has somewhere to go after one record. related_aircraft
+    # sorts each bucket itself; this just groups by type.
+    by_type: dict[str, list[dict]] = defaultdict(list)
+    for rec in aircraft:
+        if rec.get("actype"):
+            by_type[rec["actype"]].append(rec)
+
     # Clear pages from any previous tier build: an aircraft first seen inside
     # the recent window must not keep a page in the public build. Fail loudly
     # rather than serve stale pages from the wrong tier.
@@ -168,33 +312,14 @@ def main():
                 f"cannot clear stale aircraft pages in {out}: {exc}") from exc
     out.mkdir(parents=True, exist_ok=True)
     written = 0
+    home = airport_coords.get(_SITE.icao.upper()) or (_SITE.lat, _SITE.lon, _SITE.name)
     for rec in aircraft:
         icao = rec.get("icao")
         if not icao:
             continue
-        payload = {
-            "aircraft": rec,
-            "events": compact_events(by_icao.get(icao, [])),
-            "itinerary": itinerary.get(icao),
-        }
-        data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
-        reg = rec.get("registration") or icao
-        actype = rec.get("actype") or ""
-        title = esc(reg + (f" ({actype})" if actype else ""))
-        # Absolute canonical/social metadata. Without these, 9k+ detail pages
-        # were invisible to search engines and social previews.
-        canonical = f"{SITE_URL}/aircraft/{icao}/"
-        desc = (f"Observed activity for {reg}"
-                + (f" ({actype})" if actype else "")
-                + " around __AIRPORT__: identity evidence, observations "
-                  "and detected industrial events.")
-        html = (SHELL.replace("__TITLE__", title)
-                      .replace("__DESC__", esc(desc))
-                      .replace("__AIRPORT__", esc(_SITE.short_name))
-                      .replace("__CANONICAL__", canonical)
-                      .replace("__OGIMAGE__", f"{SITE_URL}/img/social-preview.svg")
-                      .replace("__HEX__", icao)
-                      .replace("__DATA__", data))
+        itin = itinerary.get(icao)
+        html = render_page(rec, compact_events(by_icao.get(icao, [])), itin,
+                           airport_coords, by_type, home)
         dest = out / icao
         dest.mkdir(parents=True, exist_ok=True)
         (dest / "index.html").write_text(html, encoding="utf-8")

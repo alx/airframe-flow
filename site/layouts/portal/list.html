@@ -8,10 +8,13 @@
   <header class="hero">
     <div>
       <p class="hero-kicker">Independent industry research</p>
-      <h1>Aircraft production</h1>
+      <h1>Production and delivery intelligence for Airbus and Boeing</h1>
       <p class="hero-sub">Follow flight testing at final assembly sites and compare reported deliveries worldwide.</p>
-      <p class="hero-sub">Sites marked as backfill have partial histories. Their counts may change as earlier observations arrive.</p>
-      <a class="demo-link" href="{{ "radar-demo/" | relURL }}">Try the delivery risk demo →</a>
+      <div class="hero-cta">
+        <a class="btn-primary" href="#sample">Get a free sample report</a>
+        <a class="btn-secondary" href="{{ "radar-demo/" | relURL }}">Try the delivery risk demo</a>
+      </div>
+      <p class="hero-trust">ADS-B archive · ODbL licence · updated daily · independent research</p>
     </div>
     {{ partial "airframe-plan.html" . }}
   </header>
@@ -28,7 +31,9 @@
 
   {{ with hugo.Data.portal.sites }}
   <h2 id="testing">Flight testing</h2>
-  <p>ADS-B observations count each aircraft once per day. Candidate tests are inferred from flight activity.</p>
+  <p>ADS-B observations count each aircraft once per day. Test flights are inferred from flight
+    activity. Sites marked as backfill have partial histories; their counts may change as earlier
+    observations arrive.</p>
   {{ end }}
   {{ range hugo.Data.portal.sites }}
   <section id="landing-{{ .id }}" aria-labelledby="h-{{ .id }}">
@@ -45,7 +50,7 @@
       {{ range $i, $m := first $n .metrics }}
         {{ if or (eq $i 0) (eq $m.key "beluga_movements") }}
         <article>
-          <h4>{{ if eq $m.key "beluga_movements" }}Beluga flights · aircraft-days{{ else }}Candidate tests · aircraft-days{{ end }}</h4>
+          <h4 title="Distinct aircraft observed per day, inferred from flight activity.">{{ if eq $m.key "beluga_movements" }}Beluga logistics{{ else }}Test-flight activity{{ end }}</h4>
           <div class="value"><strong>{{ if ne .current nil }}{{ .current }}{{ else }}—{{ end }}</strong>
             {{ if ne .delta nil }}
               <span>{{ if gt .delta 0 }}↑{{ else if lt .delta 0 }}↓{{ end }}
