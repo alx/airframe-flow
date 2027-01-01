@@ -57,3 +57,19 @@ main .programmes h2,main .programmes legend,main .page-content h2,main #pipeline
 main .programmes .stamp {border-top:0;padding-top:0}
 main #pipeline .inventory details {background:white;border-radius:10px}
 main #pipeline .inventory summary {color:#075e74;cursor:pointer}
+[data-dashboard="aircraft"] .filter-bar input[type=search] {width:min(100%,520px);min-width:0;padding:13px;font-size:16px}
+[data-dashboard="aircraft"] tr[data-ready] td {vertical-align:top}
+[data-dashboard="aircraft"] tr[data-ready] details {max-width:22em;white-space:normal;overflow-wrap:anywhere}
+[data-dashboard="aircraft"] tr[data-ready] summary {color:#075e74;cursor:pointer;font:600 14px/1.5 system-ui}
+@media(max-width:850px) {
+ [data-dashboard="aircraft"] .data-table:has(tr[data-ready]) thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ [data-dashboard="aircraft"] .data-table:has(tr[data-ready]) tbody {display:block}
+ [data-dashboard="aircraft"] tr[data-ready] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;padding:14px 0;border-top:1px solid #d5e0eb}
+ [data-dashboard="aircraft"] .data-table tr[data-ready] td {min-width:0;position:static;box-shadow:none;padding:0;border:none;text-align:left;overflow-wrap:anywhere;white-space:normal}
+ [data-dashboard="aircraft"] tr[data-ready] td:before {display:block;content:attr(data-label);font:500 12px/1.6 system-ui;color:#506981}
+ [data-dashboard="aircraft"] tr[data-ready] td:first-child a {font-weight:700;font-size:15px}
+ [data-dashboard="aircraft"] tr[data-ready] td:nth-child(4) {grid-column:1/-1;grid-row:4}
+ [data-dashboard="aircraft"] tr[data-ready] td:nth-child(4):has(details):before {display:none}
+ [data-dashboard="aircraft"] tr[data-ready] td:nth-child(5) {grid-column:span 2}
+ [data-dashboard="aircraft"] tr[data-ready] .conf {font-size:10px;padding-inline:3px;white-space:normal}
+}

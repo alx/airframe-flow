@@ -80,6 +80,9 @@ def install(root):
     css = (HERE / 'airports.css').read_bytes()
     name = 'airports-' + sha256(css).hexdigest()[:12] + '.css'
     (root / name).write_bytes(css)
+    table = (HERE / 'aircraft-list.js').read_bytes()
+    script_name = 'aircraft-list-' + sha256(table).hexdigest()[:12] + '.js'
+    (root / script_name).write_bytes(table)
     for path in root.glob('*/data/industrial.json'):
         folder = path.parents[1]
         data = json.loads(path.read_text())
@@ -93,6 +96,8 @@ def install(root):
                 continue
             route = '' if page.parent == folder else page.parent.name
             html = airport_page(folder, route, html, data)
+            if route == 'aircraft':
+                html = html.replace('</body>', f'<script defer src="/{script_name}"></script></body>', 1)
             if route == 'pipeline':
                 script = folder / 'js/pipeline.js'
                 if script.is_file():
