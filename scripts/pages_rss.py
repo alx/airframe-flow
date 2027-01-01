@@ -95,19 +95,50 @@ def digest(sites, day):
 
 
 def daily_pages(sites):
-    """Retain dated destinations for all days in the public series."""
+    """Build linked daily editions from exactly the data available to the feed."""
     reports = {}
-    details = {key: {item[0]: item[2] for item in activity(key, rows)}
-               for key, rows in sites.items()}
-    for day in set.intersection(*(set(rows) for rows in sites.values())):
-        _, title, summary, path, _, _ = digest(sites, day)
-        cards = "".join(f'<section><h2>{name}</h2><p>{escape(details[key][day])}</p>'
-                        f'<a href="/{key}/pipeline/">Explore the {name} pipeline →</a></section>'
-                        for key, name in AIRPORTS.items())
-        cards += ("<p>We count candidate test flights that take off and land at the same "
-                  "airport and last at least five minutes. One aircraft can fly several times. "
-                  "The pipeline also includes aircraft that did not fly that day.</p>")
-        reports[path.rstrip("/")] = title, summary, cards
+    days = sorted(set.intersection(*(set(rows) for rows in sites.values())))
+    for i, day in enumerate(days):
+        _, title, _, path, _, _ = digest(sites, day)
+        links = []
+        for j, label in ((i-1, "← Previous"), (i+1, "Next →")):
+            if 0 <= j < len(days):
+                links.append(f'<a href="/daily/{days[j]}/">{label}</a>')
+        links.insert(1 if i else 0, '<a href="/feeds/daily.xml">Daily RSS</a>')
+        cards = '<nav aria-label="Daily reports">' + ''.join(links) + '</nav>'
+        for key, name in AIRPORTS.items():
+            row = sites[key][day]
+            prior = sites[key].get(day - timedelta(days=7))
+            current = row.get("tests") if usable(row) else None
+            previous = prior.get("tests") if usable(prior) else None
+            delta = "Comparison unavailable"
+            if current is None:
+                delta = "Limited coverage"
+            elif previous is not None:
+                compare_day = day - timedelta(days=7)
+                change = f'{current - previous:+d}' if current != previous else 'Unchanged'
+                delta = f'{change} vs {compare_day:%d %b}'
+            cells = ''
+            for field, label in (("active", "Open cases"), ("aged", "Over 30 days")):
+                n = row.get(field) if usable(row) else None
+                cells += f'<div><dt>{label}</dt><dd>{n if n is not None else "—"}</dd></div>'
+            cards += (f'<section><h2>{name}</h2><strong>{current if current is not None else "—"}</strong>'
+                      f'<span>Candidate flights</span><small>{delta}</small><dl>{cells}</dl>'
+                      f'<a href="/{key}/pipeline/">Open pipeline →</a></section>')
+        note = 'Public data is delayed. ' if any(r[day].get("delayed") for r in sites.values()) else ''
+        cards += (f'<p>{note}Candidate flights are local round trips of at least five minutes. '
+                  'One aircraft can fly several times. Open cases include aircraft that did not fly that day. '
+                  'A dash means unavailable. ADS-B observations cannot confirm deliveries.</p>')
+        counts = [rows[day].get("tests") if usable(rows[day]) else None for rows in sites.values()]
+        if None not in counts:
+            n = sum(counts)
+            summary = f'{n} candidate test flight{"s" if n != 1 else ""} across three sites'
+            before = [rows.get(day - timedelta(days=7)) for rows in sites.values()]
+            if all(usable(row) and row.get('tests') is not None for row in before):
+                summary += f' · {sum(row["tests"] for row in before)} a week earlier'
+        else:
+            summary = 'Incomplete coverage · See available observations by site'
+        reports[path.rstrip("/")] = title + ' UTC', summary, cards
     return reports
 
 

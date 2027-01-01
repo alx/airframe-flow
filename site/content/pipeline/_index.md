@@ -1,4 +1,4 @@
 ---
 title: "Industrial pipeline"
-description: "Observed LFBO testing cohorts, outbound candidates, inventory ageing and Beluga logistics."
+description: "Observed flight testing, outbound candidates and inventory ageing at the assembly site."
 ---

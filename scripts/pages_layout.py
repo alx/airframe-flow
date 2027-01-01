@@ -87,8 +87,11 @@ def install(root):
     if __package__:
         from .airframe_directory import install as directory
         from .airframe_detail import install as profiles
+        from .airport_layout import install as airports
     else:
         from airframe_directory import install as directory
         from airframe_detail import install as profiles
+        from airport_layout import install as airports
     directory(root)
     profiles(root)
+    airports(root)
