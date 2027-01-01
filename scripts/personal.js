@@ -11,14 +11,31 @@
   const recordButton = byId('follow-record');
   const board = byId('personal');
   const home = byId('my-watch');
+  const kinds = {Aircraft:'aircraft', Airports:'airport', Programmes:'programme'};
+  let updateCount;
+  function track(action, source, kind, updates, results) {
+    window.afDashboardEvent?.(action, source, kind, saved.size, updates, results);
+  }
+  let viewed = false;
+  function impression() {
+    if (viewed || !window.afDashboardEvent) return;
+    if (board) track('view', 'dashboard', null, updateCount);
+    else if (home && updateCount > 0) track('badge_view', 'home', null, updateCount);
+    else return;
+    viewed = true;
+  }
+  window.addEventListener('af:analytics-ready', impression);
   let feed;
   async function badge() {
+    updateCount = 0;
     home.textContent = 'My dashboard';
     if (!saved.size) return;
     try {
       feed ||= fetch(home.dataset.feed).then(response => response.json());
       const records = new Map(Object.entries(await feed));
       const count = [...saved].filter(([key, old]) => changes(records.get(key),old).length).length;
+      updateCount = count;
+      impression();
       if (count) home.textContent += ' · ' + count + (count === 1 ? ' update' : ' updates');
     } catch { feed = null; }
   }
@@ -48,11 +65,16 @@
   function baseline(item) {
     return {title:item.title, day:item.day, snapshot:item.snapshot, available:item.available};
   }
-  function toggle(key, item) {
+  function toggle(key, item, source) {
     if (!temporary) load();
-    if (saved.has(key)) saved.delete(key);
+    const removing = saved.has(key);
+    if (removing) saved.delete(key);
     else saved.set(key, baseline(item));
     persist();
+    if (!temporary) {
+      const kind = {site:'airport', family:'programme', airframes:'aircraft'}[key.split('/')[0]];
+      track(removing ? 'unfollow' : 'follow', source, kind);
+    }
     refresh();
   }
   function refresh() {
@@ -74,10 +96,14 @@
   window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
   if (recordButton) {
     recordButton.hidden = false;
-    recordButton.onclick = () => toggle(recordButton.dataset.key, JSON.parse(recordButton.dataset.record));
+    recordButton.onclick = () => toggle(recordButton.dataset.key, JSON.parse(recordButton.dataset.record),
+      recordButton.dataset.key.startsWith('site/') ? 'airport' : 'profile');
     sync();
   }
-  if (home) sync();
+  if (home) {
+    sync();
+    home.addEventListener('click', () => track('open', 'home', null, updateCount));
+  }
   if (!board) return;
   const items = new Map(Object.entries(JSON.parse(byId('catalogue').textContent)));
   const query = board.querySelector('input');
@@ -94,6 +120,8 @@
   function link(parent, item) {
     const a = element(parent, 'a', item.title);
     a.href = item.url;
+    const source = parent.closest('#news') ? 'updates' : parent.closest('#tiles') ? 'following' : 'catalogue';
+    a.addEventListener('click', () => track('item_open', source, kinds[item.kind]));
     return a;
   }
   function changes(item, prior) {
@@ -157,7 +185,7 @@
     } else element(box, 'strong', prior.title);
     const remove = element(box, 'button', 'Remove');
     remove.setAttribute('aria-label', 'Remove ' + prior.title);
-    remove.onclick = () => toggle(key, item || prior);
+    remove.onclick = () => toggle(key, item || prior, 'following');
   }
   function render() {
     const news = byId('news');
@@ -177,6 +205,7 @@
       for (const note of notes) element(entry, 'p', note);
       if (item.flags.length) element(entry, 'small', item.flags.join(' · '), 'flags');
     }
+    updateCount = seen.length;
     const empty = !saved.size;
     byId('following').hidden = byId('updates').hidden = empty;
     byId('review').hidden = !seen.length;
@@ -189,6 +218,7 @@
         if (old && old.day <= item.day) saved.set(key, baseline(item));
       }
       persist();
+      if (!temporary) track('review', 'updates', null, seen.length);
       render();
     };
     results();
@@ -213,7 +243,7 @@
       button.setAttribute('aria-label','Follow ' + item.title);
       button.onclick = () => {
         const top = button.getBoundingClientRect().top;
-        toggle(key,item);
+        toggle(key,item,'catalogue');
         const next = [...parent.querySelectorAll('button')].find(b => b.dataset.key === key);
         if (next) {
           window.scrollBy(0, next.getBoundingClientRect().top - top);
@@ -221,8 +251,12 @@
         }
       };
     }
+    return list.length;
   }
+  let searchTimer;
   categories.forEach((button,i) => button.onclick = () => {
+    clearTimeout(searchTimer);
+    if (category !== button.textContent) track('category', 'catalogue', kinds[button.textContent]);
     category = button.textContent;
     for (const b of categories) b.setAttribute('aria-pressed',String(b === button));
     query.value = '';
@@ -230,9 +264,16 @@
     limit = 12;
     results();
   });
-  query.oninput = () => { limit = 12; results(); };
-  byId('more').onclick = () => { limit += 12; results(); };
-  byId('add-items').onclick = () => { byId('picker').scrollIntoView(); query.focus({preventScroll:true}); };
+  query.oninput = () => {
+    clearTimeout(searchTimer);
+    limit = 12;
+    const count = results();
+    if (query.value.trim() && window.afDashboardEvent)
+      searchTimer = setTimeout(() => track('search', 'catalogue', kinds[category], null, count), 600);
+  };
+  byId('more').onclick = () => { limit += 12; results(); track('show_more', 'catalogue', kinds[category]); };
+  byId('add-items').onclick = () => { track('add', 'following'); byId('picker').scrollIntoView(); query.focus({preventScroll:true}); };
   board.hidden = false;
   sync();
+  impression();
 })();

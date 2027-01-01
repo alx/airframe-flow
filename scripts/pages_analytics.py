@@ -21,7 +21,9 @@ def notice(html):
     updates = [
         (r"<p><strong>Analytics:</strong>.*?</p>",
          f"<p><strong>Analytics:</strong> If you accept, Google Analytics (<code>{ID}</code>) via Google Tag Manager (<code>{CONTAINER}</code>) "
-         "uses cookies to measure visits and page use. Google processes connection data "
+         "uses cookies to measure visits, page use and dashboard actions such as following an aircraft, "
+         "searching or reviewing changes. Dashboard events include record categories and count ranges. "
+         "They omit search terms and saved identifiers. Page views can include the page URL. Google processes connection data "
          "including approximate location derived from your IP address. You can decline "
          "without losing access or change your choice here. <button type=\"button\" id=\"analytics-choice\">Change analytics choice</button></p>"),
         (r"<li><strong>Analytics</strong>.*?</li>",
