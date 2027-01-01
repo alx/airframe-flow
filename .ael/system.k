@@ -149,6 +149,11 @@ ael.Component("industrial") {
     satisfies = [ref.requirement("observe_lfbo_industrial_flow")]
 }
 
+ael.Component("airframe_identity") {
+    title = "Airframe MSN identity"
+    statement = "Enriches manufacturer/MSN identities from dated registry evidence — FAA snapshots, OpenSky review candidates, Phil's FAL reports and authorized provider CSVs — keeping alias changes separate from reported deliveries, and renders the per-airframe history pages."
+}
+
 ael.Component("tiering") {
     title = "Public/subscriber tier split"
     statement = "Computes the rolling cutoff and decides which dates belong in the public build versus the subscriber build."
@@ -514,6 +519,15 @@ impl.Bind(ref.component("industrial")) {
         impl.glob("scripts/processing/scorecard.py"),
         impl.glob("scripts/processing/adsbx_boeing.py"),
         impl.glob("scripts/processing/diagnose_fal.py"),
+    ]
+}
+
+impl.Bind(ref.component("airframe_identity")) {
+    owns = [
+        impl.glob("scripts/processing/airframes.py"),
+        impl.glob("scripts/processing/msn_refill.py"),
+        impl.glob("scripts/processing/msn_sources.py"),
+        impl.glob("scripts/airframe_pages.py"),
     ]
 }
 

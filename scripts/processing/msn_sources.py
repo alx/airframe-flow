@@ -25,9 +25,18 @@ MAKES = {
 }
 
 
+# The FAA registry CDN (Akamai/IIS) rejects urllib's default User-Agent with
+# HTTP 403. These are public-dataset downloads (FAA ReleasableAircraft, OpenSky
+# metadata samples), so send a browser-like UA the CDN accepts. This changes
+# only the transport, never identity matching or the evidence cutoff.
+_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+       "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+
+
 def fetch(url, target):
     digest = hashlib.sha256()
-    with urllib.request.urlopen(url, timeout=90) as response, target.open("wb") as out:
+    request = urllib.request.Request(url, headers={"User-Agent": _UA, "Accept": "*/*"})
+    with urllib.request.urlopen(request, timeout=90) as response, target.open("wb") as out:
         while chunk := response.read(1024 * 1024):
             if out.tell() + len(chunk) > 512 * 1024**2:
                 raise ValueError("Oversized metadata download")
@@ -70,7 +79,12 @@ def faa(path, asof):
             info = archive.getinfo(members[name])
             if info.file_size > 512 * 1024**2:
                 raise ValueError("Oversized FAA member")
-            return io.TextIOWrapper(archive.open(info), encoding="cp1252", errors="replace")
+            # FAA ships UTF-8 with a BOM (older releases were cp1252, which left
+            # the BOM as stray bytes and broke the first column name). Decode
+            # UTF-8 and strip the BOM; replaced errors keep an unexpected byte
+            # from aborting the run. Identity fields are ASCII regardless.
+            return io.TextIOWrapper(archive.open(info), encoding="utf-8-sig",
+                                    errors="replace")
 
         with read("ACFTREF.TXT") as stream:
             makes = {r["code"]: r["mfr"] for r in records(stream, ["code", "mfr"])}
