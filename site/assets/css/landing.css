@@ -72,8 +72,6 @@
 .report-nav {
   display: flex; flex-wrap: wrap; background: #103958;
   border-top: 1px solid #335571; padding-inline: 2%;
-  /* Stay reachable on a long page; sits just under the sticky site header. */
-  position: sticky; top: 60px; z-index: 40;
 }
 .report-nav a { color: white; font-weight: 600; font-size: 14px; padding: 13px 2%; }
 .report-nav a:hover, .report-nav a:focus-visible { background: #19527c; }
