@@ -66,6 +66,10 @@ def source_assets(root):
 
 
 def install(root):
+    if __package__:
+        from .pages_watch import render
+    else:
+        from pages_watch import render
     tags = source_assets(root)
     (root / REPORTS).write_bytes(CSS)
     for page in root.rglob('index.html'):
@@ -73,6 +77,8 @@ def install(root):
             continue
         source = page.read_text()
         updated = layout(source, page == root / 'index.html')
+        if page == root / "index.html":
+            updated = render(root, updated)
         for marker, tag in tags.items():
             if marker not in updated:
                 updated = updated.replace('</head>', tag + '</head>', 1)

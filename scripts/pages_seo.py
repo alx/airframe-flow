@@ -9,8 +9,8 @@ from pathlib import Path
 BASE = "https://airframe-flow.com/"
 NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 TAG = "{" + NS + "}"
-TITLE = "Airframe Flow | Airbus production, test flights and deliveries"
-DESCRIPTION = ("Track Airbus production activity in Toulouse, Mobile and Mirabel "
+TITLE = "Airframe Flow | Airbus and Boeing production monitor"
+DESCRIPTION = ("Compare daily Airbus test flights and explore Boeing production sites "
                "with ADS-B aircraft maps, test flight histories and delivery forecasts.")
 
 
