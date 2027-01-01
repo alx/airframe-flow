@@ -175,7 +175,8 @@ tier-public: shared-references
 	@rm -rf dist/public
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=public SITE=$$s || exit 1; done
 	@$(PY) scripts/processing/build_portal.py --tier public
-	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir portal-content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/public
+	@$(PY) scripts/airframe_pages.py public
+	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir ../data/sites/portal/public/content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/public
 	@$(PY) scripts/buyer_feeds.py dist/public
 
 prepare-subscriber: shared-references
@@ -194,7 +195,8 @@ render-subscriber:
 	@rm -rf dist/subscriber
 	@for s in $(SITE_IDS); do $(MAKE) build-site TIER=subscriber SITE=$$s || exit 1; done
 	@$(PY) scripts/processing/build_portal.py --tier subscriber
-	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir portal-content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/subscriber
+	@$(PY) scripts/airframe_pages.py subscriber
+	@cd $(SITE_DIR) && $(HUGO) --gc --minify --config hugo.toml,portal-params.toml --contentDir ../data/sites/portal/subscriber/content --baseURL "$(PORTAL_BASE_URL)" --destination ../dist/subscriber
 	@$(PY) scripts/buyer_feeds.py dist/subscriber
 
 .NOTPARALLEL: tiers

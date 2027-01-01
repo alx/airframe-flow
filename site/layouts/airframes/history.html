@@ -1,0 +1,6 @@
+{{ define "main" }}
+  <div class="wrap page-content">
+    <h1>{{ .Title }}</h1>
+    {{ .Params.history_html | safeHTML }}
+  </div>
+{{ end }}

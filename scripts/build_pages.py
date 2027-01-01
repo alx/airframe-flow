@@ -80,6 +80,12 @@ def main(archive, domain=""):
     updated = place_sample(html)
     if updated != html:
         portal.write_bytes(updated)
+    if domain and (DEST / "sitemap.xml").exists():
+        if __package__:
+            from .airframe_pages import build
+        else:
+            from airframe_pages import build
+        build(DEST)
     pages = sum(1 for _ in DEST.rglob("*.html"))
     sites = sorted(p.name for p in DEST.iterdir() if p.is_dir())
     print(f"published bundle to {DEST}: {pages} html pages, dirs: {sites}")

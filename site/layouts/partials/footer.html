@@ -5,6 +5,9 @@
     <div class="footer-grid">
       <div class="footer-col">
         <h3>Data source</h3>
+        {{ if and .Site.Params.portal (.Site.GetPage "/airframes") }}
+          <p><a href="{{ "airframes/" | relURL }}">Airframe history by MSN</a></p>
+        {{ end }}
         <p>
           Aircraft observations come from the
           <a href="https://www.adsb.lol/docs/open-data/historical" rel="noopener">{{ .Site.Params.dataSource }}</a>,
