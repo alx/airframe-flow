@@ -58,3 +58,21 @@ class Sample(unittest.TestCase):
         (self.root / "newsletter.json").write_text('{"date":"2026-12-28","forecast":null}')
         with self.assertRaisesRegex(ValueError, "Inconsistent"):
             self.report.build(self.root)
+
+    def test_news_can_be_newer_than_observations(self):
+        page = self.root / "index.html"
+        page.write_text(page.read_text().replace("to 2026-12-27", "to 2026-12-28"))
+        self.report.build(self.root)
+        pdf = self.report.PdfReader(str(self.root / "sample/report.pdf"))
+        body = pdf.pages[0].extract_text()
+        self.assertIn("28 DEC 2026", body)
+        self.assertIn("2026-11-28 to 2026-12-28", body)
+        self.assertIn("Inventory on 2026-12-27", body)
+
+    def test_invalid_news_windows(self):
+        page = self.root / "index.html"
+        original = page.read_text()
+        for end in ("2026-11-01", "9999-12-31"):
+            page.write_text(original.replace("to 2026-12-27", "to " + end))
+            with self.assertRaisesRegex(ValueError, "Invalid reported"):
+                self.report.build(self.root)
