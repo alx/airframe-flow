@@ -84,3 +84,8 @@ def install(root):
                 updated = updated.replace('</head>', tag + '</head>', 1)
         if updated != source:
             page.write_text(updated)
+    if __package__:
+        from .airframe_directory import install as directory
+    else:
+        from airframe_directory import install as directory
+    directory(root)
