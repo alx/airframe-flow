@@ -200,6 +200,14 @@ fi
 
 timing ingestion
 
+# Opt in after a successful local MSN refill. A source outage must leave the
+# last verified registry available to both tier builds.
+if [[ -f data/assembly/msn/current.sqlite ]]; then
+    if ! "$SITE_PY" scripts/processing/msn_refill.py --refresh --apply >>"$LOG" 2>&1; then
+        log "WARNING: MSN refresh unavailable or busy, retaining last verified registry"
+    fi
+fi
+
 # --- 4. rebuild both tiers ----------------------------------------------------
 build_target=tiers
 if [[ -n "${RADAR_EXPORT:-}" ]]; then

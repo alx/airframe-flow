@@ -10,9 +10,9 @@ from html import escape
 from pathlib import Path
 
 if __package__:
-    from .processing.airframes import ROOT, daily_rows, legacy_rows, rebuild, resolve
+    from .processing.airframes import ROOT, daily_rows, legacy_rows, rebuild, registry_references, resolve
 else:
-    from processing.airframes import ROOT, daily_rows, legacy_rows, rebuild, resolve
+    from processing.airframes import ROOT, daily_rows, legacy_rows, rebuild, registry_references, resolve
 
 ORIGIN = "https://airframe-flow.com/"
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
@@ -75,6 +75,8 @@ def build(root, tier=None):
     if not tier and (root / "airframes/index.html").exists():
         return  # Native Hugo edition already has its routes and sitemap.
     references = json.loads((ROOT / "data/reference/identity.json").read_text())["aircraft"]
+    if tier:
+        references.extend(registry_references(ROOT / "data/assembly/msn/current.sqlite"))
     rows = []
     for path in sorted(root.glob("*/data/aircraft.json")):
         site = path.parents[1].name

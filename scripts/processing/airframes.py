@@ -68,20 +68,35 @@ def legacy_rows(data):
         yield from json.loads((data / "events.json").read_text())["events"]
 
 
+def registry_references(database):
+    """Only filtered evidence, never review candidates or the full registry."""
+    if not database.is_file():
+        return []
+    db = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
+    try:
+        return [json.loads(row[0]) for row in db.execute("SELECT payload FROM evidence")]
+    finally:
+        db.close()
+
+
 def resolve(site, data, observations, references):
     doc = json.loads((data / "aircraft.json").read_text())
     meta = doc.get("meta", {})
     cutoff = meta.get("cutoff")
     addresses = {r["icao"].lower() for r in doc["aircraft"] if r.get("icao")}
+    path = data / "reference/phils/deliveries.json"
+    feed = json.loads(path.read_text()) if path.exists() else {}
+    yield from reconcile(site, observations, references, feed, addresses, cutoff)
+
+
+def reconcile(site, observations, references, feed, addresses=None, cutoff=None, conflicts=None):
     overlays = defaultdict(list)
     for r in references:
         if key(r) and r.get("source") and visible(r.get("known_on"), cutoff):
             overlays[r["icao"].lower()].append(r)
 
     evidence = defaultdict(set)
-    path = data / "reference/phils/deliveries.json"
-    if path.exists():
-        feed = json.loads(path.read_text())
+    if feed:
         for group in ("first_flights", "deliveries"):
             for r in feed.get(group, []):
                 if r.get("site") != site or not visible(r.get("date"), cutoff):
@@ -104,7 +119,7 @@ def resolve(site, data, observations, references):
     for row in observations:
         day = str(row.get("date") or "")
         addr = (row.get("icao") or "").lower()
-        if addr not in addresses or not re.fullmatch("[a-f0-9]{6}", addr):
+        if (addresses is not None and addr not in addresses) or not re.fullmatch("[a-f0-9]{6}", addr):
             continue
         if not visible(day, cutoff):
             continue
@@ -117,17 +132,25 @@ def resolve(site, data, observations, references):
     for (day, addr), rows in by_day.items():
         regs = {reg for reg, _ in rows if reg}
         if len(regs) > 1:
+            if conflicts is not None:
+                conflicts.add((site, day, addr))
             continue
         reg = next(iter(regs), "")
         matches = set()
         if reg and len(owners[day, reg]) == 1:
             matches.update(evidence[day, reg])
         active = [r for r in overlays[addr]
-                  if (r.get("valid_from") or r["known_on"]) <= day
+                  if (not r.get("requires_pair") or
+                      (reg == r["registration"] and len(owners[day, reg]) == 1))
+                  and (r.get("valid_from") or r["known_on"]) <= day
                   <= (r.get("valid_to") or r["known_on"])]
         regs.update(r["registration"].upper() for r in active if r.get("registration"))
         matches.update((key(r), r["source"]) for r in active)
+        if not matches:
+            continue
         if len(regs) > 1 or len({k for k, _ in matches}) != 1:
+            if conflicts is not None:
+                conflicts.add((site, day, addr))
             continue
         calls = {c.strip().upper() for _, raw in rows for c in raw.split("|") if c.strip()}
         for identity, source in matches:
@@ -135,7 +158,7 @@ def resolve(site, data, observations, references):
                 yield (*identity, day, site, addr, next(iter(regs), ""), call, source)
 
 
-def rebuild(db, rows):
+def rebuild(db, rows, conflicts=None):
     """Replace a tier snapshot atomically. Reject cross-site address conflicts."""
     db.executescript(SCHEMA)
     with db:
@@ -146,6 +169,8 @@ def rebuild(db, rows):
             grouped[row[2], row[4]].add(row)
         for batch in grouped.values():
             keys = {r[:2] for r in batch}
+            if conflicts is not None and len(keys) > 1:
+                conflicts.update((r[3], r[2], r[4]) for r in batch)
             if len(keys) == 1:
                 db.executemany("INSERT OR IGNORE INTO airframe VALUES (?,?)", keys)
                 db.executemany("INSERT INTO history VALUES (?,?,?,?,?,?,?,?)", batch)

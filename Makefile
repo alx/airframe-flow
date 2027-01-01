@@ -236,3 +236,12 @@ fleet-loop:
 
 fleet-verify:
 	$(FLEET) $(FLEET_RANGE) --verify
+
+# Local only. No raw ADS-B archive downloads or site deployment.
+.PHONY: msn-preview msn-refill msn-verify
+msn-preview:
+	$(PY) scripts/processing/msn_refill.py --refresh $(MSN_ARGS)
+msn-refill:
+	$(PY) scripts/processing/msn_refill.py --refresh --apply $(MSN_ARGS)
+msn-verify:
+	$(PY) scripts/processing/msn_refill.py --verify

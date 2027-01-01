@@ -1,0 +1,137 @@
+"""Read dated aircraft metadata. Never retain FAA owner/contact fields."""
+import csv
+import hashlib
+import io
+import json
+import re
+import tempfile
+import urllib.request
+import zipfile
+from datetime import date
+from pathlib import Path
+
+if __package__:
+    from .airframes import key
+else:
+    from airframes import key
+
+FAA = "https://registry.faa.gov/database/ReleasableAircraft.zip"
+SKY = "https://s3.opensky-network.org/data-samples/metadata/aircraft-database-complete-2025-08.csv"
+MAKES = {
+    "airbus": "airbus", "boeing": "boeing", "the boeing company": "boeing",
+    "embraer": "embraer", "atr": "atr", "comac": "comac", "uac": "uac",
+    "airbus canada": "airbus", "airbus industrie": "airbus",
+    "avions de transport regional": "atr",
+}
+
+
+def fetch(url, target):
+    digest = hashlib.sha256()
+    with urllib.request.urlopen(url, timeout=90) as response, target.open("wb") as out:
+        while chunk := response.read(1024 * 1024):
+            if out.tell() + len(chunk) > 512 * 1024**2:
+                raise ValueError("Oversized metadata download")
+            digest.update(chunk)
+            out.write(chunk)
+    return digest.hexdigest()
+
+
+def records(stream, required):
+    header = stream.readline().lstrip("\ufeff")
+    quote = "'" if header.startswith("'") else '"'
+    names = [name.strip().lower() for name in next(csv.reader([header], quotechar=quote))]
+    if not set(required) <= set(names):
+        raise ValueError(f"Missing columns: {sorted(set(required) - set(names))}")
+    for fields in csv.reader(stream, quotechar=quote, skipinitialspace=True):
+        if fields:
+            yield {k: v.strip() for k, v in zip(names, fields) if k}
+
+
+def identity(make, serial, addr, reg):
+    make = " ".join(make.lower().replace(",", " ").split())
+    manufacturer = next((v for k, v in MAKES.items()
+                         if make == k or make.startswith(k + " ")), None)
+    if not manufacturer or "helicopter" in make:
+        return
+    pair = key(dict(manufacturer=manufacturer, msn=serial))
+    addr, reg = addr.lower(), reg.upper()
+    if (pair and any(c.isdigit() for c in pair[1])
+            and re.fullmatch("[a-f0-9]{6}", addr) and addr not in ("000000", "ffffff")
+            and re.fullmatch("[A-Z0-9]+(?:-[A-Z0-9]+)*", reg)):
+        return dict(manufacturer=pair[0], msn=pair[1], icao=addr,
+                    registration=reg, requires_pair=True)
+
+
+def faa(path, asof):
+    with zipfile.ZipFile(path) as archive:
+        members = {Path(n).name.upper(): n for n in archive.namelist()}
+
+        def read(name):
+            info = archive.getinfo(members[name])
+            if info.file_size > 512 * 1024**2:
+                raise ValueError("Oversized FAA member")
+            return io.TextIOWrapper(archive.open(info), encoding="cp1252", errors="replace")
+
+        with read("ACFTREF.TXT") as stream:
+            makes = {r["code"]: r["mfr"] for r in records(stream, ["code", "mfr"])}
+        with read("MASTER.TXT") as stream:
+            for r in records(stream, ["n-number", "serial number", "mfr mdl code",
+                                      "cert issue date", "mode s code hex", "status code"]):
+                if r.get("status code") not in ("V", "M") or not r.get("n-number"):
+                    continue
+                try:
+                    start = date.fromisoformat(r["cert issue date"].replace("/", "")).isoformat()
+                except ValueError:
+                    continue
+                item = identity(makes.get(r["mfr mdl code"], ""), r["serial number"],
+                                r["mode s code hex"], "N" + r["n-number"])
+                if item and start <= asof:
+                    yield dict(item, valid_from=start, valid_to=asof, known_on=asof,
+                               source="FAA registry " + asof, confidence="registry")
+
+
+def opensky(path):
+    with path.open(encoding="utf-8-sig") as stream:
+        for r in records(stream, ["icao24", "registration", "serialnumber"]):
+            item = identity(r.get("manufacturername") or r.get("manufacturericao") or "",
+                            r["serialnumber"], r["icao24"], r["registration"])
+            if item:
+                yield item
+
+
+def supplied(path, today):
+    """Explicit, dated exports from authorized providers. Never infer validity."""
+    with path.open(encoding="utf-8-sig") as stream:
+        cols = ["manufacturer", "msn", "icao24", "registration",
+                "valid_from", "valid_to", "known_on", "source"]
+        for n, r in enumerate(records(stream, cols), 2):
+            item = identity(r["manufacturer"], r["msn"], r["icao24"], r["registration"])
+            start, end, known = [date.fromisoformat(r[k]).isoformat() for k in cols[4:7]]
+            if not item or start > end or known > today or not r["source"]:
+                raise ValueError(f"Invalid authorized evidence at row {n}")
+            yield dict(item, valid_from=start, valid_to=end, known_on=known,
+                       source=r["source"], confidence="supplied")
+
+
+def cache(path, loader, url, local=None):
+    """Keep only projected columns. Never replace a good cache with an empty file."""
+    if path.exists() and not local:
+        return
+    with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+        raw = Path(temp) / "download"
+        if local:
+            raw = local
+            with raw.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        else:
+            digest = fetch(url, raw)
+        result = Path(temp) / "records"
+        with result.open("w") as out:
+            out.write(json.dumps(dict(sha256=digest, origin="local" if local else url)) + "\n")
+            count = 0
+            for item in loader(raw):
+                out.write(json.dumps(item, separators=(",", ":")) + "\n")
+                count += 1
+        if not count:
+            raise ValueError(f"No usable records from {path.name}")
+        result.replace(path)
