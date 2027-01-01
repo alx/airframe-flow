@@ -1,0 +1,54 @@
+main .page-content:has(#msn-profile) {max-width:1080px}
+#msn-profile {margin:24px auto 44px;color:#102b46;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#msn-profile header {position:relative;overflow:hidden;padding:28px 4%;background:linear-gradient(112deg,#071d35,#103956);border-radius:14px 14px 0 0}
+#msn-profile header div {max-width:62%}
+#msn-profile header a {color:#8ff0dc;font-size:14px;font-weight:600;text-decoration:none}
+#msn-profile h1 {font-size:clamp(30px,4vw,46px);line-height:1.12;letter-spacing:-.043em;color:white;margin:14px 0 8px}
+#msn-profile header p {margin:0;color:#d4e6f4;font-size:18px;font-weight:550;letter-spacing:.04em}
+#msn-profile .plan {position:absolute;width:37%;right:1%;top:0;height:100%;background-image:linear-gradient(#85cfff12 1px,transparent 1px),linear-gradient(90deg,#85cfff12 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(90deg,transparent,black 17%,black 85%,transparent)}
+#msn-profile dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}
+#msn-profile .facts {grid-template-columns:1.35fr 1fr 1fr .65fr;margin:0 0 32px;padding:20px 4%;background:#f1f6fa;border:1px solid #d6e2eb;border-radius:0 0 14px 14px}
+#msn-profile dt {font-size:12px;letter-spacing:.055em;text-transform:uppercase;color:#506981;font-weight:600}
+#msn-profile dd {margin:3px 0 0;font-size:17px;font-weight:650}
+#msn-profile .facts dd {font-size:22px;letter-spacing:-.025em}
+#msn-profile .line {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:#526b81}
+#msn-profile h2 {margin:0 auto 0 0;font-size:23px;letter-spacing:-.03em;color:#102b46}
+#msn-profile ol {padding:0;margin:20px 0;list-style:none}
+#msn-profile li {display:grid;grid-template-columns:165px 1fr;position:relative;padding:0 0 20px;margin:0;color:#143451}
+#msn-profile li:last-child {padding-bottom:0}
+#msn-profile li:not(:last-child):before {content:"";position:absolute;top:34px;bottom:-34px;left:6px;border-left:1px solid #bbd0dc}
+#msn-profile time {font-size:15px;font-weight:600;padding:22px 0 0 25px}
+#msn-profile time:before {content:"";position:absolute;left:1px;top:28px;width:11px;height:11px;background:#087667;border-radius:50%;box-shadow:0 0 0 4px #dff4ef}
+#msn-profile .observation {min-width:0;border:1px solid #cedce7;border-radius:12px;padding:20px 26px 15px;box-shadow:0 3px 10px #0e2e4d07}
+#msn-profile .line strong {font-size:18px;color:#102b46}
+#msn-profile .candidate {background:#e2f5ef;color:#075f54;border-radius:5px;font-weight:600;padding:4px 9px}
+#msn-profile .activity {margin-left:auto;font-size:14px;font-weight:600}
+#msn-profile .evidence {border-top:1px solid #e1e9ef;padding-top:12px;color:#49627a;font-size:13px}
+#msn-profile .note {font-size:14px;color:#516982}
+#msn-profile a:hover {text-decoration:underline}
+@media(max-width:760px) {
+ #msn-profile {margin-top:12px}
+ #msn-profile li {display:block;padding-left:23px}
+ #msn-profile time {display:block;padding:0 0 12px}
+ #msn-profile time:before {top:6px}
+ #msn-profile li:not(:last-child):before {top:10px;bottom:-10px}
+ #msn-profile .facts {grid-template-columns:1.25fr 1fr;margin-bottom:22px}
+ #msn-profile .facts dd {font-size:18px}
+ #msn-profile .observation {padding:16px}
+ #msn-profile .line {gap:8px}
+}
+@media(max-width:570px) {
+ #msn-profile header {padding:20px 5%}
+ #msn-profile header div {max-width:100%}
+ #msn-profile .plan {display:none}
+ #msn-profile h2 {font-size:19px}
+ #msn-profile dt {font-size:11px}
+ #msn-profile .observation {display:flex;flex-direction:column}
+ #msn-profile .observation .line {display:contents}
+ #msn-profile .candidate {align-self:flex-start;margin-top:6px}
+ #msn-profile .activity {order:1;margin:14px 0 0;background:#eff6fc;border-radius:6px;text-align:center;padding:11px}
+ #msn-profile .observation dl {display:block;margin:12px 0}
+ #msn-profile .observation dl div {display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0}
+ #msn-profile dd {font-size:15px;text-align:right;margin:0}
+ #msn-profile .facts dd {text-align:left}
+}
