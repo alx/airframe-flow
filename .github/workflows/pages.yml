@@ -73,7 +73,11 @@ jobs:
         if: steps.bundle.outputs.domain == 'airframe-flow.com'
         env:
           AIRFRAME_CHECK_FAA: "1"
-        run: python scripts/pages_analytics.py dist/pages
+        run: |
+          python -m pip install "playwright>=1.50,<2"
+          python -m unittest discover -s tests -p test_evidence.py
+          python scripts/pages_analytics.py dist/pages
+          python scripts/check_evidence.py dist/pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/pages

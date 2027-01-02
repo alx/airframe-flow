@@ -73,7 +73,7 @@ database, key or subscriber-only archive goes into that feed.
 ## Revision alerts
 
 The Pages build compares reviewed Airbus reports with the last published
-newsletter.json. The initial build and a change of publication tier establish a
+newsletter.json. The initial build establishes a
 silent baseline. The build retries a failed public read and stops if the
 baseline cannot be fetched. Local previews stay offline unless explicitly
 run with --track-revisions.
@@ -92,3 +92,7 @@ run with --track-revisions.
   apply. The current and previous Paris calendar days are eligible for retry
   with duplicate checks, including on same-cutoff redeploys. The usual data
   freshness check also applies. Inspect revision previews when changes exist.
+
+Revision emails link to the [versioned evidence archive](evidence.md).
+The 90-day retention limit applies to the email queue. Archive history is
+carried forward separately. Review archive isolation before switching tiers.
