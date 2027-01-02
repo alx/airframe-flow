@@ -82,6 +82,8 @@ def metadata(pairs, today):
                 # Preserve the earliest known-on for each covered interval.
                 token = (*pair, *airframes.key(item), item["valid_from"])
                 previous = prior.get(token)
+                if previous and previous >= item["valid_to"]:
+                    continue
                 prior[token] = item["valid_to"]
                 if previous:
                     item["valid_from"] = (date.fromisoformat(previous) + timedelta(days=1)).isoformat()

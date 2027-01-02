@@ -71,6 +71,8 @@ jobs:
           python scripts/sample_report.py dist/pages
       - name: Install consent-gated Airframe Flow analytics
         if: steps.bundle.outputs.domain == 'airframe-flow.com'
+        env:
+          AIRFRAME_CHECK_FAA: "1"
         run: python scripts/pages_analytics.py dist/pages
       - uses: actions/upload-pages-artifact@v4
         with:

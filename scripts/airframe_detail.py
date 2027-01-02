@@ -9,6 +9,11 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+if __package__:
+    from . import airbus_checks
+else:
+    import airbus_checks
+
 HERE = Path(__file__).parent
 ARTICLE = re.compile(
     r'<article>\s*<h2>([0-9-]{10}) · ([^<]+)</h2>\s*'
@@ -65,7 +70,7 @@ def reported_models(root):
     return models
 
 
-def evidence_panel(observed, reported, verified, warnings):
+def evidence_panel(observed, reported, verified, warnings, extra):
     items = []
     for label, values in [('Observed · ADS-B', observed), ('Reported · Fleet news', reported),
                           ('Registry verified · FAA', verified)]:
@@ -75,14 +80,14 @@ def evidence_panel(observed, reported, verified, warnings):
     alerts = ''.join(f'<div class="discrepancy"><strong>Conflict</strong> {w}</div>'
                      for w in sorted(warnings))
     return f"""<section class="proof" aria-label="Identity evidence">
-      <h2>Identity evidence</h2><dl>{''.join(items)}</dl>{alerts}
+      <h2>Identity evidence</h2><dl>{''.join(items)}</dl>{alerts}{extra}
       <details><summary>Handover and financing unconfirmed</summary>
       <p>These records do not establish contractual acceptance, title transfer or financing.
       Registry dates below identify the snapshot used. Only matched records are shown.</p></details>
     </section>"""
 
 
-def render(html, index, plan, style, models=None):
+def render(html, index, plan, style, models=None, context=None, registry=None, reports=()):
     body = BODY.search(html)
     if not body or 'id="msn-profile"' in html:
         return html
@@ -106,7 +111,10 @@ def render(html, index, plan, style, models=None):
         if signals:
             observed.add(reg)
         for source in grouped[key]:
-            if re.fullmatch(r'FAA registry [0-9]{4}-[0-9]{2}-[0-9]{2}', source) and re.fullmatch(r'N[1-9][A-Z0-9]{0,4}', reg):
+            if re.fullmatch(r'FAA (?:registry|deregistration) [0-9]{4}-[0-9]{2}-[0-9]{2}', source) and re.fullmatch(r'N[1-9][A-Z0-9]{0,4}', reg):
+                if source.startswith('FAA deregistration'):
+                    verified.add(f'{reg} (historical)')
+                    continue
                 verified.add(f'<a href="https://registry.faa.gov/AircraftInquiry/Search/NNumberResult?nNumberTxt={reg}">{reg}</a>')
             citation = re.fullmatch(r'<a href="?(https://philsairlinefleetnews\.co\.uk/[^"<> ]+)"?>Source</a>', source)
             if not citation:
@@ -145,6 +153,7 @@ def render(html, index, plan, style, models=None):
     if len(types) == 1 and not warnings:
         subtitle += ' &nbsp; / &nbsp; ' + escape(next(iter(types)))
     title = body[1]
+    extra = airbus_checks.crosscheck(title, matches, context, registry or {}, reports) if context else ''
     result = f'''<div id="msn-profile">
       <header><div><a href="../../">← All airframes</a>
         <h1>{title}</h1><p>{subtitle}</p></div>{plan}</header>
@@ -152,7 +161,7 @@ def render(html, index, plan, style, models=None):
         <div><dt>Days observed</dt><dd>{len(days)}</dd></div>
         <div><dt>Registrations</dt><dd>{len(regs) or '—'}</dd></div>
         <div><dt>Sites</dt><dd>{len(set(k[3] for k in grouped))}</dd></div></dl>
-      {evidence_panel(observed, reported, verified, warnings)}
+      {evidence_panel(observed, reported, verified, warnings, extra)}
       <div class="line"><h2>Identity history</h2><span>Newest first · UTC</span></div>
       <ol>{''.join(rows)}</ol>
       <p class="note">Only dated matches are shown. An ICAO24 address may also appear on other aircraft.</p>
@@ -171,10 +180,22 @@ def install(root):
     plan = plan[plan.index('<svg'):]
     models = reported_models(root)
     index = events(root)
+    context = airbus_checks.checks(root, index, pages, ARTICLE)
+    registry = airbus_checks.load_registry()
+    reports = json.loads((HERE.parent / 'data/reference/airbus_bridges.json').read_text())
+    live_sites = set()
+    for path in root.glob('*/data/aircraft.json'):
+        meta = json.loads(path.read_text()).get('meta', {})
+        if meta.get('tier') == 'subscriber' and not meta.get('cutoff'):
+            live_sites.add(path.parents[1].name)
     count = 0
     for page in pages:
         original = page.read_text()
-        updated = render(original, index, plan, f'<link rel="stylesheet" href="/{name}">', models)
+        # Supplementary live lookups must never enrich delayed bundles.
+        sites = {link.split('/')[3] for _, _, link, _, _, _, _ in ARTICLE.findall(original) if link}
+        live = bool(sites) and sites <= live_sites
+        updated = render(original, index, plan, f'<link rel="stylesheet" href="/{name}">',
+                         models, context, registry if live else {}, reports if live else ())
         if original != updated:
             page.write_text(updated)
             count += 1

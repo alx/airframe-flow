@@ -7,7 +7,7 @@ import re
 import tempfile
 import urllib.request
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 if __package__:
@@ -87,21 +87,40 @@ def faa(path, asof):
                                     errors="replace")
 
         with read("ACFTREF.TXT") as stream:
-            makes = {r["code"]: r["mfr"] for r in records(stream, ["code", "mfr"])}
-        with read("MASTER.TXT") as stream:
-            for r in records(stream, ["n-number", "serial number", "mfr mdl code",
-                                      "cert issue date", "mode s code hex", "status code"]):
-                if r.get("status code") not in ("V", "M") or not r.get("n-number"):
-                    continue
-                try:
-                    start = date.fromisoformat(r["cert issue date"].replace("/", "")).isoformat()
-                except ValueError:
-                    continue
-                item = identity(makes.get(r["mfr mdl code"], ""), r["serial number"],
-                                r["mode s code hex"], "N" + r["n-number"])
-                if item and start <= asof:
-                    yield dict(item, valid_from=start, valid_to=asof, known_on=asof,
-                               source="FAA registry " + asof, confidence="registry")
+            models = {r["code"]: (r["mfr"], r.get("model", ""))
+                      for r in records(stream, ["code", "mfr"])}
+        for filename in ("MASTER.TXT", "DEREG.TXT"):
+            historical = filename == "DEREG.TXT"
+            if historical and filename not in members:
+                continue
+            fields = (["n-number", "serial-number", "mfr-mdl-code", "cert-issue-date",
+                       "mode s code hex", "status-code", "cancel-date"] if historical else
+                      ["n-number", "serial number", "mfr mdl code", "cert issue date",
+                       "mode s code hex", "status code"])
+            with read(filename) as stream:
+                for r in records(stream, fields):
+                    if r.get(fields[5]) not in ("V", "M") or not r.get("n-number"):
+                        continue
+                    make, model = models.get(r.get(fields[2]), ("", ""))
+                    if historical and not make.lower().startswith("airbus"):
+                        continue
+                    try:
+                        start = date.fromisoformat(r[fields[3]].replace("/", "")).isoformat()
+                        end = asof
+                        if historical:
+                            cancelled = date.fromisoformat(r["cancel-date"].replace("/", ""))
+                            if cancelled.isoformat() > asof or cancelled.isoformat() <= start:
+                                continue
+                            # No time of day is available for reassignment.
+                            end = (cancelled - timedelta(days=1)).isoformat()
+                    except (KeyError, ValueError):
+                        continue
+                    item = identity(make, r.get(fields[1], ""), r.get(fields[4], ""), "N" + r["n-number"])
+                    if item and start <= end:
+                        source = "FAA deregistration " if historical else "FAA registry "
+                        yield dict(item, valid_from=start, valid_to=end, known_on=asof,
+                                   source=source + asof, confidence="registry", model=model,
+                                   certificate_date=start, cancelled_on=cancelled.isoformat() if historical else None)
 
 
 def opensky(path):
