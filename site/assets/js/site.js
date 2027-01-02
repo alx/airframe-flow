@@ -705,6 +705,7 @@
       [43.61892, 1.36082, "Vendée", "Saint-Martin aircraft parking", CHART],
 
     ] },
+    EDHI: { name: "Hamburg", slug: "hamburg", places: [] },
     KBFM: { name: "Mobile", slug: "mobile", places: [
       [30.63541, -88.07128, "Airbus Mobile", "A220 and A320 family assembly campus", "https://mapcarta.com/W1253447178"],
       [30.64335, -88.06960, "ST Engineering", "Aircraft maintenance and overhaul campus", "https://registryhound.com/epa/entity/110000780414"],

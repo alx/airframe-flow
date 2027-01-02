@@ -56,6 +56,7 @@ class Site:
     active: bool
     manufacturers: tuple[str, ...] = ()
     status: str = "research"
+    derived_dir: Path | None = None
 
     @property
     def test_identities(self) -> frozenset[str]:
@@ -68,7 +69,7 @@ class Site:
     # --- paths -------------------------------------------------------------
     @property
     def derived(self) -> Path:
-        return self.data_dir / "derived"
+        return self.derived_dir or self.data_dir / "derived"
 
     @property
     def daily(self) -> Path:
@@ -195,6 +196,7 @@ def load_site(site_id: str) -> Site:
         programmes=tuple(raw.get("programmes", ())),
         beluga=bool(raw.get("beluga", False)),
         data_dir=data_dir,
+        derived_dir=ROOT / raw["derived_dir"] if raw.get("derived_dir") else None,
         base_path=raw.get("base_path", "/"),
         active=bool(raw.get("active", True)),
         manufacturers=tuple(raw.get("manufacturers", ())),

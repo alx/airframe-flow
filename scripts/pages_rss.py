@@ -14,23 +14,34 @@ ATOM = "http://www.w3.org/2005/Atom"
 POSTS = Path(__file__).resolve().parents[1] / "config/blog.json"
 
 
-def discovery():
+def labels(hamburg=False):
+    return {**FEEDS, "hamburg": "Hamburg activity"} if hamburg else FEEDS
+
+
+def discovery(hamburg=False):
     return "".join(f'<link rel="alternate" type="application/rss+xml" '
                    f'title="Airframe Flow — {title}" href="{BASE}feeds/{key}.xml">'
-                   for key, title in FEEDS.items())
+                   for key, title in labels(hamburg).items())
 
 
-def menu():
+def menu(hamburg=False):
     links = "".join(f'<a href="/feeds/{key}.xml" type="application/rss+xml">{title}</a>'
-                    for key, title in FEEDS.items())
+                    for key, title in labels(hamburg).items())
     return ('<details class="feeds"><summary>RSS</summary><div>'
             '<small>Copy a link into your feed reader</small>' + links + '</div></details>')
+
+
+def labels_by_site(root):
+    if (root / "hamburg/data/industrial.json").is_file():
+        return {**AIRPORTS, "hamburg": "Hamburg"}
+    return AIRPORTS
 
 
 def observations(root):
     """Use only the staged edition, respecting each airport's publication cutoff."""
     sites = {}
-    for site in AIRPORTS:
+    airports = labels_by_site(root)
+    for site in airports:
         data = json.loads((root / site / "data/industrial.json").read_text())
         cutoff = date.fromisoformat(data["as_of"])
         sites[site] = {day: dict(row, delayed=data["tier"] == "public")
@@ -44,7 +55,7 @@ def usable(row):
 
 
 def activity(site, rows):
-    name = AIRPORTS[site]
+    name = site.title()
     for day, row in rows.items():
         title = f"{name} · {day:%d %b %Y}"
         if usable(row):
@@ -75,20 +86,20 @@ def digest(sites, day):
     current = counts(day)
     previous = counts(day - timedelta(days=7))
     title = f"Airbus flight testing · {day:%d %b %Y}"
-    missing = [name for site, name in AIRPORTS.items() if site not in current]
+    missing = [site.title() for site in sites if site not in current]
     if current:
         total = sum(current.values())
-        breakdown = ", ".join(f"{AIRPORTS[k]} {v}" for k, v in current.items())
+        breakdown = ", ".join(f"{k.title()} {v}" for k, v in current.items())
         noun = "flight" if total == 1 else "flights"
         summary = f"We identified {total} possible local test {noun} in ADS-B data ({breakdown})."
         if not missing and previous.keys() == current.keys():
-            summary += f" We counted {sum(previous.values())} across the same three sites a week earlier."
+            summary += f" We counted {sum(previous.values())} across the same sites a week earlier."
         if missing:
             summary += f" Limited coverage excludes {', '.join(missing)}."
         summary += " These counts measure flights, not deliveries."
     else:
-        summary = ("Coverage gaps or disruptions prevent a reliable comparison across Toulouse, "
-                   "Mirabel and Mobile. Missing data does not mean flight testing stopped.")
+        summary = ("Coverage gaps or disruptions prevent a reliable comparison. "
+                   "Missing data does not mean flight testing stopped.")
     if any(rows.get(day, {}).get("delayed") for rows in sites.values()):
         summary += " Public data is delayed."
     return day, title, summary, f"daily/{day}/", f"daily-{day}", ("Airbus", "Aviation", "Flight Testing")
@@ -106,7 +117,8 @@ def daily_pages(sites):
                 links.append(f'<a href="/daily/{days[j]}/">{label}</a>')
         links.insert(1 if i else 0, '<a href="/feeds/daily.xml">Daily RSS</a>')
         cards = '<nav aria-label="Daily reports">' + ''.join(links) + '</nav>'
-        for key, name in AIRPORTS.items():
+        for key in sites:
+            name = key.title()
             row = sites[key][day]
             prior = sites[key].get(day - timedelta(days=7))
             current = row.get("tests") if usable(row) else None
@@ -132,7 +144,7 @@ def daily_pages(sites):
         counts = [rows[day].get("tests") if usable(rows[day]) else None for rows in sites.values()]
         if None not in counts:
             n = sum(counts)
-            summary = f'{n} candidate test flight{"s" if n != 1 else ""} across three sites'
+            summary = f'{n} candidate test flight{"s" if n != 1 else ""} across {len(sites)} sites'
             before = [rows.get(day - timedelta(days=7)) for rows in sites.values()]
             if all(usable(row) and row.get('tests') is not None for row in before):
                 summary += f' · {sum(row["tests"] for row in before)} a week earlier'
@@ -157,10 +169,10 @@ def publish(root, sites=None):
     ET.register_namespace("atom", ATOM)
     folder = root / "feeds"
     folder.mkdir(exist_ok=True)
-    for key, label in FEEDS.items():
+    for key, label in labels("hamburg" in sites).items():
         rss = ET.Element("rss", version="2.0")
         channel = ET.SubElement(rss, "channel")
-        home = f"{key}/pipeline/" if key in AIRPORTS else "blog/" if key == "blog" else ""
+        home = f"{key}/pipeline/" if key in sites else "blog/" if key == "blog" else ""
         ET.SubElement(channel, "title").text = "Airframe Flow — " + label
         ET.SubElement(channel, "link").text = BASE + home
         ET.SubElement(channel, "description").text = label + " from Airframe Flow."

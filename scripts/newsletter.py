@@ -27,7 +27,8 @@ def snapshot(root):
     rows = {k: [] for k in LISTS}
     dates = set()
     tiers = set()
-    for site in AIRPORTS:
+    airports = AIRPORTS + (("hamburg",) if (root / "hamburg/data/industrial.json").exists() else ())
+    for site in airports:
         def read(name):
             return json.loads((root / site / "data" / (name + ".json")).read_text())
 
@@ -89,7 +90,7 @@ def render(data, topic):
     subject = f"Airframe Flow | {title} | {period}"
     body = ""
     for site, detail in data["rows"][topic]:
-        if site not in AIRPORTS:
+        if site not in (*AIRPORTS, "hamburg"):
             raise ValueError("Unexpected airport")
         safe = escape(detail).replace("{", "&#123;").replace("}", "&#125;")
         body += (f'<h2 style="font-size:19px"><a href="{SITE}{site}/briefing/">'

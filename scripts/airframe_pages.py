@@ -71,6 +71,26 @@ def pages(root, rows):
         + "".join(index) + "</ul>" if index else "<p>No resolved airframes in this release.</p>")
 
 
+def compare_registry(history, database):
+    """Report differences, never fill publication gaps with private registry rows."""
+    published = {(make, msn, site) for make, msn, _, site, *_ in history}
+    if not database.is_file():
+        return
+    db = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
+    try:
+        resolved = set(db.execute("SELECT DISTINCT manufacturer, msn, site FROM history"))
+    finally:
+        db.close()
+    for site in sorted({s for _, _, s in resolved | published}):
+        expected = {key for key in resolved if key[2] == site}
+        actual = {key for key in published if key[2] == site}
+        print(f"MSN {site}: {len(actual)} published, {len(expected)} in refill, "
+              f"{len(expected - actual)} missing, {len(actual - expected)} additional")
+    missing = {key[:2] for key in resolved} - {key[:2] for key in published}
+    print(f"MSN subscriber: {len({key[:2] for key in published})} distinct profiles, "
+          f"{len(missing)} refill identities absent")
+
+
 def build(root, tier=None):
     if not tier and (root / "airframes/index.html").exists():
         return  # Native Hugo edition already has its routes and sitemap.
@@ -83,7 +103,10 @@ def build(root, tier=None):
         if not re.fullmatch("[a-z0-9-]+", site):
             continue
         if tier:
-            from processing.siteconfig import load_site
+            if __package__:
+                from .processing.siteconfig import load_site
+            else:
+                from processing.siteconfig import load_site
             meta = json.loads(path.read_text())["meta"]
             if meta["tier"] != tier or (tier == "public" and not meta["cutoff"]):
                 raise ValueError(f"Incorrect tier for {site}")
@@ -111,6 +134,8 @@ def build(root, tier=None):
     finally:
         db.close()
     print(f"Airframes: {len(history)} dated identity rows")
+    if tier == "subscriber":
+        compare_registry(history, ROOT / "data/assembly/msn/current.sqlite")
     for route, title, body in pages(root, history):
         if tier:
             target = content / route / ("_index.md" if route == "airframes/" else "index.md")

@@ -72,3 +72,14 @@
   .portal-menu details.feeds div {grid-template-columns:1fr;min-width:0}
   .portal-menu .feeds small {white-space:normal}
 }
+@media(min-width:1001px) {
+ #af-header>div:has(.airport-links a:nth-child(4)) {width:min(97%,1380px);gap:8px}
+ #af-header .airport-links:has(a:nth-child(4)) small {display:none}
+ #af-header .airport-links:has(a:nth-child(4)) {gap:4px}
+ #af-header .airport-links:has(a:nth-child(4)) a {padding:7px 5px}
+}
+@media(min-width:1001px) and (max-width:1310px) {
+ #af-header .airport-links:has(a:nth-child(5)) {display:grid;grid-template-columns:repeat(3,auto);gap:3px 6px}
+ #af-header .airport-links:has(a:nth-child(5)) a {font-size:13px;line-height:18px;padding:1px 5px;justify-content:center}
+ #af-header .portal-menu:has(.airport-links a:nth-child(5)) {gap:4px}
+}

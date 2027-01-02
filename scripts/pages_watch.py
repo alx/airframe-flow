@@ -51,7 +51,7 @@ def panel(root, sites, end, key):
             for field, noun in [('entrants', 'entered testing'), ('returns', 'returned to pipeline')]:
                 if row.get(field):
                     message += f' · {row[field]} {noun}'
-        changes.append(f'<a href="/{name}/pipeline/"><strong>{AIRPORTS[name]}</strong>'
+        changes.append(f'<a href="/{name}/pipeline/"><strong>{name.title()}</strong>'
                        f'<span>{message}</span><b aria-hidden="true">↗</b></a>')
     # Keep the whole week's comparison out of partial windows.
     summary = 'Incomplete week'
@@ -76,9 +76,9 @@ def panel(root, sites, end, key):
 
 def watch(root, sites, end):
     panels = panel(root, sites, end, "all")
-    options = '<option value="all">All three sites</option>'
+    options = '<option value="all">All Airbus sites</option>'
     for name, rows in sites.items():
-        options += f'<option value="{name}">{AIRPORTS[name]}</option>'
+        options += f'<option value="{name}">{name.title()}</option>'
         panels += panel(root, {name: rows}, end, name)
     delayed = ' · Delayed' if any(r[end].get('delayed') for r in sites.values()) else ''
     return f'''<section id="watch" aria-label="Daily flight activity">

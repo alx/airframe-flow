@@ -66,7 +66,7 @@ def write_llms(root, canonical):
     lines = [
         "# Airframe Flow", "",
         "> Independent research on Airbus deliveries worldwide and aircraft activity "
-        "at final assembly sites in Toulouse, Mirabel and Mobile.", "",
+        "at the published final assembly sites.", "",
         "Distinguish reported deliveries, ADS-B observations and experimental forecasts. "
         "A candidate test flight or first sighting cannot confirm a production milestone or handover. "
         "Gaps in reception can hide activity.", "",
@@ -90,6 +90,7 @@ def write_llms(root, canonical):
     ])
     for slug, airport in [("toulouse", "Toulouse-Blagnac (LFBO)"),
                           ("mirabel", "Montréal-Mirabel (CYMX)"),
+                          ("hamburg", "Hamburg-Finkenwerder (EDHI)"),
                           ("mobile", "Mobile Downtown (KBFM)")]:
         section(airport, [
             (f"{slug}/briefing/", "Industrial briefing", "Changes in observed activity and contributing aircraft."),
@@ -168,9 +169,10 @@ def prepare(root):
 
 if __name__ == "__main__":
     from pages_access import install
+    from hamburg_reports import report_pages
     from pages_rss import daily_pages, observations, publish
     root = Path(sys.argv[1])
     sites = observations(root)
-    install(root, BASE, TAG, daily_pages(sites))
+    install(root, BASE, TAG, daily_pages(sites) | report_pages(root))
     publish(root, sites)
     prepare(root)

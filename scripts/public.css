@@ -22,6 +22,9 @@ main.public,footer div {width:min(calc(100% - 40px),1040px)}
 .customers .scenario {background:#0d304e}
 .customers .scenario output {color:#8ff0dc}
 .daily article {grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+@media(min-width:801px) {
+ .daily article:has(section:nth-of-type(4)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 .daily nav {grid-column:1/-1;display:flex;justify-content:space-between;font-size:14px;gap:10px}
 .daily nav a {padding:8px}
 .daily strong {font-size:44px;line-height:1.2;color:#123551;margin-top:14px}
@@ -61,4 +64,19 @@ footer {border-top:1px solid #dae5ef}
  .daily dl {grid-column:1/-1;margin:8px 0;padding-top:8px}
  .daily article>section>a {grid-column:1/-1;justify-self:start;padding:8px 12px}
  .customers .scenario {grid-row:1}
+}
+.hamburg article {grid-template-columns:repeat(2,minmax(0,1fr))}
+.hamburg details {grid-column:1/-1;border:1px solid #d5deed;border-radius:12px}
+.hamburg summary {cursor:pointer;font-weight:650;padding:16px;color:#103956}
+.hamburg ul {list-style:none;padding:0;margin:0}
+.hamburg li {display:grid;grid-template-columns:1fr 1.4fr 1fr 3fr 1.4fr;gap:8px;border-top:1px solid #e1e9ef;padding:14px 16px;font-size:15px;overflow-wrap:anywhere}
+.hamburg li>a {text-align:right}
+.hamburg article strong {color:#087667;font-size:clamp(18px,3vw,30px)}
+@media(max-width:720px) {
+ .hamburg article {gap:10px}
+ .hamburg article>section {padding:14px}
+ .hamburg h2 {font-size:15px}
+ .hamburg li {grid-template-columns:auto 1fr auto;font-size:14px}
+ .hamburg li span:nth-of-type(3) {grid-column:span 2}
+ .hamburg li span:nth-of-type(2) {text-align:right}
 }
