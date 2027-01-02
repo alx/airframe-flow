@@ -80,3 +80,22 @@ footer {border-top:1px solid #dae5ef}
  .hamburg li span:nth-of-type(3) {grid-column:span 2}
  .hamburg li span:nth-of-type(2) {text-align:right}
 }
+.delivery-probability article {grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.delivery-probability .wide {grid-column:1/-1}
+.delivery-probability .wide p {font-size:15px;margin:10px 0 16px}
+.delivery-probability [role=region] {overflow:auto}
+.delivery-probability table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:15px;font-variant-numeric:tabular-nums}
+.delivery-probability :is(td,th) {text-align:right;padding:10px 12px;border-bottom:1px solid #dce5ef}
+.delivery-probability thead {background:#edf4fa;color:#264763}
+.delivery-probability tbody th {text-align:left;background:white;position:sticky;left:0}
+.delivery-probability thead th:first-child {text-align:left}
+.delivery-probability tbody tr:hover {background:#f4faf9}
+.delivery-probability summary {cursor:pointer;color:#075e56;font-weight:650}
+.delivery-probability #alerts {background:#102e50;color:white}
+.delivery-probability #alerts p {color:#dcf4ff;margin-bottom:0}
+.delivery-probability .calibration {background:#fff3dd;color:#7a400c!important;padding:12px;border-radius:8px}
+.delivery-probability tbody tr>td:nth-child(2) {color:#075e56;font-weight:700}
+@media(max-width:600px){
+ .delivery-probability .wide {padding:16px}
+ .delivery-probability :is(td,th) {padding:10px 8px;font-size:14px}
+}

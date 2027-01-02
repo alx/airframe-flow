@@ -105,6 +105,8 @@ def render(root, source):
         return source
     plan = re.search(r'<svg\b.*?</svg>', hero[0], re.S)
     serial = '<a href="/airframes/">Airframe history →</a>' if (root / 'airframes/index.html').exists() else ''
+    if (root / "delivery-probability/index.html").exists():
+        serial += '<a href="/delivery-probability/">Delivery probability →</a>'
     banner = f'''<header class="hero"><div>
       <p class="hero-kicker">Airbus &amp; Boeing</p>
       <h1>Aircraft production monitor</h1>

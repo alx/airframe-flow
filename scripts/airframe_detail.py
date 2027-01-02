@@ -169,6 +169,27 @@ def render(html, index, plan, style, models=None, context=None, registry=None, r
     return (html[:body.start()] + result + html[body.end():]).replace('</head>', style + '</head>', 1)
 
 
+def forecasts(root):
+    path = root / 'delivery-probability/model.json'
+    if not path.exists():
+        return {}
+    doc = json.loads(path.read_text())
+    return {r['msn']: dict(r, through=doc['through']) for r in doc['aircraft']}
+
+
+def forecast_block(r):
+    cells = ''
+    for h in (7, 14, 30):
+        p = r[f'probability_{h}d']
+        value = f'{p:.0%}' if p is not None else '—'
+        cells += f'<div><dt>Next {h} days</dt><dd>{value}</dd></div>'
+    return f"""<section class="proof outlook"><h2>Delivery probability</h2><dl>{cells}</dl>
+    <p>Experimental · {r['through']} · {r['age']} days since first flight · {r['peers']} peers.
+    A dash means limited evidence or a withheld window. These estimates concern reported delivery only.</p>
+    <a href="/delivery-probability/#backtest">Method and backtest →</a> ·
+    <a href="/delivery-probability/#alerts">Proposed alerts →</a></section>"""
+
+
 def install(root):
     pages = list((root / 'airframes').glob('*/*/index.html'))
     if not pages:
@@ -178,6 +199,7 @@ def install(root):
     (root / name).write_bytes(css)
     plan = (HERE.parent / 'site/layouts/partials/airframe-plan.html').read_text()
     plan = plan[plan.index('<svg'):]
+    predictions = forecasts(root)
     models = reported_models(root)
     index = events(root)
     context = airbus_checks.checks(root, index, pages, ARTICLE)
@@ -197,6 +219,15 @@ def install(root):
         updated = render(original, index, plan, f'<link rel="stylesheet" href="/{name}">',
                          models, context, registry if live else {}, reports if live else ())
         if original != updated:
+            if page.parent.parent.name == 'airbus':
+                msn = page.parent.name
+                block = forecast_block(predictions[msn]) if msn in predictions else ''
+                if msn == '2136' and 'F-WWYZ' in original:
+                    block += ('<p class="note">Serial correction · The Toulouse first-flight report '
+                              'listed 13085. The <a href="https://philsairlinefleetnews.co.uk/2026/12/11/airline-fleet-news-11th-december-2026">'
+                              'OD-MEH delivery report</a> identifies this A330 as MSN 2136.</p>')
+                marker = '<section class="proof" aria-label="Identity evidence">'
+                updated = updated.replace(marker, block + marker, 1)
             page.write_text(updated)
             count += 1
     print(f'Rendered {count} of {len(pages)} airframe profiles')

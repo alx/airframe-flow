@@ -1,5 +1,14 @@
 """Illustrative operational scenarios, independent of the live data feed."""
 
+ALERTS = {
+    "lessors": "Flag a 10 percentage point fall in the 30-day estimate so you can review lease start dates.",
+    "banks": "Flag a rise above 70% in the 14-day estimate before reviewing a planned drawdown.",
+    "airlines": "Flag a drop below 50% in the 14-day estimate so fleet planners can review backup capacity.",
+    "suppliers": "Flag a fall in the average 30-day estimate for a fixed set of programme aircraft before adjusting shipments.",
+    "investors": "Flag a change in the sum of 30-day probabilities for a fixed watchlist when reviewing delivery expectations."
+}
+
+
 CASES = {
     "lessors": (
         "Lessors", "Which handovers need a contingency plan?",
@@ -67,7 +76,9 @@ def pages():
 <label>{second}<input type="range" min="{step}" max="{max_y}" step="{step}" value="{y}"><span>{y:,}</span></label>
 <p>{metric}</p><output aria-live="polite"></output><small>{note}</small>
 <noscript>Enable JavaScript to calculate this example.</noscript></section>
-<p class="next-step">Observations cannot confirm a handover date. <a href="/contact/">Discuss your coverage needs →</a></p>{CALCULATOR}"""
+<section style="grid-column:1/-1"><h2>Proposed delivery probability alert</h2><p>{ALERTS[slug]}</p>
+<p><a href="/delivery-probability/#backtest">Review the model and backtest</a></p>
+<a href="/contact/">Ask about alerts for {slug} →</a></section>{CALCULATOR}"""
         yield f"customers/{slug}", (f"Airframe Flow for {team.lower()}", intro, cards)
 
 

@@ -66,3 +66,6 @@ main .page-content:has(#msn-profile) {max-width:1080px}
  #msn-profile .proof dl div {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
  #msn-profile .proof dd {margin:0}
 }
+#msn-profile .outlook {background:#f1faf8;border-color:#bddfd7}
+#msn-profile .outlook dd {font-size:22px;color:#075e56}
+#msn-profile .outlook p {font-size:14px;color:#405971}
