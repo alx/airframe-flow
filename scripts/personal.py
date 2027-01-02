@@ -7,10 +7,10 @@ from pathlib import Path
 import re
 
 if __package__:
-    from .airframe_detail import ARTICLE
+    from .airframe_detail import ARTICLE, forecasts
     from .pages_rss import usable
 else:
-    from airframe_detail import ARTICLE
+    from airframe_detail import ARTICLE, forecasts
     from pages_rss import usable
 
 HERE = Path(__file__).parent
@@ -57,6 +57,7 @@ def catalogue(root):
             values = {k: group.get(k) if available else None for k in ('active', 'aged', 'entrants', 'exits')}
             items[f'family/{slug}/{family}'] = dict(common, kind='Programmes', title=f'{family} · {name}',
                                                      extra=data['airport'], snapshot=values)
+    predictions = forecasts(root)
     for page in sorted(root.glob('airframes/*/*/index.html')):
         maker, msn = page.parent.parts[-2:]
         key = f'airframes/{maker}/{msn}'
@@ -73,6 +74,13 @@ def catalogue(root):
                           day=day, flags=[], available=True, url=f'/{key}/', extra=labels(3),
                           aliases=sorted({unescape(r[i]) for r in matches for i in (1, 4, 5)}),
                           snapshot=dict(reg=labels(1), address=labels(4), calls=labels(5), site=labels(3)))
+        if maker == 'airbus' and msn in predictions:
+            r = predictions[msn]
+            items[key]['flags'].append(f"Experimental delivery estimate · {r['through']}")
+            for h in (7, 14, 30):
+                p = r[f'probability_{h}d']
+                if p is not None:
+                    items[key]['snapshot'][f'p{h}'] = f'{p:.0%}'
     return items
 
 

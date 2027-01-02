@@ -1,6 +1,7 @@
 (() => {
   const storageKey = 'airframe-flow:watchlist:v1';
   const labels = {
+    p7: '7-day delivery estimate', p14: '14-day delivery estimate', p30: '30-day delivery estimate',
     reg: 'Registration', address: 'ICAO24', calls: 'Callsigns', site: 'Site',
     active: 'Open cases', aged: 'Over 30 days', tests: 'Candidate flights',
     entrants: 'Cumulative entries', exits: 'Cumulative departures'
@@ -157,7 +158,8 @@
   function describe(item) {
     if (!item.available) return 'Figures unavailable';
     const s = item.snapshot;
-    if (item.kind === 'Aircraft') return s.reg + ' · ' + s.address;
+    if (item.kind === 'Aircraft') return s.reg + ' · ' + s.address +
+      [7,14,30].map(h => s['p'+h] ? ' · ' + h + 'd ' + s['p'+h] : '').join('');
     if (item.kind === 'Airports') return (s.tests ?? '—') + ' candidate flights · ' + (s.active ?? '—') + ' open';
     return (s.active ?? '—') + ' open · ' + (s.aged ?? '—') + ' over 30 days';
   }

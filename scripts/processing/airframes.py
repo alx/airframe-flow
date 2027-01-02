@@ -79,6 +79,53 @@ def registry_references(database):
         db.close()
 
 
+def reported_type(row):
+    """Read the type next to this registration, including multi-aircraft articles."""
+    text = row.get("text") or ""
+    reg = row.get("registration")
+    types = r"\b(A(?:220|318|319|320|321|330|350))\b"
+    if reg:
+        match = re.search(types + r"(?:-\w+)?(?:\s*\([A-Z]+\))?(?:’s)?\s+" +
+                          re.escape(reg) + r"(?=\s+\()", text)
+        if match:
+            return match[1]
+    matches = set(re.findall(types, text))
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
+def reviewed_feed(feed, cutoff=None):
+    """Quarantine incompatible Airbus serials before either reconciliation or fitting."""
+    groups = ("first_flights", "deliveries")
+    rows = {g: [r for r in feed.get(g, []) if visible(r.get("date"), cutoff)] for g in groups}
+    # Reviewed erratum: the OD-MEH first-flight article repeats OD-XLR's MSN.
+    # Require the later OD-MEH record inside this edition before assigning 2136.
+    confirmed = any((r.get("site"), r.get("registration"), r.get("msn"), r.get("date"),
+                     reported_type(r)) == ("toulouse", "OD-MEH", "2136", "2026-12-11", "A330")
+                    for r in rows["deliveries"])
+    clean = []
+    for r in rows["first_flights"]:
+        if (r.get("site"), r.get("msn"), r.get("date"), r.get("registration"),
+                r.get("test_registration"), reported_type(r)) == (
+                "toulouse", "13085", "2026-10-15", "OD-MEH", "F-WWYZ", "A330"):
+            if not confirmed:
+                continue
+            r = dict(r, msn="2136", original_msn="13085")
+        clean.append(r)
+    rows["first_flights"] = clean
+    types = defaultdict(set)
+    for group in groups:
+        for r in rows[group]:
+            if (r.get("manufacturer") or "Airbus").lower() == "airbus":
+                model = reported_type(r)
+                if model and r.get("msn"):
+                    types[str(r["msn"]).lstrip("0")].add(model)
+    blocked = {m for m, values in types.items() if len(values) > 1}
+    for group in groups:
+        rows[group] = [r for r in rows[group] if (r.get("manufacturer") or "Airbus").lower() != "airbus"
+                       or str(r.get("msn")).lstrip("0") not in blocked]
+    return dict(feed, **rows, conflicting_msns=sorted(blocked))
+
+
 def resolve(site, data, observations, references):
     doc = json.loads((data / "aircraft.json").read_text())
     meta = doc.get("meta", {})
@@ -97,6 +144,7 @@ def reconcile(site, observations, references, feed, addresses=None, cutoff=None,
 
     evidence = defaultdict(set)
     if feed:
+        feed = reviewed_feed(feed, cutoff)
         for group in ("first_flights", "deliveries"):
             for r in feed.get(group, []):
                 if r.get("site") != site or not visible(r.get("date"), cutoff):

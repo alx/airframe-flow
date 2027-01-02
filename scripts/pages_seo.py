@@ -83,6 +83,7 @@ def write_llms(root, canonical):
             lines.extend(["", "## " + title, "", *links])
 
     section("Start here", [
+        ("delivery-probability/", "Delivery probability", "Conditional estimates and chronological backtest."),
         ("blog/", "Industry blog", "Selected aircraft delivery news and analysis."),
         ("", "Production overview", "Delivery monitor, outlook and forecast coverage."),
         ("toulouse/methodology/", "Methodology", "Classification rules, evidence and limitations."),
@@ -170,9 +171,10 @@ def prepare(root):
 if __name__ == "__main__":
     from pages_access import install
     from hamburg_reports import report_pages
+    from delivery_pages import generate
     from pages_rss import daily_pages, observations, publish
     root = Path(sys.argv[1])
     sites = observations(root)
-    install(root, BASE, TAG, daily_pages(sites) | report_pages(root))
+    install(root, BASE, TAG, daily_pages(sites) | generate(root) | report_pages(root))
     publish(root, sites)
     prepare(root)
