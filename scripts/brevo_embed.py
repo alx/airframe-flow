@@ -17,6 +17,7 @@ def embed(url):
     # Brevo owns the document. Reserve more room for wrapped copy on phones
     # and keep native scrolling available for validation errors and zoom.
     return f"""<section id="cta-h" class="section section-cta" aria-label="{title}">
+<p style="max-width:540px;margin:0 auto 1rem">Delivery risk alerts include revised and late delivery reports. Production anomaly alerts include corrections to first-flight identities.</p>
 <iframe title="{title}" data-brevo="topics" src="{src}" width="568" height="{height}"
  loading="lazy" referrerpolicy="no-referrer"
  style="display:block;border:0;margin:0 auto;width:100%;max-width:568px;height:clamp({height}px,calc({height+700}px - 100vw),{height+410}px)"></iframe>

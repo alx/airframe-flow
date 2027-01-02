@@ -62,7 +62,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_newsletter.py
           python scripts/pages_signup.py dist/pages
-          python scripts/newsletter.py --root dist/pages
+          python scripts/newsletter.py --root dist/pages --track-revisions
       - name: Build and verify the one-time sample report
         if: steps.bundle.outputs.domain == 'airframe-flow.com'
         run: |
