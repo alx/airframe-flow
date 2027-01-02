@@ -52,3 +52,17 @@ main .page-content:has(#msn-profile) {max-width:1080px}
  #msn-profile dd {font-size:15px;text-align:right;margin:0}
  #msn-profile .facts dd {text-align:left}
 }
+#msn-profile .proof {margin:0 0 28px;padding:18px 4%;border:1px solid #d6e2eb;border-radius:14px;background:white}
+#msn-profile .proof h2 {font-size:19px}
+#msn-profile .proof dl {margin:14px 0}
+#msn-profile .proof dd {font-size:15px;text-align:left}
+#msn-profile .proof details {border-top:1px solid #e1e9ef;padding-top:12px;color:#49627a;font-size:14px}
+#msn-profile .proof summary {cursor:pointer;font-weight:600}
+#msn-profile .proof p {margin:8px 0 0}
+#msn-profile .discrepancy {margin:0 0 12px;padding:10px 12px;border-radius:6px;background:#fff3dd;color:#7a400c;font-size:14px}
+#msn-profile .discrepancy strong {margin-right:8px}
+@media(max-width:700px) {
+ #msn-profile .proof dl {grid-template-columns:1fr;gap:10px}
+ #msn-profile .proof dl div {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ #msn-profile .proof dd {margin:0}
+}
