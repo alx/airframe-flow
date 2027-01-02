@@ -71,5 +71,7 @@ def prepare(root):
 
 if __name__ == "__main__":
     from pages_layout import install
+    from evidence import install as publish_evidence
     install(Path(sys.argv[1]))
+    publish_evidence(Path(sys.argv[1]))
     prepare(Path(sys.argv[1]))

@@ -95,7 +95,7 @@ def revision_body(batch):
     body = "<p>Review any plans that relied on the earlier record. A report alone does not confirm legal handover.</p>"
     for row in batch["rows"]:
         link = row["link"]
-        if link != revisions.SOURCE and not re.fullmatch(r"airframes/airbus/[0-9]+/", link):
+        if link != revisions.SOURCE and not re.fullmatch(r"(?:airframes/airbus/[0-9]+|evidence/AF-[A-F0-9]{16}/v[1-9][0-9]*)/", link):
             raise ValueError("Unexpected revision link")
         old = row["before"]
         before = (describe(old["value"]) + " (tracked since " + safe_text(old["seen"]) + ")"

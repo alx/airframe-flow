@@ -169,7 +169,7 @@ class Newsletter(unittest.TestCase):
         path.write_text(json.dumps(dict(coverage={"to": "2026-12-31"}, first_flights=[flight],
                                         deliveries=[delivery] if delivered else [])))
         data = dict(self.data, **kwargs)
-        mail.revisions.update(self.root, data, previous, datetime(2026, 12, 28, tzinfo=timezone.utc))
+        mail.revisions.update(self.root, data, previous, datetime(2026, 12, 28, int("revision_state" in previous), tzinfo=timezone.utc))
         return json.loads(json.dumps(data))
 
     @patch("scripts.newsletter.api")
@@ -207,7 +207,8 @@ class Newsletter(unittest.TestCase):
         self.assertIsNone(batch["rows"][0]["before"])
         mail.deliver(revised, "risk", date(2026, 12, 30), self.db, batch)
         api.assert_not_called()
-        self.assertFalse(self.edition(revised, delayed=True)["revisions"])
+        with self.assertRaisesRegex(ValueError, "publication tier"):
+            self.edition(revised, delayed=True)
         with self.assertRaises(ValueError):
             self.edition(revised, date="2026-12-26")
         missing = self.edition(revised, delivered=None)
