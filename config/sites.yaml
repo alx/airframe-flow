@@ -55,6 +55,26 @@ sites:
     # The Beluga fleet is based at Toulouse; it does not serve the A220 sites.
     beluga: true
 
+  hamburg:
+    name: "Hamburg-Finkenwerder"
+    short_name: "Hamburg"
+    icao: EDHI
+    manufacturers: [Airbus]
+    status: published
+    lat: 53.5353
+    lon: 9.8356
+    radius_km: 30
+    timezone: Europe/Berlin
+    utc_offset_standard: "+01:00"
+    utc_offset_dst: "+02:00"
+    programmes: [A320]
+    data_dir: data/sites/hamburg
+    # Keep the existing fleet partitions and completion markers in place.
+    derived_dir: data/assembly/EDHI
+    base_path: /airframe-flow/hamburg/
+    active: true
+    beluga: false
+
   mirabel:
     name: "Montréal-Mirabel"
     short_name: "Mirabel"

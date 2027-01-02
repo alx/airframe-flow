@@ -10,7 +10,7 @@ from scripts import pages_access as access
 SITE = Path(__file__).resolve().parents[1] / "site"
 CHROME = shutil.which("google-chrome")
 PORTAL = ('<header class=site-header><nav id=site-nav><a href=/toulouse/>Toulouse</a>'
-          '<a href=/mirabel/>Mirabel</a><a href=/mobile/>Mobile</a></nav></header>')
+          '<a href=/mirabel/>Mirabel</a><a href=/mobile/>Mobile</a><a href=/hamburg/>Hamburg</a><a href=/renton/>Renton</a><a href=/everett/>Everett</a></nav></header>')
 CHECK = """<!doctype html><body><script>
 for (const name of ['home','blog','plane']) {
   for (const width of [320,390,768,1000,1001,1100,1210,1211,1363]) {

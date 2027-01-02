@@ -33,7 +33,7 @@ def contact_cards():
 
 
 LINKS = '<a href="/blog/">Blog</a> <a href="/pricing/">Pricing</a> <a href="/contact/">Contact</a>'
-AIRPORT_CODES = {"toulouse": "LFBO", "mirabel": "CYMX", "mobile": "KBFM"}
+AIRPORT_CODES = {"toulouse": "LFBO", "mirabel": "CYMX", "mobile": "KBFM", "hamburg": "EDHI"}
 PRIMARY = re.compile(r'<nav\b[^>]*\bid="?site-nav"?[^>]*>(.*?)</nav>', re.S)
 SAMPLE = '<a href="/#sample">Free sample</a>'
 
@@ -44,7 +44,7 @@ def airport_labels(portal):
     return dict(re.findall(r'<a href="?/([\w-]+)/"?>([^<]+)</a>', match[1])) if match else {}
 
 
-def navigation(portal):
+def navigation(portal, hamburg_feed=False):
     airports = []
     for slug, label in airport_labels(portal).items():
         code = AIRPORT_CODES.get(slug)
@@ -53,7 +53,7 @@ def navigation(portal):
     group = ('<span class="airport-links" role="group" aria-label="Airports">'
              + ' '.join(airports) + '</span>') if airports else ''
     teams = '<details class="teams"><summary>For teams</summary><div>' + team_links() + '</div></details>'
-    return group + '<div class="business-links">' + teams + LINKS + pages_rss.menu() + '</div>' + SAMPLE
+    return group + '<div class="business-links">' + teams + LINKS + pages_rss.menu(hamburg_feed) + '</div>' + SAMPLE
 
 
 PAGES = {
@@ -141,7 +141,7 @@ def apply_header(source, parts, menu, labels):
         source = PRIMARY.sub(lambda _: replacement, source, count=1)
     else:
         source = re.sub(r'<body\b[^>]*>', lambda m: m[0] + replacement, source, count=1)
-    return source.replace("</head>", NAV_STYLE + pages_rss.discovery() + "</head>", 1)
+    return source.replace("</head>", NAV_STYLE + pages_rss.discovery('/feeds/hamburg.xml' in menu) + "</head>", 1)
 
 
 STYLE = """
@@ -187,7 +187,10 @@ def install(root, base, tag, extra_pages=None):
     sitemap = root / "sitemap.xml"
     tree = ET.parse(sitemap)
     portal = (root / "index.html").read_text()
-    menu = navigation(portal)
+    if extra_pages and "hamburg" in extra_pages and "hamburg" not in airport_labels(portal):
+        portal = PRIMARY.sub(lambda m: m[0].replace('</nav>', '<a href="/hamburg/">Hamburg</a></nav>'),
+                             portal, count=1)
+    menu = navigation(portal, (root / "hamburg/data/industrial.json").exists())
     labels = airport_labels(portal)
     (root / NAV_FILE).write_bytes(NAV_CSS)
     (root / PUBLIC_FILE).write_bytes(PUBLIC_STYLE)
