@@ -7,9 +7,15 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import time
 from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 from zoneinfo import ZoneInfo
+
+if __package__:
+    from . import revisions
+else:
+    import revisions
 
 SITE = "https://airframe-flow.com/"
 LISTS = {"briefing": 5, "risk": 6, "anomaly": 7}
@@ -76,7 +82,33 @@ def snapshot(root):
                 f'data-brevo="{topic}"' in portal for topic in LISTS)}
 
 
-def render(data, topic):
+def safe_text(value):
+    return escape(str(value)).replace("{", "&#123;").replace("}", "&#125;")
+
+
+def revision_body(batch):
+    def describe(record):
+        day, msn, site, reg, destination = record
+        return safe_text(f"{day} · Airbus MSN {msn} · {reg} · {site.title()}"
+                         + (f" to {destination}" if destination else ""))
+
+    body = "<p>Review any plans that relied on the earlier record. A report alone does not confirm legal handover.</p>"
+    for row in batch["rows"]:
+        link = row["link"]
+        if link != revisions.SOURCE and not re.fullmatch(r"airframes/airbus/[0-9]+/", link):
+            raise ValueError("Unexpected revision link")
+        old = row["before"]
+        before = (describe(old["value"]) + " (tracked since " + safe_text(old["seen"]) + ")"
+                  if old else "No delivery report in the previous edition")
+        label = "Late report" if not old else "Correction"
+        if batch["topic"] == "anomaly":
+            label += " · " + safe_text(row["key"].split("/")[-1])
+        body += (f'<h2>{label}</h2><p>Before · {before}<br>Now · {describe(row["after"])}</p>'
+                 f'<p><a href="{SITE}{link}">Review evidence</a></p>')
+    return body + "<p>Source · Phil’s Airline Fleet News. Dates in the records refer to reported events.</p>"
+
+
+def render(data, topic, batch=None):
     day = date.fromisoformat(data["date"])
     period = str(day)
     forecast = ""
@@ -87,12 +119,15 @@ def render(data, topic):
                         f"<b>{int(data['forecast'])} aircraft</b> at recent delivery rates. "
                         "Experimental estimate, not a confirmed delivery count.</p>")
     title = TITLES[topic]
+    if batch:
+        title = revisions.TITLES[topic]
+        period = datetime.fromisoformat(batch["at"]).strftime("Detected %Y-%m-%d %H:%M")
     subject = f"Airframe Flow | {title} | {period}"
-    body = ""
-    for site, detail in data["rows"][topic]:
+    body = revision_body(batch) if batch else ""
+    for site, detail in ([] if batch else data["rows"][topic]):
         if site not in (*AIRPORTS, "hamburg"):
             raise ValueError("Unexpected airport")
-        safe = escape(detail).replace("{", "&#123;").replace("}", "&#125;")
+        safe = safe_text(detail)
         body += (f'<h2 style="font-size:19px"><a href="{SITE}{site}/briefing/">'
                  f'{site.title()}</a></h2><p>{safe}</p>')
     html = f"""<!doctype html><html lang="en"><meta charset="utf-8"><body>
@@ -152,19 +187,27 @@ def exists(name):
             raise ValueError("Incomplete campaign history")
 
 
-def deliver(data, topic, today, db):
+def deliver(data, topic, today, db, batch=None):
     day = date.fromisoformat(data["date"])
-    if not data["rows"][topic]:
+    if batch:
+        if topic not in revisions.TITLES or topic != batch["topic"] or not batch["rows"]:
+            raise ValueError("Invalid revision audience")
+        if not 0 <= (today - datetime.fromisoformat(batch["at"]).astimezone(
+                ZoneInfo("Europe/Paris")).date()).days <= 1:
+            return
+    elif not data["rows"][topic]:
         return
     if not 0 <= (today - day).days <= (9 if data["delayed"] else 2):
         raise ValueError("Refusing stale or future observations")
     edition = today.strftime("%G-W%V") if topic == "briefing" else day.isoformat()
     name = f"airframe-flow-{topic}-{edition}"
+    if batch:
+        name = f"airframe-flow-revisions-{topic}-{batch['id']}"
     db.execute("CREATE TABLE IF NOT EXISTS editions (name TEXT PRIMARY KEY, campaign INTEGER, state TEXT)")
     if db.execute("SELECT 1 FROM editions WHERE name=?", (name,)).fetchone() or exists(name):
         print(f"Already reserved: {name}")
         return
-    subject, html = render(data, topic)
+    subject, html = render(data, topic, batch)
     with db:
         db.execute("INSERT INTO editions VALUES (?, NULL, 'creating')", (name,))
     campaign = int(api("emailCampaigns", {
@@ -180,9 +223,23 @@ def deliver(data, topic, today, db):
     print(f"{name}: send requested")
 
 
+def published():
+    # A cached pre-deployment edition can lose a correction on a same-day rebuild.
+    for attempt in range(3):
+        try:
+            url = SITE + "newsletter.json?edition=" + str(time.time_ns())
+            with build_opener(NoRedirect).open(url, timeout=30) as response:
+                return json.load(response)
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, help="Build and preview a local Pages bundle")
+    parser.add_argument("--track-revisions", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--send", choices=("briefing", "alerts"))
     args = parser.parse_args()
@@ -194,11 +251,15 @@ def main():
         if args.send:
             parser.error("Local bundles are preview only")
         data = snapshot(args.root)
+        if args.track_revisions:
+            revisions.update(args.root, data, published(), datetime.now(ZoneInfo("UTC")))
         (args.root / "newsletter.json").write_text(json.dumps(data, ensure_ascii=False))
     else:
-        # Read only the aggregate feed from the fixed public origin.
-        with build_opener(NoRedirect).open(SITE + "newsletter.json", timeout=30) as response:
-            data = json.load(response)
+        data = published()
+    for batch in data.get("revisions", []):
+        if date.fromisoformat(batch["at"][:10]) >= datetime.now(ZoneInfo("UTC")).date() - timedelta(days=1):
+            _, html = render(data, batch["topic"], batch)
+            (out / f"revision-{batch['id']}.html").write_text(html, encoding="utf-8")
     for topic in LISTS:
         subject, html = render(data, topic)
         (out / f"{topic}.html").write_text(html, encoding="utf-8")
@@ -217,6 +278,10 @@ def main():
         db = sqlite3.connect(out / "history.sqlite")
         today = datetime.now(ZoneInfo("Europe/Paris")).date()
         for topic in (["briefing"] if args.send == "briefing" else ["risk", "anomaly"]):
+            if args.send == "alerts":
+                for batch in data.get("revisions", []):
+                    if batch["topic"] == topic:
+                        deliver(data, topic, today, db, batch)
             deliver(data, topic, today, db)
 
 

@@ -1,5 +1,5 @@
 """Offline publication, hosted signup and campaign safeguards."""
-from datetime import date
+from datetime import date, datetime, timezone
 import json
 from pathlib import Path
 import sqlite3
@@ -159,3 +159,56 @@ class Newsletter(unittest.TestCase):
         with self.assertRaises(ValueError):
             mail.deliver(self.data, "briefing", date(2027, 1, 21), self.db)
         api.assert_not_called()
+
+    def edition(self, previous, first="101", delivered="N12", day="2026-12-26", **kwargs):
+        path = self.root / mail.revisions.SOURCE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        flight = dict(site="mobile", date="2026-12-10", test_registration="N99",
+                      registration="N12", msn=first)
+        delivery = dict(site="mobile", date=day, registration=delivered, msn="101")
+        path.write_text(json.dumps(dict(coverage={"to": "2026-12-31"}, first_flights=[flight],
+                                        deliveries=[delivery] if delivered else [])))
+        data = dict(self.data, **kwargs)
+        mail.revisions.update(self.root, data, previous, datetime(2026, 12, 28, tzinfo=timezone.utc))
+        return json.loads(json.dumps(data))
+
+    @patch("scripts.newsletter.api")
+    def test_revision_campaigns(self, api):
+        initial = self.edition(self.data)
+        self.assertEqual(initial["revisions"], [])
+        revised = self.edition(initial, first="102", delivered="<N{{bad}}>")
+        self.assertEqual(len(revised["revisions"]), 2)
+        again = self.edition(revised, first="102", delivered="<N{{bad}}>")
+        self.assertEqual(again, revised)
+        for batch in revised["revisions"]:
+            topic = batch["topic"]
+            api.reset_mock()
+            api.side_effect = [{"count": 0}, {"id": 13}, {}]
+            mail.deliver(revised, topic, self.today, self.db, batch)
+            mail.deliver(again, topic, self.today, self.db, batch)
+            self.assertEqual(api.call_count, 3)
+            payload = api.call_args_list[1].args[1]
+            self.assertEqual(payload["recipients"]["listIds"], [6 if topic == "risk" else 7])
+            html = payload["htmlContent"]
+            self.assertIn("{{ unsubscribe }}", html)
+            self.assertIn("MSN 101", html)
+            self.assertIn("MSN 102" if topic == "anomaly" else "&lt;N&#123;", html)
+            self.assertNotIn("{{bad}}", html)
+            with self.assertRaises(ValueError):
+                mail.deliver(revised, "briefing", self.today, self.db, batch)
+
+    @patch("scripts.newsletter.api")
+    def test_late_reports_cutoff_and_age(self, api):
+        initial = self.edition(self.data, day="2026-12-28")
+        self.assertNotIn("risk/101", initial["revision_state"]["known"])
+        self.assertFalse(self.edition(initial, day="2026-12-28", date="2026-12-28")["revisions"])
+        revised = self.edition(initial)
+        batch, = revised["revisions"]
+        self.assertIsNone(batch["rows"][0]["before"])
+        mail.deliver(revised, "risk", date(2026, 12, 30), self.db, batch)
+        api.assert_not_called()
+        self.assertFalse(self.edition(revised, delayed=True)["revisions"])
+        with self.assertRaises(ValueError):
+            self.edition(revised, date="2026-12-26")
+        missing = self.edition(revised, delivered=None)
+        self.assertEqual(self.edition(missing)["revisions"], [batch])

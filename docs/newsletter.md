@@ -69,3 +69,26 @@ database, key or subscriber-only archive goes into that feed.
   retrying. Check the campaign report for actual delivery.
 - A manual check does not verify campaign write permissions or quotas. Never
   run another delivery scheduler against the same lists.
+
+## Revision alerts
+
+The Pages build compares reviewed Airbus reports with the last published
+newsletter.json. The initial build and a change of publication tier establish a
+silent baseline. The build retries a failed public read and stops if the
+baseline cannot be fetched. Local previews stay offline unless explicitly
+run with --track-revisions.
+
+* List 6 receives changes to delivery date, site, registration or destination
+  for a known MSN, plus late reports dated on or before the previous cutoff
+  for aircraft with a previously tracked first flight.
+* List 7 receives revised MSN or registration for the same first-flight date,
+  site and test registration. Changed anchors, missing and ambiguous reports
+  are not treated as corrections. Lists 5 and 8 receive neither campaign.
+* The public feed retains the last known values and 90 days of revision
+  batches. Detection is the UTC build time, not the source publication time.
+  The first baseline cannot reconstruct earlier decisions. Reports do not
+  confirm acceptance, financing or title transfer.
+* Each topic batch has its own Brevo campaign name. The existing alert gates
+  apply. The current and previous Paris calendar days are eligible for retry
+  with duplicate checks, including on same-cutoff redeploys. The usual data
+  freshness check also applies. Inspect revision previews when changes exist.
