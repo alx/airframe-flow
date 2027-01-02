@@ -110,3 +110,21 @@ class Refill(unittest.TestCase):
         self.assertIsNone(msn_sources.identity("Airbus Helicopters", "100", "123456", "F-ABCD"))
         with self.assertRaises(ValueError):
             list(msn_sources.records(io.StringIO("bad\n"), ["icao24"]))
+
+    def test_historical_airbus(self):
+        with zipfile.ZipFile(self.zip, 'w') as archive:
+            archive.writestr('ACFTREF.txt', 'CODE,MFR,MODEL\n001,AIRBUS,A321-271NX\n')
+            archive.writestr('MASTER.txt', 'N-NUMBER,SERIAL NUMBER,MFR MDL CODE,CERT ISSUE DATE,STATUS CODE,MODE S CODE HEX\n')
+            archive.writestr('DEREG.txt',
+                'N-NUMBER,SERIAL-NUMBER,MFR-MDL-CODE,CERT-ISSUE-DATE,STATUS-CODE,MODE S CODE HEX,CANCEL-DATE,NAME\n'
+                '123AB,01234,001,20260102,V,A123AB,20260103,Hidden\n'
+                '124AB,1235,001,20260102,V,A123AC,20260111,Hidden\n'
+                '125AB,1236,001,20260102,V,A123AD,20260101,Hidden\n')
+        rows = list(msn_sources.faa(self.zip, '2026-01-08'))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['model'], 'A321-271NX')
+        self.assertNotIn('Hidden', str(rows))
+        obs = [dict(date=f'2026-01-0{i}', registration='N123AB', icao='a123ab') for i in [1,2,3]]
+        matched = list(airframes.reconcile('mobile', obs, rows, {}))
+        self.assertEqual([r[:3] for r in matched], [('airbus', '1234', '2026-01-02')])
+        self.assertFalse(list(airframes.reconcile('mobile', obs, rows, {}, cutoff='2026-01-08')))
