@@ -13,7 +13,7 @@ PORTAL = ('<header class=site-header><nav id=site-nav><a href=/toulouse/>Toulous
           '<a href=/mirabel/>Mirabel</a><a href=/mobile/>Mobile</a><a href=/hamburg/>Hamburg</a><a href=/renton/>Renton</a><a href=/everett/>Everett</a></nav></header>')
 CHECK = """<!doctype html><body><script>
 for (const name of ['home','blog','plane']) {
-  for (const width of [320,390,768,1000,1001,1100,1210,1211,1363]) {
+  for (const width of [320,390,768,1000,1001,1100,1210,1211,1310,1311,1363]) {
     const frame = document.createElement('iframe');
     frame.width = width;
     frame.height = 760;

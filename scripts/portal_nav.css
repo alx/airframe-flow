@@ -78,7 +78,8 @@
  #af-header .airport-links:has(a:nth-child(4)) {gap:4px}
  #af-header .airport-links:has(a:nth-child(4)) a {padding:7px 5px}
 }
-@media(min-width:1001px) and (max-width:1210px) {
- #af-header .portal-menu:has(.airport-links a:nth-child(5)) :is(a,summary) {font-size:12px;padding-inline:4px}
+@media(min-width:1001px) and (max-width:1310px) {
+ #af-header .airport-links:has(a:nth-child(5)) {display:grid;grid-template-columns:repeat(3,auto);gap:3px 6px}
+ #af-header .airport-links:has(a:nth-child(5)) a {font-size:13px;line-height:18px;padding:1px 5px;justify-content:center}
  #af-header .portal-menu:has(.airport-links a:nth-child(5)) {gap:4px}
 }
