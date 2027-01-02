@@ -9,7 +9,7 @@
 # .Site.Data directory.
 
 baseURL = "/"
-languageCode = "en-gb"
+locale = "en-gb"
 title = "Toulouse Airframe Flow"
 timeZone = "Europe/Paris"
 

@@ -1,6 +1,7 @@
 """Render dated MSN records after the directory reads the staged Hugo histories."""
 from collections import defaultdict
 import csv
+import json
 from datetime import date
 from hashlib import sha256
 from html import escape, unescape
@@ -43,7 +44,45 @@ def source_label(source):
     return f'<a href="{escape(url)}">{escape(name)}</a>'
 
 
-def render(html, index, plan, style):
+def reported_models(root):
+    """Match only the cited report, including both possible registration roles."""
+    models = defaultdict(set)
+    for path in root.glob('*/data/reference/phils/deliveries.json'):
+        site = path.parents[3].name
+        feed = json.loads(path.read_text())
+        for group in ('first_flights', 'deliveries'):
+            for row in feed.get(group, []):
+                if row.get('site') != site:
+                    continue
+                make = row.get('manufacturer') or (
+                    'Airbus' if site in {'mobile', 'toulouse', 'mirabel', 'hamburg'} else '')
+                title = f"{make.capitalize()} MSN {row.get('msn')}"
+                for field in ('registration', 'test_registration'):
+                    reg = row.get(field)
+                    if reg:
+                        key = (title, site, row.get('date'), reg.upper(), row.get('source_url'))
+                        models[key].update(re.findall(r'\bA32[01]-[0-9]{3}[A-Z]*\b', row.get('text') or ''))
+    return models
+
+
+def evidence_panel(observed, reported, verified, warnings):
+    items = []
+    for label, values in [('Observed · ADS-B', observed), ('Reported · Fleet news', reported),
+                          ('Registry verified · FAA', verified)]:
+        caption = label if values else label.split(' · ')[-1]
+        detail = ' · '.join(sorted(values)) or 'No match shown'
+        items.append(f'<div><dt>{caption}</dt><dd>{detail}</dd></div>')
+    alerts = ''.join(f'<div class="discrepancy"><strong>Conflict</strong> {w}</div>'
+                     for w in sorted(warnings))
+    return f"""<section class="proof" aria-label="Identity evidence">
+      <h2>Identity evidence</h2><dl>{''.join(items)}</dl>{alerts}
+      <details><summary>Handover and financing unconfirmed</summary>
+      <p>These records do not establish contractual acceptance, title transfer or financing.
+      Registry dates below identify the snapshot used. Only matched records are shown.</p></details>
+    </section>"""
+
+
+def render(html, index, plan, style, models=None):
     body = BODY.search(html)
     if not body or 'id="msn-profile"' in html:
         return html
@@ -54,6 +93,7 @@ def render(html, index, plan, style):
     types = set()
     for day, reg, link, site, addr, calls, source in matches:
         grouped[day, reg, link, site, addr, calls].add(source)
+    observed, reported, verified, warnings = set(), set(), set(), set()
     rows = []
     for key in sorted(grouped, reverse=True):
         day, reg, link, site, addr, calls = key
@@ -63,6 +103,24 @@ def render(html, index, plan, style):
                 signals.update(index.get((link.split('/')[3], day, addr.upper(),
                                           unescape(reg).upper(), unescape(call).upper()), ()))
         types.update(code for code, _ in signals if code)
+        if signals:
+            observed.add(reg)
+        for source in grouped[key]:
+            if re.fullmatch(r'FAA registry [0-9]{4}-[0-9]{2}-[0-9]{2}', source) and re.fullmatch(r'N[1-9][A-Z0-9]{0,4}', reg):
+                verified.add(f'<a href="https://registry.faa.gov/AircraftInquiry/Search/NNumberResult?nNumberTxt={reg}">{reg}</a>')
+            citation = re.fullmatch(r'<a href="?(https://philsairlinefleetnews\.co\.uk/[^"<> ]+)"?>Source</a>', source)
+            if not citation:
+                continue
+            reported.add(reg)
+            if not link or not models:
+                continue
+            lookup = (body[1], link.split('/')[3], day, unescape(reg).upper(), unescape(citation[1]))
+            for model in models.get(lookup, ()):
+                for code, _ in signals:
+                    # Compare airframe family only, never infer a variant from ADS-B.
+                    family = {'A20N': 'A320', 'A21N': 'A321', 'A320': 'A320', 'A321': 'A321'}.get(code)
+                    if family and family != model[:4]:
+                        warnings.add(f'{reg} · {day} · ADS-B metadata {code} vs fleet report {model}')
         candidate = any(kind == 'test_flight_candidate' for _, kind in signals)
         flag = '<span class="candidate">Possible test flight</span>' if candidate else ''
         action = f'<a class="activity" href="{link}">Address activity →</a>' if link else ''
@@ -84,7 +142,7 @@ def render(html, index, plan, style):
                              if k[1] != 'Registration unknown'))
     latest = date.fromisoformat(days[-1]).strftime('%d %b %Y')
     subtitle = ' · '.join(regs) or 'Registration unknown'
-    if len(types) == 1:
+    if len(types) == 1 and not warnings:
         subtitle += ' &nbsp; / &nbsp; ' + escape(next(iter(types)))
     title = body[1]
     result = f'''<div id="msn-profile">
@@ -94,6 +152,7 @@ def render(html, index, plan, style):
         <div><dt>Days observed</dt><dd>{len(days)}</dd></div>
         <div><dt>Registrations</dt><dd>{len(regs) or '—'}</dd></div>
         <div><dt>Sites</dt><dd>{len(set(k[3] for k in grouped))}</dd></div></dl>
+      {evidence_panel(observed, reported, verified, warnings)}
       <div class="line"><h2>Identity history</h2><span>Newest first · UTC</span></div>
       <ol>{''.join(rows)}</ol>
       <p class="note">Only dated matches are shown. An ICAO24 address may also appear on other aircraft.</p>
@@ -110,11 +169,12 @@ def install(root):
     (root / name).write_bytes(css)
     plan = (HERE.parent / 'site/layouts/partials/airframe-plan.html').read_text()
     plan = plan[plan.index('<svg'):]
+    models = reported_models(root)
     index = events(root)
     count = 0
     for page in pages:
         original = page.read_text()
-        updated = render(original, index, plan, f'<link rel="stylesheet" href="/{name}">')
+        updated = render(original, index, plan, f'<link rel="stylesheet" href="/{name}">', models)
         if original != updated:
             page.write_text(updated)
             count += 1
